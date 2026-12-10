@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { type Catch, caughtThisWeek, fmt, fmtDate, fmtPct, loadItems, hasOfficialSource, groupTotals, high30, latestValid, majorDrops, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, monthlyCost, fmt, fmtDate, fmtPct, loadItems, hasOfficialSource, groupTotals, high30, latestValid, majorDrops, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { iconFor } from "../lib/icons";
+import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
 import SubscribeForm from "./components/SubscribeForm";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ const dropPct = (item: Item) => {
 function ItemRow({ item }: { item: Item }) {
   const last = item.history[item.history.length - 1];
   const pct = dropPct(item);
+  const monthly = monthlyCost(item);
+  const usage = usageLabel(item.id, item.unit);
   return (
     <li>
       <Link href={`/item/${item.id}`} className="item">
@@ -34,6 +37,9 @@ function ItemRow({ item }: { item: Item }) {
           {item.switchable === "fixed" && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
           {last?.excludeFromDrops && <span className="badge warn" title={last.excludeReason}>Double-check</span>}
           <span className="item-meta" style={{ display: "block" }}>{item.latest?.retailer}</span>
+          {monthly !== null && usage && perMonth(item.id) !== 1 && (
+            <span className="item-usage">{usage} · {fmt(monthly)} a month</span>
+          )}
         </span>
         <span className="item-price price">
           {item.latest && fmt(item.latest.price)}
@@ -146,13 +152,16 @@ export default async function Home() {
 
       <section>
         <h2>What things cost</h2>
-        <p className="lede">Each list is added up separately, so a new fridge doesn’t mess up your grocery total.</p>
+        <p className="lede">
+          What it costs a month for {HOUSEHOLD}, based on how often you buy each thing. Big items
+          are spread over the years they last, so a new washer doesn’t swamp the grocery bill.
+        </p>
         <div className="baskets">
           {GROUPS.map((g) => (
             <a href={`#${g}`} className={`basket${g === "core" ? " main" : ""}`} key={g}>
               <span className="emoji" aria-hidden>{BASKETS[g].emoji}</span>
               <span className="label">{BASKETS[g].label}</span>
-              <span className="total price">{fmt(totals[g].total)}</span>
+              <span className="total price">{fmt(totals[g].total)}<small> /month</small></span>
               <span className="count">{totals[g].priced} of {totals[g].count} items priced</span>
             </a>
           ))}
@@ -168,7 +177,7 @@ export default async function Home() {
           <section key={g} id={g}>
             <div className="group-head">
               <h2>{BASKETS[g].emoji} {BASKETS[g].label}</h2>
-              <span className="price">{fmt(totals[g].total)}</span>
+              <span className="price">{fmt(totals[g].total)}<small> /month</small></span>
             </div>
             <p className="group-desc">{BASKETS[g].desc}</p>
             <ul className="list">

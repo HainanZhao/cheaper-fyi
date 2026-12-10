@@ -1,6 +1,7 @@
 import seed from "../data/seed.json";
 import { describeSource } from "./sources";
 import { hasDb, query } from "./db";
+import { perMonth } from "./usage";
 
 export type Group = "core" | "durables" | "optional";
 export type Obs = {
@@ -148,16 +149,19 @@ export function majorDrops(items: Item[]): Drop[] {
   return out.sort((a, b) => b.pct - a.pct);
 }
 
+/** Monthly cost of an item for a typical household, from its latest trusted price. */
+export function monthlyCost(item: Item): number | null {
+  const price = latestValid(item)?.price;
+  return price === undefined ? null : price * perMonth(item.id);
+}
+
+/** Per-basket monthly cost: one-off items are spread over their lifespan, not added at full price. */
 export function groupTotals(items: Item[]) {
   const totals = {} as Record<Group, { count: number; priced: number; total: number }>;
   (Object.keys(GROUP_META) as Group[]).forEach((g) => {
     const sub = items.filter((i) => i.group === g);
-    const priced = sub.filter((i) => i.latest);
-    totals[g] = {
-      count: sub.length,
-      priced: priced.length,
-      total: priced.reduce((s, i) => s + (i.latest?.price ?? 0), 0),
-    };
+    const costs = sub.map(monthlyCost).filter((c): c is number => c !== null);
+    totals[g] = { count: sub.length, priced: costs.length, total: costs.reduce((s, c) => s + c, 0) };
   });
   return totals;
 }

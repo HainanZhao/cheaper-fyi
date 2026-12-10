@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { comparableHistory, fmt, fmtDate, high30, latestValid, loadItems, type Obs } from "../../../lib/data";
 import { iconFor } from "../../../lib/icons";
 import { describeSource } from "../../../lib/sources";
+import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const latest = latestValid(item);
   const high = high30(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
+  const usage = usageLabel(item.id, item.unit);
   const source = describeSource(item.latest?.retailer, item.latest?.sourceUrl);
   const pct = latest && high && latest.price < high ? ((high - latest.price) / high) * 100 : null;
   const lowest = hist.filter((h) => !h.excludeFromDrops).reduce<number | null>((m, h) => (m === null || h.price < m ? h.price : m), null);
@@ -75,6 +77,11 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               <span className="now price">{fmt(latest.price)}</span>
               <span className="per">{item.latest?.retailer ? `at ${item.latest.retailer}` : ""}</span>
             </div>
+            {usage && perMonth(item.id) !== 1 && (
+              <p className="item-usage" style={{ margin: "6px 0 0", fontSize: 15 }}>
+                {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
+              </p>
+            )}
             {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% — save {fmt(high! - latest.price)}</span>}
             {source?.official && (
               <div><a className="cta" href={source.url} target="_blank" rel="noopener noreferrer">See it at {item.latest?.retailer ?? "the shop"}</a></div>
