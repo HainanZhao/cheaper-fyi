@@ -1,5 +1,7 @@
 import { describeSource } from "../sources";
-import { ExtractError, type FailureKind, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, type Extracted } from "./extract";
+import { extractAmazon, type AmazonOffer } from "./amazon";
+import { extractGainCity } from "./gaincity";
+import { ExtractError, type FailureKind, type Extracted, extractBestDenki, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, extractNikeProduct, nikeShipsInStock, type NikeOffer, extractDecathlonProduct, decathlonDeliveryRequest, decathlonShipsInStock, type DecathlonOffer } from "./extract";
 
 export type SourceConfig = {
   itemId: number;
@@ -17,6 +19,13 @@ export type SourceConfig = {
   variant?: number;
   /** Name fragment of the one offer to read on a page with several (e.g. ticket tiers). */
   offerMatch?: string;
+  /** Require an explicit, in-stock SGD price for one product offer. */
+  strictOffer?: { sku?: string };
+  amazonOffer?: AmazonOffer;
+  gainCitySku?: string;
+  bestDenkiSku?: string;
+  nikeOffer?: NikeOffer;
+  decathlonOffer?: DecathlonOffer;
   note?: string;
 };
 
@@ -33,14 +42,15 @@ const MAX_UNCONFIRMED_CHANGE = 0.4;
 const DELAY_MS = 1500;
 const lastHit = new Map<string, number>();
 
-async function get(url: string, accept: string, retailer: string): Promise<string> {
+async function readSource(url: string, accept: string, retailer: string, jsonBody?: object): Promise<string> {
   // One request per shop every 1.5s, whoever is calling.
   const host = new URL(url).hostname;
   const wait = (lastHit.get(host) ?? 0) + DELAY_MS - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastHit.set(host, Date.now());
   const res = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: accept, "Accept-Language": "en-SG,en;q=0.9" },
+    headers: { "User-Agent": UA, Accept: accept, "Accept-Language": "en-SG,en;q=0.9", ...(jsonBody ? { "Content-Type": "application/json" } : {}) },
+    ...(jsonBody ? { method: "POST", body: JSON.stringify(jsonBody) } : {}),
     redirect: "follow",
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
@@ -54,16 +64,33 @@ async function get(url: string, accept: string, retailer: string): Promise<strin
 
 async function extract(src: SourceConfig & { url: string }): Promise<Extracted> {
   const host = new URL(src.url).hostname;
-  if (host.endsWith("fairprice.com.sg")) return extractFairPrice(await get(src.url, "text/html", src.retailer), src.url);
+  if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
+  if (src.gainCitySku) return extractGainCity(await readSource(src.url, "text/html", src.retailer), src.gainCitySku);
+  if (src.bestDenkiSku) return extractBestDenki(await readSource(src.url, "text/html", src.retailer), src.bestDenkiSku);
+  if (src.nikeOffer) {
+    const { gtin, ...price } = extractNikeProduct(await readSource(src.url, "text/html", src.retailer), src.nikeOffer);
+    // Nike's public inventory endpoint expects literal parentheses in its filter syntax.
+    const styleColor = encodeURIComponent(src.nikeOffer.styleColor);
+    const inventoryUrl = `https://api.nike.com/deliver/available_gtins/v3?filter=styleColor(${styleColor})&filter=merchGroup(XA)`;
+    const inventory = await readSource(inventoryUrl, "application/json", src.retailer);
+    return { ...price, available: nikeShipsInStock(inventory, src.nikeOffer.styleColor, gtin) };
+  }
+  if (src.decathlonOffer) {
+    const { priceId, ...price } = extractDecathlonProduct(await readSource(src.url, "text/html", src.retailer), src.decathlonOffer);
+    const inventory = await readSource("https://www.decathlon.sg/api/fulfiller/itemAvailability", "application/json", src.retailer,
+      decathlonDeliveryRequest(src.decathlonOffer));
+    return { ...price, available: decathlonShipsInStock(inventory, src.decathlonOffer, priceId) };
+  }
+  if (host.endsWith("fairprice.com.sg")) return extractFairPrice(await readSource(src.url, "text/html", src.retailer), src.url);
   if (src.url.includes("/products/")) {
     // Try Shopify's product JSON first; fall back to the page's JSON-LD.
     try {
-      return extractShopify(await get(shopifyJsonUrl(src.url), "application/json", src.retailer), src.variant);
+      return extractShopify(await readSource(shopifyJsonUrl(src.url), "application/json", src.retailer), src.variant);
     } catch (e) {
       if (e instanceof ExtractError && e.kind === "needs_variant") throw e;
     }
   }
-  return extractJsonLd(await get(src.url, "text/html", src.retailer), src.offerMatch);
+  return extractJsonLd(await readSource(src.url, "text/html", src.retailer), src.offerMatch, src.strictOffer);
 }
 
 /** Pack weight in kg from names like "1.4kg", "1200 G" or "300g". */
@@ -119,6 +146,11 @@ const matches = (name: string, src: SourceConfig) => {
   return src.match.every((w) => n.includes(normalise(w))) && !(src.exclude ?? []).some((w) => n.includes(normalise(w)));
 };
 
+export async function searchFairPrice(search: string) {
+  const url = `https://www.fairprice.com.sg/search?query=${encodeURIComponent(search)}`;
+  return fpSearchResults(await readSource(url, "text/html", "FairPrice"));
+}
+
 /**
  * Finds a stand-in on the shop's own search when the pinned page fails: an in-stock
  * product whose name has every `match` word. Prefers yesterday's stand-in so the
@@ -126,12 +158,11 @@ const matches = (name: string, src: SourceConfig) => {
  */
 export async function findReplacement(src: SourceConfig, preferUrl: string | null, prevFor: (url: string) => PrevObs): Promise<CheckResult | null> {
   if (!src.search || !/fairprice/i.test(src.retailer)) return null;
-  const searchUrl = `https://www.fairprice.com.sg/search?query=${encodeURIComponent(src.search)}`;
   // Compare per kg when pack sizes differ, so a small pack doesn't look cheapest.
   const unitPrice = (x: Extracted) => (src.perWeightKg ? x.price / (packWeightKg(x.name) ?? Infinity) : x.price);
   let candidates: ReturnType<typeof fpSearchResults>;
   try {
-    candidates = fpSearchResults(await get(searchUrl, "text/html", src.retailer));
+    candidates = await searchFairPrice(src.search);
   } catch {
     return null;
   }

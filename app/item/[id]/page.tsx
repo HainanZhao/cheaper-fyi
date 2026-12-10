@@ -1,9 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, loadItems, type Obs } from "../../../lib/data";
-import { iconFor } from "../../../lib/icons";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, loadItem, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
+import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
+import { catalogPhoto, isPublicProduct } from "../../../lib/catalog-photos";
+import SubscribeForm from "../../components/SubscribeForm";
 
 export const dynamic = "force-dynamic";
 
@@ -37,9 +40,9 @@ function Chart({ hist: all }: { hist: Obs[] }) {
         <text x={PL} y={H - 6} fontSize="16" fill="var(--muted)">{fmtDate(hist[0].observedAt)}</text>
         <text x={W - PR} y={H - 6} fontSize="16" fill="var(--muted)" textAnchor="end">{fmtDate(hist[hist.length - 1].observedAt)}</text>
         <polygon points={area} fill="var(--tint)" />
-        <polyline points={line} fill="none" stroke="#7c5cff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={line} fill="none" stroke="var(--save)" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
         {hist.map((h, i) => (
-          <circle key={i} cx={x(t[i])} cy={y(h.price)} r="5" fill="#7c5cff" stroke="var(--card)" strokeWidth="2" />
+          <circle key={i} cx={x(t[i])} cy={y(h.price)} r="5" fill="var(--save)" stroke="var(--card)" strokeWidth="2" />
         ))}
       </svg>
       {all.length > hist.length && <figcaption>Some prices didn’t look right, so they’re left off the chart. Details below.</figcaption>}
@@ -49,9 +52,12 @@ function Chart({ hist: all }: { hist: Obs[] }) {
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const item = (await loadItems()).find((i) => i.id === Number(id));
+  const item = await loadItem(Number(id));
   if (!item) notFound();
+  const tags = tagsFor(item);
   const latest = latestValid(item);
+  const photo = catalogPhoto(item, latest);
+  if (!item.latest || !latest || !photo || !isPublicProduct(item)) notFound();
   const high = high30(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const usage = usageLabel(item.id, item.unit);
@@ -60,42 +66,49 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const lowest = hist.filter((h) => !h.excludeFromDrops).reduce<number | null>((m, h) => (m === null || h.price < m ? h.price : m), null);
 
   return (
-    <>
+    <article className="item-page">
       <Link href="/" className="back">← Back to all prices</Link>
 
-      <div className="hero-item">
-        <div className="hero-head">
-          <span className="ico" aria-hidden>{iconFor(item.name)}</span>
-          <div>
-            <h1>{item.name}</h1>
-            {item.switchable === "fixed" && <span className="badge" style={{ marginLeft: 0 }}>Fixed — can’t shop around</span>}
-          </div>
+      <div className="hero-item hero-item-photo">
+        <div className={`product-photo-frame${photo.tone ? ` tone-${photo.tone}` : ""}`}>
+          <Image className="product-photo" src={photo.src} alt="" width={360} height={330} sizes="(max-width: 440px) calc(100vw - 64px), 360px" priority />
         </div>
-        {latest ? (
-          <>
-            <div className="hero-price">
-              <span className="now price">{fmt(latest.price)}</span>
-              <span className="per">{item.latest?.retailer ? `at ${item.latest.retailer}` : ""}</span>
+        <div>
+          <div className="hero-head">
+            <div>
+              <p className="product-category section-label">{tags.length ? tags.map((tag) => ALERT_TAGS[tag]).join(" · ") : item.category}</p>
+              <h1>{photo?.title ?? item.name}</h1>
+              {photo?.variant && <p className="product-variant">{photo.variant}</p>}
+              {item.switchable === "fixed" && <span className="badge">Fixed — can’t shop around</span>}
             </div>
-            {usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
-              <p className="item-usage" style={{ margin: "6px 0 0", fontSize: 15 }}>
-                {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
-              </p>
-            )}
-            {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% — save {fmt(high! - latest.price)}</span>}
-            {source?.official && (
-              <div><a className="cta" href={source.url} target="_blank" rel="noopener noreferrer">See it at {item.latest?.retailer ?? "the shop"}</a></div>
-            )}
-            {source && !source.official && (
-              <p className="source-note">
-                We found this price on <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">{source.host}</a>,
-                not on {item.latest?.retailer ?? "the shop"}’s own website. Check with the shop before you buy.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="muted" style={{ margin: "16px 0 0" }}>We haven’t found a price we trust yet. We check every morning.</p>
-        )}
+          </div>
+          {latest ? (
+            <>
+              <div className="hero-price">
+                <span className="now price">{fmt(latest.price)}</span>
+                <span className="per">{item.latest?.retailer ? `at ${item.latest.retailer}` : ""}</span>
+              </div>
+              {usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
+                <p className="item-usage detail-usage">
+                  {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
+                </p>
+              )}
+              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% — save {fmt(high! - latest.price)}</span>}
+              {source?.official && (
+                <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">See it at {item.latest?.retailer ?? "the shop"} <span aria-hidden>↗</span></a></div>
+              )}
+              {source && !source.official && (
+                <p className="source-note">
+                  We found this price on <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">{source.host}</a>,
+                  not on {item.latest?.retailer ?? "the shop"}’s own website. Check with the shop before you buy.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="muted detail-usage">We haven’t found a price we trust yet. We check every morning.</p>
+          )}
+          <a className="item-alert-link" href="#alerts">Get price-drop alerts <span aria-hidden>↓</span></a>
+        </div>
       </div>
 
       {latest && (
@@ -105,22 +118,21 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           <div className="fact">
             <dt>Last checked</dt>
             <dd>{fmtDate(hist[hist.length - 1].observedAt)}</dd>
-            {(daysSinceLatest(item) ?? 0) >= 3 && <span className="badge warn" style={{ marginLeft: 0 }}>Not confirmed for {daysSinceLatest(item)} days</span>}
+            {(daysSinceLatest(item) ?? 0) >= 3 && <span className="badge warn">Not confirmed for {daysSinceLatest(item)} days</span>}
           </div>
         </dl>
       )}
 
-      <Chart hist={hist} />
-
       {hist.length > 0 && (
-        <section style={{ marginTop: 32 }}>
-          <h2 className="subhead">Price history</h2>
+        <section className="history">
+          <h2>Price history</h2>
+          <Chart hist={hist} />
           <ul className="list hist">
             {[...hist].reverse().map((h, i) => (
               <li className="item" key={`${h.observedAt}-${i}`}>
                 <span className="item-text">
                   <span className="item-name">{fmtDate(h.observedAt)}</span>
-                  {h.excludeFromDrops && <span className="item-meta" style={{ display: "block" }}>{h.excludeReason}</span>}
+                  {h.excludeFromDrops && <span className="item-meta">{h.excludeReason}</span>}
                 </span>
                 <span className={`item-price price${h.excludeFromDrops ? " bad" : ""}`}>{fmt(h.price)}</span>
               </li>
@@ -128,6 +140,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           </ul>
         </section>
       )}
-    </>
+      <SubscribeForm key={item.id} item={{ id: item.id, name: photo?.title ?? item.name }} />
+    </article>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparableHistory, groupTotals, latestValid, majorDrops, type Item } from "../lib/data";
+import { comparableHistory, groupTotals, latestValid, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
 import { perMonth } from "../lib/usage";
 
 const base = { name: "x", category: "Food", unit: "1kg", group: "core" as const, switchable: "switchable" as const };
@@ -29,4 +29,35 @@ describe("monthly basket totals", () => {
     const washer: Item = { ...base, id: 18, group: "durables", history: [obs(5, 600)], latest: { observedAt: "2026-12-05T00:30:00Z", price: 600, retailer: "GainCity", sourceUrl: "https://www.gaincity.com/x" } };
     expect(groupTotals([washer]).durables.total).toBeCloseTo(5);
   });
+});
+
+describe("featured price drop", () => {
+  function checkedItem(id: number, day: number, price: number): Item {
+    const sourceUrl = `https://www.fairprice.com.sg/product/${id}`;
+    const latest = { ...obs(day, price), retailer: "FairPrice", sourceUrl };
+    return { ...base, id, history: [obs(3, 10), latest], latest };
+  }
+
+  it("features the largest verified drop from the requested Singapore day", () => {
+    const yesterday = checkedItem(1, 8, 4);
+    const smaller = checkedItem(2, 9, 9);
+    const larger = checkedItem(3, 9, 8);
+    const drops = [yesterday, smaller, larger].flatMap((item) => priceDrop(item) ?? []);
+    expect(topDropOn(drops, "2026-12-08T18:00:00Z")?.item.id).toBe(3);
+    expect(topDropOn(drops, "2026-12-10T00:00:00Z")).toBeUndefined();
+  });
+});
+
+it("shows a current single-item shelf discount without making it a tracked price drop", () => {
+  const sourceUrl = "https://www.fairprice.com.sg/product/tiger-lager";
+  const latest = { observedAt: "2026-12-10T00:30:00Z", price: 24.50, retailer: "FairPrice", sourceUrl };
+  const offer = { ...latest, regularPrice: 27.46, note: "Buy 1 Tiger Lager Beer Can @ $24.50", method: "fairprice" };
+  const item: Item = { ...base, id: 88, latest, history: [offer] };
+  const asOf = new Date("2026-12-10T15:00:00Z");
+
+  expect(shelfPriceDrop(item, asOf)).toMatchObject({ latest: 24.50, high: 27.46 });
+  expect(priceDrop(item)).toBeNull();
+  expect(shelfPriceDrop({ ...item, history: [{ ...offer, note: "Not counted: Buy 2 for $49" }] }, asOf)).toBeNull();
+  expect(shelfPriceDrop({ ...item, history: [{ ...offer, excludeFromDrops: true }] }, asOf)).toBeNull();
+  expect(shelfPriceDrop(item, new Date("2026-12-14T00:00:00Z"))).toBeNull();
 });

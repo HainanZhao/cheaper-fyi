@@ -1,5 +1,6 @@
 import { getItems } from "../data";
 import { hasDb, query } from "../db";
+import { loadDiscoveredSources } from "./discovery";
 import { NOT_SCANNABLE, SOURCES, sourceKey } from "./run";
 
 // What a reviewer (human or agent) should do for each failure kind. Fixes happen in data/sources.json.
@@ -45,11 +46,13 @@ const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
 /** Open problems for the daily review: unhealthy configured sources plus items with no source. */
 export async function listIssues(): Promise<Issue[]> {
+  const db = hasDb();
   const items = new Map(getItems().map((i) => [i.id, i]));
-  const configured = new Map(SOURCES.map((s) => [`${s.itemId}|${sourceKey(s)}`, s]));
+  const sources = [...SOURCES, ...(db ? await loadDiscoveredSources() : [])];
+  const configured = new Map(sources.map((s) => [`${s.itemId}|${sourceKey(s)}`, s]));
   const issues: Issue[] = [];
 
-  if (hasDb()) {
+  if (db) {
     const rows = await query<HealthRow>("SELECT * FROM source_health WHERE status <> 'ok' ORDER BY consecutive_failures DESC");
     for (const h of rows) {
       const src = configured.get(`${h.item_id}|${h.source_key}`);
@@ -57,7 +60,7 @@ export async function listIssues(): Promise<Issue[]> {
       const item = items.get(h.item_id);
       const kind = h.last_kind ?? "unknown";
       issues.push({
-        itemId: h.item_id, itemName: item?.name ?? `#${h.item_id}`, unit: item?.unit ?? "",
+        itemId: h.item_id, itemName: item?.name ?? src.match[0] ?? `#${h.item_id}`, unit: item?.unit ?? "each",
         sourceKey: h.source_key, retailer: src.retailer, status: h.status, kind, error: h.last_error,
         failingSince: iso(h.failing_since), consecutiveFailures: h.consecutive_failures,
         lastSuccessAt: iso(h.last_success_at), standInUrl: h.stand_in_url, hint: HINTS[kind] ?? "Inspect the page and the error.",
@@ -65,7 +68,7 @@ export async function listIssues(): Promise<Issue[]> {
     }
   }
 
-  const covered = new Set([...SOURCES.map((s) => s.itemId), ...NOT_SCANNABLE.map((n) => n.itemId)]);
+  const covered = new Set([...sources.map((s) => s.itemId), ...NOT_SCANNABLE.map((n) => n.itemId)]);
   for (const item of items.values()) {
     // Fixed-price bills (S&CC, insurance…) have no shop to scan; skip them.
     if (covered.has(item.id) || item.switchable === "fixed") continue;

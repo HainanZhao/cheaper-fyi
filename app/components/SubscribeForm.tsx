@@ -1,72 +1,115 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ALERT_TAGS, type AlertTag } from "../../lib/tags";
 
-export default function SubscribeForm() {
+const ERROR_MESSAGES = new Map([
+  ["invalid_email", "Check your email address and try again."],
+  ["invalid_tags", "Choose from the available categories."],
+  ["invalid_items", "Choose an item from the catalog."],
+  ["confirmation_unavailable", "We couldn’t send a confirmation link. Please try again later."],
+  ["database_not_connected", "Alert signup is temporarily unavailable. Please try again later."],
+]);
+const RETRY_MESSAGE = "We couldn’t save your subscription. Please try again.";
+
+export default function SubscribeForm({ item }: { item?: { id: number; name: string } }) {
   const [email, setEmail] = useState("");
+  const [tags, setTags] = useState<AlertTag[]>([]);
+  const [followItem, setFollowItem] = useState(Boolean(item));
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  const busy = state === "busy";
 
-  async function onSubmit(e: React.FormEvent) {
+  useEffect(() => {
+    if (state === "done") confirmation.current?.focus();
+  }, [state]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setState("busy");
     setMessage("");
     try {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, tags, itemIds: item && followItem ? [item.id] : [], add: followItem }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) {
+      if (!res.ok || data?.ok !== true) {
         setState("error");
-        setMessage(
-          data.error === "invalid_email"
-            ? "That doesn't look like an email address — check it and try again."
-            : data.error === "database_not_connected"
-              ? "Subscriptions aren't live yet — the database is still being connected. Please try again later."
-              : "Something went wrong — please try again.",
-        );
+        setMessage(ERROR_MESSAGES.get(data?.error) ?? RETRY_MESSAGE);
         return;
       }
       setState("done");
-      setMessage(
-        data.emailSent
-          ? `You're subscribed — a welcome email is on its way to ${data.email}.`
-          : `You're subscribed (${data.email}). Welcome emails start once sending is configured.`,
-      );
+      const choices = [...(item && followItem ? [item.name] : []), ...tags.map((tag) => ALERT_TAGS[tag])];
+      setMessage(data.confirmationAlreadyPending
+        ? "A confirmation link is already in your inbox. Follow that link or wait for it to expire before choosing again."
+        : data.confirmationPending
+        ? "Check your inbox to confirm your new alert choices."
+        : data.alreadySubscribed
+          ? "You already follow these alert choices."
+          : `You're subscribed to ${choices.length ? choices.join(", ") : "all categories"}.`);
     } catch {
       setState("error");
-      setMessage("Something went wrong — please try again.");
+      setMessage(RETRY_MESSAGE);
     }
   }
 
-  if (state === "done") {
-    return (
-      <div className="subscribe">
-        <p>✓ {message}</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="subscribe">
-      <h2>Get the daily drops by email</h2>
-      <p className="muted">One email a day, only when there is a major drop. No spam, unsubscribe any time.</p>
-      <form onSubmit={onSubmit}>
-        <input
-          type="email"
-          required
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          aria-label="Email address"
-        />
-        <button type="submit" disabled={state === "busy"}>
-          {state === "busy" ? "Subscribing…" : "Subscribe"}
-        </button>
-      </form>
-      {state === "error" && <p className="error">{message}</p>}
-    </div>
+    <section className="subscribe" id="alerts" aria-labelledby="alerts-title">
+      <div className="subscribe-copy">
+        <h2 id="alerts-title">Get price-drop alerts</h2>
+        <p className="muted">One email on days with a major price drop for a product or category you follow. Unsubscribe any time.</p>
+      </div>
+      <div className="subscribe-fields">
+        {state === "done" ? (
+          <p className="subscription-confirmation" ref={confirmation} tabIndex={-1}>{message}</p>
+        ) : (
+          <form onSubmit={onSubmit} aria-busy={busy}>
+            {item && (
+              <label className="follow-item">
+                <input type="checkbox" checked={followItem} disabled={busy} onChange={(event) => setFollowItem(event.target.checked)} />
+                Follow this product
+              </label>
+            )}
+            <details className="alert-preferences">
+              <summary>Choose categories <span>{tags.length ? `${tags.length} selected` : followItem ? "Optional" : "All categories"}</span></summary>
+              <fieldset disabled={busy}>
+                <legend>{followItem ? "Choose categories to follow alongside this product." : "Leave all choices unchecked to follow all categories."}</legend>
+                <div className="tag-options">
+                  {(Object.entries(ALERT_TAGS) as [AlertTag, string][]).map(([tag, label]) => (
+                    <label key={tag}>
+                      <input type="checkbox" checked={tags.includes(tag)} onChange={(event) => {
+                        const checked = event.target.checked;
+                        setTags((selected) => checked ? [...selected, tag] : selected.filter((value) => value !== tag));
+                      }} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </details>
+            <label className="subscribe-email-label" htmlFor="subscribe-email">Email address</label>
+            <div className="subscribe-email">
+              <input
+                id="subscribe-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                readOnly={busy}
+              />
+              <button type="submit" disabled={busy}>
+                {busy ? "Subscribing…" : "Subscribe"}
+              </button>
+            </div>
+          </form>
+        )}
+        <p className="error" role="alert">{state === "error" ? message : ""}</p>
+      </div>
+    </section>
   );
 }

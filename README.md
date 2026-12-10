@@ -1,22 +1,22 @@
 # cheaper.fyi — Singapore price tracker
 
-Daily prices for 50 everyday Singapore items, grouped **Core monthly / Durables & occasional / Optional (car / baby / childcare)**.
+Tracks Singapore retail prices across **Monthly shopping / Occasional purchases / Optional spending**.
 Live site: `cheaper.fyi` (custom domain pending — see below) · Vercel project: `cheaper-fyi`
 
 ## What the site shows
 
 - Item list grouped Core / Durables / Optional, with latest price, retailer and source link
-- Per-item history page (`/item/[id]`) with a price chart and every observation
+- Product search and per-item price history with a retailer photo when the scanner has one
 - Basket totals **per group** — the Core total is the headline. Groups are never summed together
   (the old tracker showed one $8,946 total mixing a $3,799 aircon and $1,980/year car insurance
   with weekly groceries — meaningless)
 - Major drops: Switchable items only, 15%+ below their 30-day high. Fixed items never count
-- Email subscription: homepage form (email only) for the daily major-drops email.
-  `POST /api/subscribe` validates the email and stores it in Postgres table `subscribers`
-  (email unique, `created_at`, `status`, `source`); `POST /api/unsubscribe` and
-  `GET /api/unsubscribe?email=…` mark it unsubscribed. If `SENDGRID_API_KEY` is set, a
-  welcome email is sent via SendGrid; if not, signup still succeeds and no mail is sent.
-  Without `DATABASE_URL` subscribe returns 501 — there is nowhere to store the subscriber.
+- Email subscription: follow an exact product from its item page, choose categories
+  such as Shoes or Pet supplies, or combine both. Leaving both choices empty follows
+  all categories. Signup stores preferences in Postgres. Existing subscribers confirm
+  preference changes by email. The daily scan sends one email per subscriber on days
+  with a fresh major drop matching an item or category they follow.
+
 
 ## The false-drop rule (built into the data)
 
@@ -38,8 +38,11 @@ $8.90 → $7.29 (−18.1%, save $1.61).
 
 - Source: Muse artifact `singapore-price-tracker`, exported 10 Dec 2026 via `getdashboard` +
   `listobservations`. **50 items, 107 observations, 30 priced.**
-- `data/seed.json` is the bundled snapshot. Retailer/source URL are recorded on the latest
-  observation only; older observations in the export carried price + date only.
+- `data/seed.json` includes the original export and the verified prices for newly tracked
+  products. The bundled storefront photos live in `public/catalog`. Routine scans
+  link verified photos from Postgres.
+- Public listings, item pages and price alerts require a verified product photo and a usable price.
+- The home deals grid also shows verified single-item FairPrice discounts checked in the last 24 hours. Those cards label the shop’s published regular price. Featured drops and alerts use tracked price history.
 - `db/schema.sql` is the Postgres schema + seed (same data, `psql "$DATABASE_URL" -f db/schema.sql`).
 
 ## Stack
@@ -63,23 +66,32 @@ Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code
    Vercel shows (A `76.76.21.21` or the CNAME Vercel assigns) at the registrar. Until then
    the site lives at `cheaper-fyi.vercel.app`.
 4. **Daily price scan — built, needs the database + 2 secrets.** Runs from GitHub Actions
-   (`.github/workflows/scan.yml`, 00:30 UTC / 08:30 SGT; Vercel cron removed). It reads only
-   official product pages listed in `data/sources.json`, checks shop domain, product name/size,
-   SGD, stock and promo conditions, and holds >40% overnight moves until confirmed. When a
-   pinned product is gone/out of stock/changed, it finds a stand-in on the shop's own search.
+   (`.github/workflows/scan.yml`, 00:30 UTC / 08:30 SGT). It checks official product
+   pages for product name/size, SGD, stock and promo conditions, and holds >40% overnight
+   moves until confirmed. Configured FairPrice sources with a search term can fall back
+   to a matching stand-in.
+
+   After tracking existing items, the scan searches FairPrice for the categories in
+   `data/discovery.json`. It adds up to three new items per run after verifying stock, an
+   SGD price and a downloadable product photo on the retailer's site. It deduplicates by
+   the SKU in the offer URL or by its product path, records the first price, and pins
+   the product page for subsequent scans.
+   Discovered products appear in the catalog and keep their own price history and alerts.
    Every run is stored (`scan_runs`, `scan_results`, `source_health`); pages failing 7 days in a
    row are retried weekly. Reader tests (`npm test`, saved shop pages in `tests/fixtures`) run
    before each scan. Setup:
    - Connect the database and run `POST /api/seed` once (creates base tables).
-   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`.
+   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`. For the daily digest, also set `SENDGRID_API_KEY` and `SENDGRID_FROM_EMAIL`. Set the Actions variable `NEXT_PUBLIC_SITE_URL` if using a custom domain.
    - Vercel env: `SCAN_REVIEW_TOKEN` (random string) for the review agent; `CRON_SECRET`
      only if you want to trigger `/api/refresh` manually.
-   - Local test: `npm run scan -- --dry` (no database needed).
+   - Local test: `npm run scan -- --dry` (no database needed). Repeat `--item=ID` to select products, for example `npm run scan -- --dry --item=75 --item=83`.
+   - Preview discovery on its own with `npm run scan -- --dry --discover`. Dry runs compare candidates against the bundled catalog. Live runs also check existing database records.
+   - Verified product photos are stored in Postgres once per content hash. Scans reuse images whose source URL is unchanged. If an image fails, the price still records.
    **Daily review agent:** `GET /api/scan/issues` with `Authorization: Bearer $SCAN_REVIEW_TOKEN`
    returns open problems (failing / stand-in / paused sources, items with no source), each with
    a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the
-   readers in `lib/pricing/extract.ts` for `layout_changed`) pushed to main. Shops that block
-   automated requests (GainCity) are left out, not worked around.
+   readers in `lib/pricing` for `layout_changed`) pushed to main. If a shop blocks
+   automated requests, the scanner records the failure and keeps the last verified price.
 5. **Email sending (SendGrid) — optional, free trial only.** Sign up at sendgrid.com
    (no credit card to start), verify a sender, then Settings → API Keys → Create API Key
    (Restricted Access, Mail Send = Full Access only), copy the key once — it is shown
@@ -90,6 +102,43 @@ Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code
    free tier. A sender address at `@cheaper.fyi` needs domain authentication, which can
    only be done once cheaper.fyi is registered; until then use Single Sender Verification
    for a personal email address. Never put the key in chat, code, or git.
+
+## Retailer coverage
+
+The target list is EcommerceGuide’s December 2026 Singapore ranking. Its score combines
+organic traffic with other signals. The scan uses pinned products and records the
+advertised item price in SGD. Shipping, order minimums and other checkout costs can vary.
+[Singapore ranking and methodology](https://ecommerceguide.com/top/singapore/)
+
+| Rank | Website | Scan status |
+| ---: | --- | --- |
+| 1 | Lazada Singapore | Sampled product pages provided SKU and stock markup but omitted the unconditional price. |
+| 2 | Shopee Singapore | Sampled public listing did not expose a verifiable price and variant. |
+| 3 | Amazon Singapore | Enabled for a pinned ASIN and seller with a matching in-stock SGD buy box. |
+| 4 | Amazon.com | Sampled product did not expose a purchasable SGD buy box for Singapore. |
+| 5 | FairPrice | Enabled, including pet supplies and stationery. |
+| 6 | IKEA Singapore | Enabled for exact furniture SKUs. |
+| 7 | Carousell Singapore | Sampled price belonged to a one-off listing. A repeatable new-retail offer remains unverified. |
+| 8 | Samsung Singapore | Enabled for an exact accessory SKU. |
+| 9 | Nike Singapore | Enabled for a pinned shoe style and size with delivery stock verified through Nike’s public inventory API. |
+| 10 | Etsy | Sampled listing returned HTTP 403. |
+| 11 | UNIQLO Singapore | Sampled product requests timed out. |
+| 12 | adidas Singapore | Sampled product returned HTTP 403. |
+| 13 | Watsons Singapore | Sampled product returned HTTP 403. |
+| 14 | SHEIN Singapore | Sampled product redirected to a CAPTCHA. |
+| 15 | eBay | Sampled listing returned HTTP 403. |
+| 16 | AliExpress | A stable SGD offer for a pinned variant remains unverified. |
+| 17 | Decathlon Singapore | Enabled for a pinned fitness product. Public delivery availability is checked at Singapore postal code 397799. |
+| 18 | Temu Singapore | Enabled for a pinned product with an explicit in-stock SGD offer. |
+| 19 | JD.com | Sampled product did not expose a Singapore SGD offer. |
+| 20 | ZALORA Singapore | Sampled product returned HTTP 403. |
+
+## Vercel metrics
+
+The app includes Vercel Web Analytics for page views and Speed Insights for real-user
+performance on Vercel deployments. Enable both in the project and deploy the updated
+app. [Web Analytics setup](https://vercel.com/docs/analytics/quickstart) ·
+[Speed Insights setup](https://vercel.com/docs/speed-insights/quickstart)
 
 ## Run locally
 

@@ -1,0 +1,21 @@
+import { hasDb, query } from "../../../../lib/db";
+
+export async function GET(_req: Request, { params }: { params: Promise<{ hash: string }> }) {
+  const { hash } = await params;
+  if (!hasDb() || !/^[a-f\d]{64}$/.test(hash)) return new Response(null, { status: 404 });
+  const [image] = await query<{ data: Buffer; content_type: string }>(
+    "SELECT data, content_type FROM product_images WHERE hash = $1", [hash],
+  ).catch((error: unknown) => {
+    // An existing deployment may receive image requests before its first updated scan.
+    if (error instanceof Error && "code" in error && error.code === "42P01") return [];
+    throw error;
+  });
+  if (!image) return new Response(null, { status: 404 });
+  return new Response(new Uint8Array(image.data), {
+    headers: {
+      "Content-Type": image.content_type,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

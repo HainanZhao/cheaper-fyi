@@ -14,6 +14,8 @@ export type Obs = {
   /** Set when the price was read from a pinned official page by the daily refresh. */
   method?: string | null;
   note?: string | null;
+  imageHash?: string;
+  regularPrice?: number;
 };
 export type Item = {
   id: number;
@@ -47,10 +49,15 @@ export function getItems(): Item[] {
   return (seed as unknown as { items: Item[] }).items;
 }
 
+// Keep verified additions visible until the live scan first registers them.
+const scannedSnapshotItems = getItems().filter((item) => item.history.some((observation) => observation.method));
+
 type ItemRow = { id: number; name: string; category: string; unit: string; grp: Group; switchable: Item["switchable"] };
 type ObsRow = {
   item_id: number; observed_at: Date; price_sgd: string; retailer: string | null; source_url: string | null;
   exclude_from_drops: boolean; exclude_reason: string | null; method: string | null; note: string | null;
+  image_hash?: string | null;
+  regular_price_sgd?: string | null;
 };
 
 /** Items with history from Postgres when connected, else the bundled snapshot. */
@@ -60,29 +67,52 @@ export async function loadItems(): Promise<Item[]> {
     query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items ORDER BY id"),
     query<ObsRow>("SELECT * FROM observations ORDER BY observed_at"),
   ]);
-  return rows.map((r) => {
-    const history: Obs[] = obs
-      .filter((o) => o.item_id === r.id)
-      .map((o) => ({
-        observedAt: new Date(o.observed_at).toISOString(),
-        price: Number(o.price_sgd),
-        retailer: o.retailer,
-        sourceUrl: o.source_url,
-        excludeFromDrops: o.exclude_from_drops,
-        excludeReason: o.exclude_reason ?? undefined,
-        method: o.method,
-        note: o.note,
-      }));
-    const last = [...history].reverse().find((h) => h.retailer && h.sourceUrl);
-    return {
-      id: r.id, name: r.name, category: r.category, unit: r.unit, group: r.grp, switchable: r.switchable, history,
-      latest: last ? { observedAt: last.observedAt, price: last.price, retailer: last.retailer!, sourceUrl: last.sourceUrl! } : null,
-    };
-  });
+  const byItem = new Map<number, ObsRow[]>();
+  for (const row of obs) {
+    const history = byItem.get(row.item_id);
+    if (history) history.push(row);
+    else byItem.set(row.item_id, [row]);
+  }
+  const live = rows.map((row) => toItem(row, byItem.get(row.id) ?? []));
+  const liveIds = new Set(live.map((item) => item.id));
+  return [...live, ...scannedSnapshotItems.filter((item) => !liveIds.has(item.id))].sort((a, b) => a.id - b.id);
 }
 
-// The bundled snapshot is frozen at 10 Dec; live data is judged against today.
-const asOfNow = () => (hasDb() ? new Date() : new Date("2026-12-10T08:00:00+08:00"));
+export async function loadItem(id: number): Promise<Item | undefined> {
+  if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return undefined;
+  if (!hasDb()) return getItems().find((item) => item.id === id);
+  const [[row], obs] = await Promise.all([
+    query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items WHERE id = $1", [id]),
+    query<ObsRow>("SELECT * FROM observations WHERE item_id = $1 ORDER BY observed_at", [id]),
+  ]);
+  return row ? toItem(row, obs) : scannedSnapshotItems.find((item) => item.id === id);
+}
+
+function toItem(row: ItemRow, obs: ObsRow[]): Item {
+  const history: Obs[] = obs.map((observation) => ({
+    observedAt: new Date(observation.observed_at).toISOString(),
+    price: Number(observation.price_sgd),
+    retailer: observation.retailer,
+    sourceUrl: observation.source_url,
+    excludeFromDrops: observation.exclude_from_drops,
+    excludeReason: observation.exclude_reason ?? undefined,
+    method: observation.method,
+    note: observation.note,
+    imageHash: observation.image_hash ?? undefined,
+    regularPrice: observation.regular_price_sgd == null ? undefined : Number(observation.regular_price_sgd),
+  }));
+  const last = history.findLast((h) => h.retailer && h.sourceUrl);
+  return {
+    id: row.id, name: row.name, category: row.category, unit: row.unit, group: row.grp, switchable: row.switchable,
+    history,
+    latest: last && last.retailer && last.sourceUrl
+      ? { observedAt: last.observedAt, price: last.price, retailer: last.retailer, sourceUrl: last.sourceUrl }
+      : null,
+  };
+}
+
+// Judge historical snapshots against their export time and live data against today.
+const asOfNow = () => (hasDb() ? new Date() : new Date(seed.exportedAt));
 
 /**
  * Observations comparable with the latest one. Once an item is read from a pinned
@@ -121,6 +151,36 @@ export type Drop = {
   saving: number;
 };
 
+export function priceDrop(item: Item): Drop | null {
+  if (item.switchable !== "switchable" || !hasOfficialSource(item)) return null;
+  const latest = latestValid(item);
+  const high = high30(item);
+  if (!latest || high === null || latest.price >= high) return null;
+  const saving = high - latest.price;
+  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving };
+}
+
+/** A current FairPrice single-item discount with a published shelf price. */
+export function shelfPriceDrop(item: Item, asOf = asOfNow()): Drop | null {
+  const latest = item.history.at(-1);
+  if (!latest || latest.excludeFromDrops || item.switchable !== "switchable" || !hasOfficialSource(item)) return null;
+  if (latest.method !== "fairprice" || latest.sourceUrl !== item.latest?.sourceUrl ||
+      !/^Buy 1\s+.+\s@\s*\$[\d.]+/i.test(latest.note ?? "") ||
+      !(Date.parse(latest.observedAt) >= asOf.getTime() - 86_400_000)) return null;
+  const high = latest.regularPrice;
+  if (high === undefined || !Number.isFinite(high) || high <= latest.price || latest.price <= 0) return null;
+  const saving = high - latest.price;
+  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving };
+}
+
+export function topDropOn(drops: Drop[], date: string): Drop | undefined {
+  const day = fmtDate(date);
+  return drops.filter(({ item }) => {
+    const checked = latestValid(item)?.observedAt;
+    return checked && checked === item.history.at(-1)?.observedAt && fmtDate(checked) === day;
+  }).sort((a, b) => b.pct - a.pct)[0];
+}
+
 /**
  * Major drop = Switchable item, latest valid price 15%+ below its 30-day high.
  * A drop only counts for the same model at the same retailer, at a current
@@ -132,19 +192,8 @@ export type Drop = {
 export function majorDrops(items: Item[]): Drop[] {
   const out: Drop[] = [];
   for (const item of items) {
-    if (item.switchable !== "switchable" || !hasOfficialSource(item)) continue;
-    const latest = latestValid(item);
-    const high = high30(item);
-    if (!latest || high === null) continue;
-    if (latest.price < high * 0.85) {
-      out.push({
-        item,
-        high,
-        latest: latest.price,
-        pct: ((high - latest.price) / high) * 100,
-        saving: high - latest.price,
-      });
-    }
+    const drop = priceDrop(item);
+    if (drop && Math.round(drop.latest * 100) * 100 <= Math.round(drop.high * 100) * 85) out.push(drop);
   }
   return out.sort((a, b) => b.pct - a.pct);
 }

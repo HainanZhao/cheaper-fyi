@@ -1,8 +1,11 @@
 import sourcesFile from "../../data/sources.json";
+import seed from "../../data/seed.json";
 import { hasDb, query } from "../db";
 import { ensureScanSchema } from "../migrate";
 import { checkSource, findReplacement, type CheckResult, type PrevObs, type SourceConfig } from "./check";
+import { discoverProducts, loadDiscoveredSources, saveDiscoveredProduct } from "./discovery";
 import type { FailureKind } from "./extract";
+import { downloadProductImage, productImageUrl } from "./images";
 
 export const SOURCES = (sourcesFile as { sources: SourceConfig[] }).sources;
 /** Items deliberately not scanned (no shop page publishes the price). */
@@ -26,22 +29,45 @@ export type SourceOutcome = {
   skipped?: "paused";
   /** Pinned-page failure that led to a stand-in being used. */
   pinnedFailure?: { kind: FailureKind; error: string };
+  image?: { hash: string; url: string } | { error: string };
+  discovered?: boolean;
 };
 
-export async function runScan(opts: { dry: boolean; onlyItem?: number | null; runner: string }) {
-  const db = hasDb();
+export class UnknownSourceItem extends Error {
+  constructor() {
+    super("Each item must be a configured item ID");
+  }
+}
+
+export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner: string; discover?: boolean; discoveryOnly?: boolean }) {
+  const db = !opts.dry && hasDb();
   if (db) await ensureScanSchema();
-  const todo = SOURCES.filter((s) => !opts.onlyItem || s.itemId === opts.onlyItem);
+  const configured = [...SOURCES, ...(db ? await loadDiscoveredSources() : [])];
+  if (opts.onlyItems?.some((id) => !configured.some((source) => source.itemId === id))) throw new UnknownSourceItem();
+  const todo = opts.discoveryOnly ? [] : configured.filter((s) => !opts.onlyItems?.length || opts.onlyItems.includes(s.itemId));
+  const shouldDiscover = opts.discover || opts.discoveryOnly;
+  const knownUrls = new Set<string>();
+  if (shouldDiscover) {
+    for (const source of configured) if (source.url) knownUrls.add(source.url);
+    for (const item of seed.items) {
+      for (const observation of item.history) if ("sourceUrl" in observation && observation.sourceUrl) knownUrls.add(observation.sourceUrl);
+    }
+  }
   const startedAt = new Date();
 
   const prev = new Map<string, PrevObs>();
+  const images = new Map<string, string>();
   const health = new Map<string, Health>();
   if (db) {
-    const obs = await query<{ item_id: number; source_url: string; price_sgd: string; exclude_from_drops: boolean }>(
-      `SELECT DISTINCT ON (item_id, source_url) item_id, source_url, price_sgd, exclude_from_drops
+    const obs = await query<{ item_id: number; source_url: string; price_sgd: string; exclude_from_drops: boolean; image_hash: string | null; image_source_url: string | null }>(
+      `SELECT DISTINCT ON (item_id, source_url) item_id, source_url, price_sgd, exclude_from_drops, image_hash, image_source_url
        FROM observations WHERE method IS NOT NULL ORDER BY item_id, source_url, observed_at DESC`,
     );
-    for (const r of obs) prev.set(`${r.item_id}|${r.source_url}`, { price: Number(r.price_sgd), excludeFromDrops: r.exclude_from_drops });
+    for (const r of obs) {
+      if (shouldDiscover && r.source_url) knownUrls.add(r.source_url);
+      prev.set(`${r.item_id}|${r.source_url}`, { price: Number(r.price_sgd), excludeFromDrops: r.exclude_from_drops });
+      if (r.image_hash && r.image_source_url) images.set(r.image_source_url, r.image_hash);
+    }
     const hs = await query<Health & { item_id: number; source_key: string }>("SELECT * FROM source_health");
     for (const h of hs) health.set(`${h.item_id}|${h.source_key}`, h);
   }
@@ -52,19 +78,54 @@ export async function runScan(opts: { dry: boolean; onlyItem?: number | null; ru
     const key = sourceKey(src);
     const h = health.get(`${src.itemId}|${key}`);
     const daysSince = h ? (startedAt.getTime() - new Date(h.last_checked_at).getTime()) / 86_400_000 : Infinity;
-    if (h?.status === "paused" && daysSince < PAUSED_RETRY_DAYS && !opts.onlyItem) {
+    if (h?.status === "paused" && daysSince < PAUSED_RETRY_DAYS && !opts.onlyItems?.length) {
       outcomes.push({ itemId: src.itemId, sourceKey: key, result: null, skipped: "paused" });
       continue;
     }
 
     let result: CheckResult | null = src.url ? await checkSource({ ...src, url: src.url }, prevFor(src.itemId)(src.url)) : null;
     let pinnedFailure: SourceOutcome["pinnedFailure"];
-    if (!result || (!result.ok && REPAIRABLE.includes(result.kind))) {
+    if (src.search && (!result || (!result.ok && REPAIRABLE.includes(result.kind)))) {
       if (result && !result.ok) pinnedFailure = { kind: result.kind, error: result.error };
       const stand = await findReplacement(src, h?.stand_in_url ?? null, prevFor(src.itemId));
       if (stand) result = stand;
     }
-    outcomes.push({ itemId: src.itemId, sourceKey: key, result, pinnedFailure });
+    const outcome: SourceOutcome = { itemId: src.itemId, sourceKey: key, result, pinnedFailure };
+    if (result?.ok && result.extracted.imageUrl) {
+      const url = productImageUrl(result.url, result.extracted.imageUrl);
+      if (!url) {
+        outcome.image = { error: "Image host is not approved for this retailer" };
+      } else {
+        try {
+          let hash = images.get(url);
+          if (!hash) {
+            const image = await downloadProductImage(url);
+            hash = image.hash;
+            if (db) {
+              await query("INSERT INTO product_images (hash, content_type, data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [hash, image.type, image.data]);
+            }
+            images.set(url, hash);
+          }
+          outcome.image = { hash, url };
+        } catch (error) {
+          outcome.image = { error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    }
+    outcomes.push(outcome);
+    if (shouldDiscover && result?.ok) knownUrls.add(result.url);
+  }
+
+  const discovery = shouldDiscover ? await discoverProducts(knownUrls) : { products: [], failures: [] };
+  const additions: { itemId?: number; name: string; url: string; price: number }[] = [];
+  for (const candidate of discovery.products) {
+    const { result, image } = candidate;
+    const itemId = db ? await saveDiscoveredProduct(candidate, startedAt) : undefined;
+    if (db && itemId === undefined) continue;
+    additions.push({ itemId, name: result.extracted.name, url: result.url, price: result.price });
+    if (itemId !== undefined) outcomes.push({
+      itemId, sourceKey: result.url, result: { ...result, itemId }, image: { hash: image.hash, url: image.url }, discovered: true,
+    });
   }
 
   const summary = {
@@ -73,10 +134,26 @@ export async function runScan(opts: { dry: boolean; onlyItem?: number | null; ru
     replaced: outcomes.filter((o) => o.result?.ok && o.result.replacedFrom).length,
     failed: outcomes.filter((o) => !o.skipped && !o.result?.ok).length,
     paused: outcomes.filter((o) => o.skipped).length,
+    images: outcomes.filter((o) => o.image && "hash" in o.image).length,
+    imageFailures: outcomes.filter((o) => o.image && "error" in o.image).length,
+    discovered: additions.length,
   };
 
-  if (db && !opts.dry) await persist(outcomes, health, startedAt, opts.runner, summary);
-  return { startedAt, summary, outcomes };
+  if (db) {
+    // Register new catalogue items on existing installations before recording prices.
+    const ids = new Set(todo.map((s) => s.itemId));
+    const items = seed.items.filter((item) => ids.has(item.id)).map((item) => ({
+      id: item.id, name: item.name, category: item.category, unit: item.unit, grp: item.group, switchable: item.switchable,
+    }));
+    await query(
+      `INSERT INTO items (id, name, category, unit, grp, switchable)
+       SELECT id, name, category, unit, grp, switchable
+       FROM jsonb_to_recordset($1::jsonb) AS entry(id int, name text, category text, unit text, grp text, switchable text)
+       ON CONFLICT (id) DO NOTHING`, [JSON.stringify(items)],
+    );
+    await persist(outcomes, health, startedAt, opts.runner, summary);
+  }
+  return { startedAt, summary, outcomes, additions, discoveryFailures: discovery.failures };
 }
 
 async function persist(outcomes: SourceOutcome[], health: Map<string, Health>, startedAt: Date, runner: string, s: { checked: number; recorded: number; replaced: number; failed: number }) {
@@ -90,12 +167,13 @@ async function persist(outcomes: SourceOutcome[], health: Map<string, Health>, s
   for (const o of outcomes) {
     if (o.skipped) continue;
     const r = o.result;
-    if (r?.ok) {
+    if (r?.ok && !o.discovered) {
       const note = r.replacedFrom ? `Stand-in: pinned product unavailable${r.note ? ` · ${r.note}` : ""}` : r.note ?? null;
+      const image = o.image && "hash" in o.image ? o.image : null;
       await query(
-        `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason,method,note)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING`,
-        [r.itemId, observedAt, r.price, r.retailer, r.url, r.excludeFromDrops, r.excludeReason ?? null, r.extracted.method, note],
+        `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason,method,note,regular_price_sgd,image_hash,image_source_url)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING`,
+        [r.itemId, observedAt, r.price, r.retailer, r.url, r.excludeFromDrops, r.excludeReason ?? null, r.extracted.method, note, r.regularPrice ?? null, image?.hash ?? null, image?.url ?? null],
       );
     }
     const kind = r && !r.ok ? r.kind : o.pinnedFailure?.kind ?? (r ? null : "no_result");

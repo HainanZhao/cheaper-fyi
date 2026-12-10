@@ -4,11 +4,12 @@ type Usage = { perMonth?: number; lastsYears?: number; qty?: number; label?: str
 const ITEMS = (usage as { items: Record<string, Usage> }).items;
 
 export const HOUSEHOLD = (usage as { household: string }).household;
+export const DISCOVERED_ITEM_START = 10_000;
 
 /** How many of this item a household pays for per month (1 if no assumption set). */
 export function perMonth(itemId: number): number {
   const u = ITEMS[String(itemId)];
-  if (!u) return 1;
+  if (!u) return itemId >= DISCOVERED_ITEM_START ? 0 : 1;
   const base = u.lastsYears ? 1 / (u.lastsYears * 12) : (u.perMonth ?? 1);
   return base * (u.qty ?? 1);
 }

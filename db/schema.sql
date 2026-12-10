@@ -7,6 +7,16 @@ CREATE TABLE IF NOT EXISTS subscribers (
   status TEXT NOT NULL DEFAULT 'subscribed' CHECK (status IN ('subscribed','unsubscribed')),
   source TEXT NOT NULL DEFAULT 'homepage'
 );
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS item_ids INTEGER[] NOT NULL DEFAULT '{}';
+ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS last_digest_on DATE;
+CREATE TABLE IF NOT EXISTS subscriber_preference_changes (
+  subscriber_id INTEGER PRIMARY KEY REFERENCES subscribers(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  tags TEXT[] NOT NULL,
+  item_ids INTEGER[] NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
 CREATE TABLE IF NOT EXISTS items (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
   unit TEXT NOT NULL, grp TEXT NOT NULL CHECK (grp IN ('core','durables','optional')),
@@ -22,6 +32,23 @@ CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_a
 -- Set by the daily refresh: how the price was read from a pinned official page.
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS regular_price_sgd NUMERIC(10,2);
+CREATE TABLE IF NOT EXISTS product_images (
+  hash TEXT PRIMARY KEY,
+  content_type TEXT NOT NULL,
+  data BYTEA NOT NULL
+);
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_hash TEXT REFERENCES product_images(hash);
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_source_url TEXT;
+CREATE SEQUENCE IF NOT EXISTS discovered_item_id_seq START WITH 10000;
+CREATE TABLE IF NOT EXISTS discovered_sources (
+  product_key TEXT PRIMARY KEY,
+  item_id INTEGER NOT NULL UNIQUE DEFAULT nextval('discovered_item_id_seq')
+    REFERENCES items(id) DEFERRABLE INITIALLY DEFERRED,
+  retailer TEXT NOT NULL,
+  url TEXT NOT NULL,
+  product_name TEXT NOT NULL
+);
 -- Scan pipeline tables (same definition as lib/migrate.ts ensureScanSchema()).
 -- /api/scan/issues reads these directly, so they must exist even before any scan has run.
 CREATE TABLE IF NOT EXISTS scan_runs (
@@ -152,7 +179,7 @@ INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,excl
 INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason) VALUES (18,'2026-12-07T00:36:56.350Z',649,NULL,NULL,FALSE,NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
 INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason) VALUES (18,'2026-12-08T00:33:19.678Z',1199,NULL,NULL,TRUE,'$1,199 was the dryer on the same Mega Discount Store page, not this washer. Real baseline $649.') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
 INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason) VALUES (18,'2026-12-09T00:32:29.469Z',1199,NULL,NULL,TRUE,'$1,199 was the dryer on the same Mega Discount Store page, not this washer. Real baseline $649.') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
-INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason) VALUES (18,'2026-12-10T00:36:03.006Z',559,'GainCity','https://www.gaincity.com/climate-voucher-eligible-appliances?brand_id%5B5%5D=EUROPACE&promotion=Member+Discount',FALSE,NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason) VALUES (18,'2026-12-10T00:36:03.006Z',559,'GainCity','https://www.gaincity.com/europace-front-load-washer-efw7801y-t0185906',FALSE,NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (20,'Town council S&CC','Housing & Utilities','per month','core','fixed') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (21,'Electricity bill monthly','Housing & Utilities','per month','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (22,'Refrigerator 2-door ~340L','Household Durables & Services','each','durables','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
@@ -217,3 +244,129 @@ INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (50,'Streaming s
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (51,'Laundry detergent 3kg refill','Household Durables & Services','3kg refill','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (52,'Air purifier','Household Durables & Services','each','durables','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (53,'Toilet paper 20 rolls','Household Durables & Services','20 rolls','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
+
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES
+  (54,'Thai fragrant rice 5kg — Royal Umbrella','Food','5kg','core','switchable'),
+  (55,'Thai fragrant rice 5kg — SongHe','Food','5kg','core','switchable'),
+  (56,'Cooking oil 2L — Knife','Food','2L','core','switchable'),
+  (57,'Cooking oil 2L — Naturel Canola','Food','2L','core','switchable'),
+  (58,'UHT milk 6x1L — Magnolia Low Fat','Food','6x1L','core','switchable'),
+  (59,'Instant noodles 5-pack — Maggi Curry','Food','5-pack','core','switchable'),
+  (60,'Instant noodles 5-pack — Myojo Korean Spicy','Food','5-pack','core','switchable'),
+  (61,'Malt drink powder 820g — Ovaltine','Food','820g','core','switchable'),
+  (62,'Shampoo 680ml — Pantene Hair Fall Control','Household Durables & Services','680ml','core','switchable'),
+  (63,'Shampoo 650ml — Dove Hya Keratin Shine','Household Durables & Services','650ml','core','switchable'),
+  (64,'Toothpaste 3 x 100g — Sensodyne Repair & Protect','Health','3 x 100g','core','switchable'),
+  (65,'Toothpaste 4 x 150g — Colgate Total Whitening','Health','4 x 150g','core','switchable'),
+  (66,'Bottled water 24 x 600ml — Ice Mountain','Food','24 x 600ml','core','switchable'),
+  (67,'Bottled water 24 x 500ml — Evian','Food','24 x 500ml','core','switchable'),
+  (68,'Soft drink 24 x 325ml — 100Plus Original','Food','24 x 325ml','core','switchable'),
+  (69,'Soft drink 12 x 320ml — Pepsi','Food','12 x 320ml','core','switchable'),
+  (70,'Toilet paper 20 rolls — Vinda Deluxe 3-ply','Household Durables & Services','20 rolls','core','switchable'),
+  (71,'Laundry detergent 3kg refill — Attack Ultra Power','Household Durables & Services','3kg refill','core','switchable'),
+  (72,'Paracetamol caplets 20s — Panadol Optizorb','Health','20 per pack','core','switchable'),
+  (73,'Universal Studios Singapore 1-day ticket — Adult, non-peak','Recreation, Sport & Culture','per adult, non-peak date','optional','switchable'),
+  (74,'Universal Studios Singapore — Universal Express (one use per attraction)','Recreation, Sport & Culture','per person','optional','switchable'),
+  (75,'IKEA LACK side table, white 55×55 cm','Furniture','each','durables','switchable'),
+  (76,'IKEA KALLAX shelving unit, oak effect 77×77 cm','Furniture','each','durables','switchable'),
+  (77,'Friskies Seafood Sensations dry cat food 1 kg','Pet supplies','1kg','optional','switchable'),
+  (78,'Angel Natural unscented tofu cat litter 6 L','Pet supplies','6L','optional','switchable'),
+  (79,'Double A Premium A4 paper 80 gsm, 500 sheets','Stationery','500 sheets','optional','switchable'),
+  (80,'Pilot G2 black gel pen 0.5 mm','Stationery','each','optional','switchable'),
+  (81,'Samsung 25W USB-C power adapter, black','Electronics accessories','each','durables','switchable'),
+  (82,'TPE extra-wide exercise mat','Fitness equipment','each','durables','switchable'),
+  (83,'HP Premium A4 paper 80 gsm, 5 × 500 sheets','Stationery','5 × 500 sheets','optional','switchable'),
+  (84,'Nike Revolution 8 men''s running shoes, White/Racer Blue/Black, US 9','Clothing & Footwear','per pair','durables','switchable'),
+  (85,'DOMYOS Comfy, Grippy Fitness Mat, black','Fitness equipment','each','durables','switchable')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (75,'2026-12-10T14:26:10.593Z',12.9,'IKEA','https://www.ikea.com/sg/en/p/lack-side-table-white-10449909/','json-ld',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (76,'2026-12-10T14:26:11.997Z',69.9,'IKEA','https://www.ikea.com/sg/en/p/kallax-shelving-unit-white-stained-oak-effect-90362921/','json-ld',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (77,'2026-12-10T14:26:12.618Z',7.18,'FairPrice','https://www.fairprice.com.sg/product/friskies-seafood-sensations-dry-cat-food-12kg-13080889','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (78,'2026-12-10T14:26:14.111Z',6.06,'FairPrice','https://www.fairprice.com.sg/product/angel-natural-tofu-cat-litter---unscented','fairprice','Buy 1 Angel Natural Tofu Cat Litter - Unscented @ $0.90 Off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (79,'2026-12-10T14:26:15.347Z',7.03,'FairPrice','https://www.fairprice.com.sg/product/double-a-white-paper-a4-80g-10312497','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (80,'2026-12-10T14:26:17.153Z',2.67,'FairPrice','https://www.fairprice.com.sg/product/pilot-g2-gel-pen-extra-fine-0-5mm-bl-g2-5-black-1-pc-90100343','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (81,'2026-12-10T14:26:17.422Z',38,'Samsung','https://www.samsung.com/sg/mobile-accessories/25w-power-adapter-black-ep-t2510nbeggb/','json-ld',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (82,'2026-12-10T14:26:17.868Z',25.13,'Temu','https://www.temu.com/sg/tpe-yoga-mat-for-women-non-slip--mat-with--lines-extra-long-wide-exercise-mat-for-yoga-pilates-fitness-stretching-home-workouts-g-607521863478081.html','json-ld',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (83,'2026-12-10T14:26:19.545Z',45.57,'Amazon Singapore','https://www.amazon.sg/dp/B07B447192','amazon','Sold by Amazon Germany through Amazon Singapore') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (84,'2026-12-10T14:26:20.139Z',89,'Nike Singapore','https://www.nike.com/sg/t/revolution-8-mens-road-running-shoes-WMhKGn/HJ9198-110','nike',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (85,'2026-12-10T14:26:21.869Z',6.9,'Decathlon Singapore','https://www.decathlon.sg/p/comfy-grippy-fitness-mat-black-domyos-8975459.html','decathlon','Delivery stock checked at Singapore postal code 397799') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (4,'2026-12-10T14:54:48.135Z',10.95,'FairPrice','https://www.fairprice.com.sg/product/fairprice-gold-thai-hom-malt-superior-fragrant-rice-5kg-13097848','fairprice','Buy 1 FairPrice Thai Hom Mali Superior Fragrant Rice @ $10.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (5,'2026-12-10T14:54:49.488Z',6.25,'FairPrice','https://www.fairprice.com.sg/product/fairprice-canola-oil-2l-13241561','fairprice','Buy 1 FairPrice Canola Oil @ $6.25') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (12,'2026-12-10T14:54:50.985Z',9.53,'FairPrice','https://www.fairprice.com.sg/product/farmfresh-whole-chicken-large-1200-g-90199920','fairprice','Priced per kg') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (13,'2026-12-10T14:54:52.359Z',31.09,'FairPrice','https://www.fairprice.com.sg/product/fairprice-gold-newborn-infant-milk-formula-stage-1-900g-13107318','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (15,'2026-12-10T14:54:54.020Z',24.7,'FairPrice','https://www.fairprice.com.sg/product/aw-s-market-fresh-whole-salmon-fillet-1000-g-90157660','fairprice','Buy 1 Aw''s Market Fresh Whole Salmon Fillet @ $15.60 Off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (34,'2026-12-10T14:54:58.490Z',6.95,'FairPrice','https://www.fairprice.com.sg/product/seara-frozen-chicken-breast-1kg-13178140','fairprice','Buy 1 Seara Frozen Chicken Breast @ $6.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (35,'2026-12-10T14:54:59.628Z',19.33,'FairPrice','https://www.fairprice.com.sg/product/pasar-fresh-lean-minced-pork-300g-13280658','fairprice','Buy 1 Pasar Fresh Malaysia Lean Minced Pork @ $5.80') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (36,'2026-12-10T14:55:01.340Z',4.1,'FairPrice','https://www.fairprice.com.sg/product/fairprice-white-bread-enriched-500g-13200672','fairprice','Not counted: Spend $78, get Up to $8 off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (37,'2026-12-10T14:55:02.852Z',29.95,'FairPrice','https://www.fairprice.com.sg/product/serve-by-hai-sia-tiger-prawn-fresh-200-g-90196578','fairprice','Buy 1 Serve by Hai Sia Tiger Prawn Hotpot Steamboat - Fresh @ $0.81 Off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (40,'2026-12-10T14:55:04.734Z',21.15,'FairPrice','https://www.fairprice.com.sg/product/bcrs-coca-cola-can-drink-classic-24-x-320ml-ctn-13280688','fairprice','Not counted: Spend $40, get free Set of 4 pairs of Coke Socks') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (41,'2026-12-10T14:55:05.841Z',27.73,'FairPrice','https://www.fairprice.com.sg/product/milo-chocolate-malt-drink-powder-with-milk-regular-1-1kg-13244236','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (42,'2026-12-10T14:55:07.419Z',8.7,'FairPrice','https://www.fairprice.com.sg/product/fp-nat-min-water24s-12714759','fairprice','Buy 1 [BCRS] FairPrice Natural Mineral Bottle Water @ $8.70') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (43,'2026-12-10T14:55:08.950Z',14,'FairPrice','https://www.fairprice.com.sg/product/head-shoulders-shampoo-cool-menthol-720ml-13010508','fairprice','Not counted: Any 2 for $13.40') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (44,'2026-12-10T14:55:10.511Z',3.56,'FairPrice','https://www.fairprice.com.sg/product/sunlight-anti-bacterial-dishwashing-liquid-lemon-mint-900ml-13212008','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (45,'2026-12-10T14:55:12.021Z',6.65,'FairPrice','https://www.fairprice.com.sg/product/magiclean-floor-cleaner-aromatic-lavender-2l-10735801','fairprice','Not counted: Spend $38, get $3 off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (46,'2026-12-10T14:55:13.332Z',5.35,'FairPrice','https://www.fairprice.com.sg/product/fairprice-facial-tissue-2ply-box-5-x-200-per-pack-11654448','fairprice','Not counted: Spend $78, get Up to $8 off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (47,'2026-12-10T14:55:15.038Z',11.2,'FairPrice','https://www.fairprice.com.sg/product/darlie-double-action-freshness-toothpaste-fresh-clean-3-x-200g-13021571','fairprice','Not counted: Spend $20, get free Line Friend Tissue Holder') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (51,'2026-12-10T14:55:16.632Z',13.9,'FairPrice','https://www.fairprice.com.sg/product/dynamo-l-dtg-anti-bctr-refl-3kg-13239714','fairprice','Buy 1 Dynamo Laundry Detergent Refill - Anti-Bacterial @ $13.90') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (53,'2026-12-10T14:55:18.225Z',14.35,'FairPrice','https://www.fairprice.com.sg/product/kleenex-ultra-soft-thick-toilet-tissue-rolls-20-x-180-per-pack-13212091','fairprice','Buy 1 Kleenex Ultra Soft & Thick Toilet Tissue Rolls @ $14.35') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (1,'2026-12-10T14:55:23.966Z',6.95,'FairPrice','https://www.fairprice.com.sg/product/pasar-fresh-eggs-30-per-pack-13294464','fairprice','Found by search each day') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (38,'2026-12-10T14:55:26.606Z',2.3,'FairPrice','https://www.fairprice.com.sg/product/indomie-mi-goreng-instant-noodles-rendang-5-x-80g-13057733','fairprice','Buy 1 Indomie Mi Goreng Instant Noodles - Rendang @ $2.30') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (54,'2026-12-10T14:55:27.863Z',16.6,'FairPrice','https://www.fairprice.com.sg/product/13089396','fairprice','Buy 1 Royal Umbrella Thai Hom Mali Fragrant Rice - New Crop @ $16.60') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (55,'2026-12-10T14:55:29.471Z',16.95,'FairPrice','https://www.fairprice.com.sg/product/songhe-new-crop-rice-13110987','fairprice','Buy 1 SongHe AAA Thai Hom Mali Rice - New Crop @ $16.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (56,'2026-12-10T14:55:31.038Z',7.9,'FairPrice','https://www.fairprice.com.sg/product/knife-brand-cooking-oil-2lt-10451032','fairprice','Buy 1 Knife Brand Cooking Oil @ $7.90') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (57,'2026-12-10T14:55:32.330Z',7.5,'FairPrice','https://www.fairprice.com.sg/product/naturel-cooking-oil-canola-2l-12176150','fairprice','Buy 1 Naturel Cooking Oil - Canola @ $7.50') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (58,'2026-12-10T14:55:33.920Z',18.12,'FairPrice','https://www.fairprice.com.sg/product/f-n-magnolia-uht-milk-low-fat-1l-430976','fairprice','Not counted: Any 2 for $4.65') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (59,'2026-12-10T14:55:35.435Z',3.63,'FairPrice','https://www.fairprice.com.sg/product/maggi-2-min-big-noodles-curry-5s-x-111g-13064199','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (60,'2026-12-10T14:55:37.143Z',2.98,'FairPrice','https://www.fairprice.com.sg/product/myojo-spicy-noodles-korean-spicy-5-per-pack-13199787','fairprice','Buy 1 Myojo Spicy Noodles - Korean Spicy @ $2.98') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (61,'2026-12-10T14:55:38.218Z',8.8,'FairPrice','https://www.fairprice.com.sg/product/ovaltine-malt-drink-chocolate-820g-13058372','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (62,'2026-12-10T14:55:40.045Z',7.77,'FairPrice','https://www.fairprice.com.sg/product/pantene-shampoo-hair-fall-control-680ml-13194383','fairprice','Buy 1 Pantene Shampoo - Hair Fall Control @ $7.77') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (63,'2026-12-10T14:55:41.481Z',7.35,'FairPrice','https://www.fairprice.com.sg/product/da-dove-hya-krtin-shine-shmp-650ml-13250346','fairprice','Buy 1 Dove Hya Keratin Shine Shampoo @ $7.35') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (64,'2026-12-10T14:55:43.103Z',23.5,'FairPrice','https://www.fairprice.com.sg/product/sensodyne-toothpaste-repair-protect-whitening-3-x-100g-13058666','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (65,'2026-12-10T14:55:44.349Z',19.95,'FairPrice','https://www.fairprice.com.sg/product/colgate-total-toothpaste-whitening-4-x-150g-13197740','fairprice','Buy 1 Colgate Total Toothpaste - Whitening @ $19.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (66,'2026-12-10T14:55:45.863Z',9.15,'FairPrice','https://www.fairprice.com.sg/product/da-ice-mount-pure-drinking-water-600ml-12714970','fairprice','Buy 1 [BCRS] F & N Ice Mountain Drinking Bottle Water @ $9.15') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (67,'2026-12-10T14:55:48.032Z',34.95,'FairPrice','https://www.fairprice.com.sg/product/evian-mineral-water-500ml-12715106','fairprice','Buy 1 [BCRS] Evian Natural Mineral Bottle Water @ $34.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (68,'2026-12-10T14:55:48.940Z',16.35,'FairPrice','https://www.fairprice.com.sg/product/da-100-plus-slab-can-reg-325ml-12714896','fairprice','Buy 1 [BCRS] 100 Plus Isotonic Can Drink - Original @ $16.35') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (69,'2026-12-10T14:55:50.480Z',8.5,'FairPrice','https://www.fairprice.com.sg/product/pepsi-can-drink-12-x-320ml-13287392','fairprice','Buy 1 [BCRS] Pepsi Can Drink @ $8.50') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (70,'2026-12-10T14:55:52.149Z',13.95,'FairPrice','https://www.fairprice.com.sg/product/vinda-deluxe-3-ply-toliet-roll-20-x-240-per-pack-13236526','fairprice','Buy 1 Vinda Deluxe Smooth Feel Toilet Tissue - 3 Ply @ $13.95') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (71,'2026-12-10T14:55:53.689Z',10.15,'FairPrice','https://www.fairprice.com.sg/product/attack-liq-u-pow-refill-3kg-13275182','fairprice','Not counted: Spend $38, get $3 off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (72,'2026-12-10T14:55:54.913Z',8.25,'FairPrice','https://www.fairprice.com.sg/product/panadol-with-optizorb-caplets-20-per-pack-13069119','fairprice','Not counted: Buy 2, Redeem Panadol Tissue Pouch') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (2,'2026-12-10T14:55:59.155Z',12.43,'FairPrice','https://www.fairprice.com.sg/product/marigold-uht-packet-milk-full-cream-12-x-1l-ctn-12705181','fairprice','Buy 1 Marigold UHT Packet Milk - Full Cream @ $24.85') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (11,'2026-12-10T14:56:00.659Z',24,'FairPrice','https://www.fairprice.com.sg/product/13036750','fairprice','Not counted: Buy 2 for $43.80') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (16,'2026-12-10T14:56:02.014Z',41.9,'FairPrice','https://www.fairprice.com.sg/product/powerpac-pprc68-1-8l-rice-cooker-1-pc-90032546','fairprice','Buy 1 PowerPac 1.8L Rice Cooker (PPRC68) @ $18.00 Off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (33,'2026-12-10T14:56:03.516Z',18.57,'FairPrice','https://www.fairprice.com.sg/product/amul-cheese-block-2-blocks-of-500g-1-kg-by-dashmesh-1-kg-90062466','fairprice','2 x 500g block, halved to one 500g block') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (52,'2026-12-10T14:56:04.841Z',899,'FairPrice','https://www.fairprice.com.sg/product/lg-aerocat-tower-air-purifier-af25catm','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method) VALUES (32,'2026-12-10T15:04:06.598Z',28.17,'FairPrice','https://www.fairprice.com.sg/product/huggies-baby-platinum-naturemade-tape-diapers-m-6-11kg-64-per-pack-13146371','fairprice') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (39,'2026-12-10T15:24:51.634Z',10.3,'FairPrice','https://www.fairprice.com.sg/product/fairprice-mixed-vegetable-1kg-11475941','fairprice','Not counted: Spend $78, get Up to $8 off') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (86,'Acer Aspire Lite 14 (8GB / 128GB)','Laptops','each','durables','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (86,'2026-12-10T15:42:36.776Z',569,'Best Denki','https://www.bestdenki.com.sg/2919071-acer-laptop-al14-32p-c5bx.html','best-denki',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (87,'Samsung Galaxy A37 5G (256GB, White)','Phones','each','durables','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (87,'2026-12-10T15:42:38.137Z',648,'Best Denki','https://www.bestdenki.com.sg/2109657-samsung-smart-phones-sm-a376-256gb-white-a37.html','best-denki',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (88,'Tiger Lager Beer, 10 × 320ml','Beer','10 × 320ml · before refundable deposit','optional','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (88,'2026-12-10T15:42:40.001Z',24.5,'FairPrice','https://www.fairprice.com.sg/product/bcrs-tiger-lager-beer-can-10-x-320ml-13280928','fairprice','Buy 1 [BCRS] Tiger Lager Beer Can @ $24.50') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (89,'Sapporo Premium Beer, 6 × 330ml','Beer','6 × 330ml · before refundable deposit','optional','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (89,'2026-12-10T15:42:40.590Z',21.95,'FairPrice','https://www.fairprice.com.sg/product/bcrs-sapporo-premium-can-beer-6-x-330ml-13281211','fairprice',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (90,'Acer Aspire Lite 14 (16GB / 512GB)','Laptops','each','durables','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (90,'2026-12-10T15:43:11.916Z',1099,'Best Denki','https://www.bestdenki.com.sg/2919245-acer-laptop-al14-44p-r35j.html','best-denki',NULL) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (91,'Tiger Lager Beer Carton, 24 × 320ml','Beer','24 × 320ml · before refundable deposit','optional','switchable') ON CONFLICT (id) DO NOTHING;
+INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,method,note) VALUES (91,'2026-12-10T15:45:20.946Z',54.8,'FairPrice','https://www.fairprice.com.sg/product/bcrs-tiger-lager-beer-can-24-x-320ml-ctn-13281425','fairprice','Buy 1 [BCRS] Tiger Lager Beer Can @ $54.80') ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING;
+
+-- Verified regular shelf prices for current single-item offers.
+UPDATE observations SET regular_price_sgd=32.5 WHERE item_id=15 AND observed_at='2026-12-10T14:54:54.020Z' AND price_sgd=24.7 AND source_url='https://www.fairprice.com.sg/product/aw-s-market-fresh-whole-salmon-fillet-1000-g-90157660';
+UPDATE observations SET regular_price_sgd=7.29 WHERE item_id=34 AND observed_at='2026-12-10T14:54:58.490Z' AND price_sgd=6.95 AND source_url='https://www.fairprice.com.sg/product/seara-frozen-chicken-breast-1kg-13178140';
+UPDATE observations SET regular_price_sgd=26.67 WHERE item_id=35 AND observed_at='2026-12-10T14:54:59.628Z' AND price_sgd=19.33 AND source_url='https://www.fairprice.com.sg/product/pasar-fresh-lean-minced-pork-300g-13280658';
+UPDATE observations SET regular_price_sgd=17.9 WHERE item_id=51 AND observed_at='2026-12-10T14:55:16.632Z' AND price_sgd=13.9 AND source_url='https://www.fairprice.com.sg/product/dynamo-l-dtg-anti-bctr-refl-3kg-13239714';
+UPDATE observations SET regular_price_sgd=15.06 WHERE item_id=53 AND observed_at='2026-12-10T14:55:18.225Z' AND price_sgd=14.35 AND source_url='https://www.fairprice.com.sg/product/kleenex-ultra-soft-thick-toilet-tissue-rolls-20-x-180-per-pack-13212091';
+UPDATE observations SET regular_price_sgd=18.14 WHERE item_id=54 AND observed_at='2026-12-10T14:55:27.863Z' AND price_sgd=16.6 AND source_url='https://www.fairprice.com.sg/product/13089396';
+UPDATE observations SET regular_price_sgd=18.8 WHERE item_id=55 AND observed_at='2026-12-10T14:55:29.471Z' AND price_sgd=16.95 AND source_url='https://www.fairprice.com.sg/product/songhe-new-crop-rice-13110987';
+UPDATE observations SET regular_price_sgd=8.19 WHERE item_id=56 AND observed_at='2026-12-10T14:55:31.038Z' AND price_sgd=7.9 AND source_url='https://www.fairprice.com.sg/product/knife-brand-cooking-oil-2lt-10451032';
+UPDATE observations SET regular_price_sgd=10.08 WHERE item_id=57 AND observed_at='2026-12-10T14:55:32.330Z' AND price_sgd=7.5 AND source_url='https://www.fairprice.com.sg/product/naturel-cooking-oil-canola-2l-12176150';
+UPDATE observations SET regular_price_sgd=16.81 WHERE item_id=68 AND observed_at='2026-12-10T14:55:48.940Z' AND price_sgd=16.35 AND source_url='https://www.fairprice.com.sg/product/da-100-plus-slab-can-reg-325ml-12714896';
+UPDATE observations SET regular_price_sgd=10.25 WHERE item_id=69 AND observed_at='2026-12-10T14:55:50.480Z' AND price_sgd=8.5 AND source_url='https://www.fairprice.com.sg/product/pepsi-can-drink-12-x-320ml-13287392';
+UPDATE observations SET regular_price_sgd=15.79 WHERE item_id=70 AND observed_at='2026-12-10T14:55:52.149Z' AND price_sgd=13.95 AND source_url='https://www.fairprice.com.sg/product/vinda-deluxe-3-ply-toliet-roll-20-x-240-per-pack-13236526';
+UPDATE observations SET regular_price_sgd=59.9 WHERE item_id=16 AND observed_at='2026-12-10T14:56:02.014Z' AND price_sgd=41.9 AND source_url='https://www.fairprice.com.sg/product/powerpac-pprc68-1-8l-rice-cooker-1-pc-90032546';
+UPDATE observations SET regular_price_sgd=6.96 WHERE item_id=78 AND observed_at='2026-12-10T14:26:14.111Z' AND price_sgd=6.06 AND source_url='https://www.fairprice.com.sg/product/angel-natural-tofu-cat-litter---unscented';
+UPDATE observations SET regular_price_sgd=27.46 WHERE item_id=88 AND observed_at='2026-12-10T15:42:40.001Z' AND price_sgd=24.5 AND source_url='https://www.fairprice.com.sg/product/bcrs-tiger-lager-beer-can-10-x-320ml-13280928';
+UPDATE observations SET regular_price_sgd=57.48 WHERE item_id=91 AND observed_at='2026-12-10T15:45:20.946Z' AND price_sgd=54.8 AND source_url='https://www.fairprice.com.sg/product/bcrs-tiger-lager-beer-can-24-x-320ml-ctn-13281425';

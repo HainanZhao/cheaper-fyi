@@ -2,22 +2,21 @@ import { NextResponse } from "next/server";
 import { hasDb, query } from "../../../lib/db";
 import { isValidEmail, normaliseEmail } from "../../../lib/email";
 
-const CREATE_SUBSCRIBERS = `
-  CREATE TABLE IF NOT EXISTS subscribers (
-    id SERIAL PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    status TEXT NOT NULL DEFAULT 'subscribed' CHECK (status IN ('subscribed','unsubscribed')),
-    source TEXT NOT NULL DEFAULT 'homepage'
-  );`;
+import { ensureSubscriberSchema } from "../../../lib/subscribers";
 
 async function doUnsubscribe(email: string) {
   if (!hasDb()) {
     return { ok: false, error: "database_not_connected", status: 501 };
   }
-  await query(CREATE_SUBSCRIBERS);
+  await ensureSubscriberSchema();
   const rows = await query<{ email: string }>(
-    `UPDATE subscribers SET status = 'unsubscribed' WHERE email = $1 RETURNING email`,
+    `WITH unsubscribed AS (
+       UPDATE subscribers SET status = 'unsubscribed' WHERE email = $1 RETURNING id, email
+     ), removed AS (
+       DELETE FROM subscriber_preference_changes USING unsubscribed
+       WHERE subscriber_preference_changes.subscriber_id = unsubscribed.id
+     )
+     SELECT email FROM unsubscribed`,
     [email],
   );
   return { ok: true, found: rows.length > 0, status: 200 };
@@ -55,7 +54,7 @@ export async function GET(req: Request) {
   }
   return new Response(
     `<!doctype html><html><body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px">` +
-      `<h1>Unsubscribed</h1><p>${normaliseEmail(email)} will no longer get the cheaper.fyi daily drops email.</p>` +
+      `<h1>Unsubscribed</h1><p>You will no longer receive cheaper.fyi price-drop alerts.</p>` +
       `<p><a href="/">Back to cheaper.fyi</a></p></body></html>`,
     { headers: { "Content-Type": "text/html" } },
   );

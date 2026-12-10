@@ -1,0 +1,26 @@
+[
+  {
+    "search": "lager beer",
+    "match": ["lager", "beer", " x "],
+    "category": "Beer",
+    "group": "optional"
+  },
+  {
+    "search": "a4 printer paper",
+    "match": ["a4", "paper"],
+    "category": "Stationery",
+    "group": "optional"
+  },
+  {
+    "search": "tofu cat litter",
+    "match": ["tofu", "litter"],
+    "category": "Pet supplies",
+    "group": "optional"
+  },
+  {
+    "search": "dishwashing liquid refill",
+    "match": ["dishwashing", "refill"],
+    "category": "Household Durables & Services",
+    "group": "core"
+  }
+]

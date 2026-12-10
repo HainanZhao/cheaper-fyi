@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import seed from "../../../data/seed.json";
 import { hasDb, query } from "../../../lib/db";
+import { ensureSubscriberSchema } from "../../../lib/subscribers";
 import { ensureScanSchema } from "../../../lib/migrate";
 
 /**
- * POST /api/seed — loads data/seed.json (50 items, 107 observations)
+ * POST /api/seed — loads the bundled catalogue and observation snapshot
  * into Postgres. Requires DATABASE_URL and SEED_SECRET (set both as
- * Vercel env vars, header x-seed-secret). Safe to re-run: inserts are
- * ON CONFLICT DO NOTHING. db/schema.sql is the same statements for psql.
+ * Vercel env vars, header x-seed-secret). Safe to re-run with existing observations.
  */
 export async function POST(req: Request) {
   if (!hasDb()) {
@@ -18,13 +18,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   await query(`
-    CREATE TABLE IF NOT EXISTS subscribers (
-      id SERIAL PRIMARY KEY,
-      email TEXT NOT NULL UNIQUE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      status TEXT NOT NULL DEFAULT 'subscribed' CHECK (status IN ('subscribed','unsubscribed')),
-      source TEXT NOT NULL DEFAULT 'homepage'
-    );
     CREATE TABLE IF NOT EXISTS items (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
       unit TEXT NOT NULL, grp TEXT NOT NULL CHECK (grp IN ('core','durables','optional')),
@@ -40,6 +33,7 @@ export async function POST(req: Request) {
   // Scan pipeline tables (scan_runs / scan_results / source_health) —
   // same definition as lib/migrate.ts ensureScanSchema().
   await ensureScanSchema();
+  await ensureSubscriberSchema();
   for (const item of seed.items as Array<Record<string, unknown>>) {
     await query(
       `INSERT INTO items (id,name,category,unit,grp,switchable) VALUES ($1,$2,$3,$4,$5,$6)
@@ -50,16 +44,22 @@ export async function POST(req: Request) {
     for (const h of item.history as Array<Record<string, unknown>>) {
       const isLatest = h.observedAt === latest.observedAt;
       await query(
-        `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason)
-         VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING`,
+        `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason,method,note,regular_price_sgd)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         ON CONFLICT (item_id,observed_at,price_sgd) DO UPDATE SET regular_price_sgd=EXCLUDED.regular_price_sgd
+         WHERE observations.regular_price_sgd IS NULL AND EXCLUDED.regular_price_sgd IS NOT NULL
+           AND observations.source_url=EXCLUDED.source_url`,
         [
           item.id,
           h.observedAt,
           h.price,
-          isLatest ? latest.retailer ?? null : null,
-          isLatest ? latest.sourceUrl ?? null : null,
+          h.retailer ?? (isLatest ? latest.retailer ?? null : null),
+          h.sourceUrl ?? (isLatest ? latest.sourceUrl ?? null : null),
           Boolean(h.excludeFromDrops),
           h.excludeReason ?? null,
+          h.method ?? null,
+          h.note ?? null,
+          h.regularPrice ?? null,
         ],
       );
     }

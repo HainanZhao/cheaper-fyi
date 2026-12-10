@@ -9,6 +9,10 @@ on:
         description: "Dry run (check pages, save nothing)"
         type: boolean
         default: false
+      send_alerts:
+        description: "Send price-drop alerts after a manual scan"
+        type: boolean
+        default: false
 
 concurrency: price-scan
 
@@ -28,3 +32,11 @@ jobs:
       - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Send price-drop alerts
+        if: ${{ !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
+        run: npm run digest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          SENDGRID_FROM_EMAIL: ${{ secrets.SENDGRID_FROM_EMAIL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}

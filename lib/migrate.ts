@@ -1,10 +1,29 @@
 import { query } from "./db";
+import { DISCOVERED_ITEM_START } from "./usage";
 
 /** Idempotent schema setup for the scan pipeline; safe to run before every scan. */
 export async function ensureScanSchema() {
   await query(`
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;
+    ALTER TABLE observations ADD COLUMN IF NOT EXISTS regular_price_sgd NUMERIC(10,2);
+    CREATE TABLE IF NOT EXISTS product_images (
+      hash TEXT PRIMARY KEY,
+      content_type TEXT NOT NULL,
+      data BYTEA NOT NULL
+    );
+    ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_hash TEXT REFERENCES product_images(hash);
+    ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_source_url TEXT;
+
+    CREATE SEQUENCE IF NOT EXISTS discovered_item_id_seq START WITH ${DISCOVERED_ITEM_START};
+    CREATE TABLE IF NOT EXISTS discovered_sources (
+      product_key TEXT PRIMARY KEY,
+      item_id INTEGER NOT NULL UNIQUE DEFAULT nextval('discovered_item_id_seq')
+        REFERENCES items(id) DEFERRABLE INITIALLY DEFERRED,
+      retailer TEXT NOT NULL,
+      url TEXT NOT NULL,
+      product_name TEXT NOT NULL
+    );
 
     CREATE TABLE IF NOT EXISTS scan_runs (
       id SERIAL PRIMARY KEY,

@@ -5,6 +5,7 @@ const OFFICIAL: [RegExp, string[]][] = [
   [/sheng siong/i, ["shengsiong.com.sg"]],
   [/starhub/i, ["starhub.com"]],
   [/gain ?city/i, ["gaincity.com"]],
+  [/^best denki$/i, ["bestdenki.com.sg"]],
   [/mega discount/i, ["megadiscountstore.com.sg"]],
   [/pin shih/i, ["pinshihcoffee.com"]],
   [/true dental/i, ["truedentalstudio.com"]],
@@ -16,6 +17,12 @@ const OFFICIAL: [RegExp, string[]][] = [
   [/hdb/i, ["hdb.gov.sg"]],
   [/simplygo/i, ["simplygo.com.sg", "transitlink.com.sg"]],
   [/resorts world sentosa/i, ["rwsentosa.com"]],
+  [/ikea/i, ["ikea.com"]],
+  [/samsung/i, ["samsung.com"]],
+  [/temu/i, ["temu.com"]],
+  [/amazon singapore/i, ["amazon.sg"]],
+  [/^nike(?: singapore)?$/i, ["nike.com"]],
+  [/^decathlon(?: singapore)?$/i, ["decathlon.sg"]],
 ];
 
 export type Source = { url: string; host: string; official: boolean };

@@ -1,34 +1,48 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Nunito } from "next/font/google";
-
-const body = Nunito({ subsets: ["latin"], weight: ["400", "600", "700", "800", "900"], variable: "--font-body" });
+import { Instrument_Serif } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata = {
   title: "cheaper.fyi — Singapore price tracker",
   description:
-    "Daily prices for 50 everyday Singapore items, grouped Core / Durables / Optional. Major drops only count for the same model at the same retailer at a current price.",
+    "Compare Singapore retail prices and check price history for groceries, household essentials and more.",
 };
 
-export const viewport = { themeColor: "#f6f3fb" };
+const display = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-display",
+});
+
+export const viewport = { themeColor: "#f7f3e9" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={body.variable}>
+    <html lang="en-SG" className={display.variable}>
       <body>
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden>$</span>
-              cheaper<span>.fyi</span>
+              <span className="brand-mark" aria-hidden>↓</span>
+              <span>cheaper<span className="brand-domain">.fyi</span></span>
             </Link>
-            <span className="mast-note">Singapore prices, checked every morning</span>
+            <nav className="site-nav" aria-label="Main navigation">
+              <Link href="/#deals">Price drops</Link>
+              <Link href="/#baskets">Baskets</Link>
+              <Link href="/#alerts" className="nav-alerts">Get alerts <span aria-hidden>↗</span></Link>
+            </nav>
           </div>
         </header>
         <main className="wrap">{children}</main>
         <footer>
-          <div className="wrap">
+          <div className="wrap footer-inner">
+            <Link href="/" className="brand">
+              <span className="brand-mark" aria-hidden>↓</span>
+              <span>cheaper<span className="brand-domain">.fyi</span></span>
+            </Link>
             <p>
               Prices come from retailer websites and can differ in store, so tap through to check
               before you buy. We only call it a deal when it’s the same product at the same shop, at
@@ -36,6 +50,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
         </footer>
+        {process.env.VERCEL === "1" && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

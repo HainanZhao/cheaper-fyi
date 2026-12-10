@@ -1,0 +1,45 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+type Product = { id: number; name: string; price: number; drop: number; card: ReactNode };
+type Group = { id: string; label: string; description: string; monthlyTotal: string; products: Product[] };
+type SortOrder = "drops" | "price-asc" | "price-desc" | "name";
+
+const nameOrder = new Intl.Collator("en-SG", { numeric: true, sensitivity: "base" });
+const compareName = (a: Product, b: Product) => nameOrder.compare(a.name, b.name) || a.id - b.id;
+const compare: Record<SortOrder, (a: Product, b: Product) => number> = {
+  drops: (a, b) => b.drop - a.drop || compareName(a, b),
+  "price-asc": (a, b) => a.price - b.price || compareName(a, b),
+  "price-desc": (a, b) => b.price - a.price || compareName(a, b),
+  name: compareName,
+};
+
+export default function CatalogGroups({ groups }: { groups: Group[] }) {
+  const [sort, setSort] = useState<SortOrder>("drops");
+  return (
+    <>
+      <label className="catalog-sort">
+        <span>Sort within groups</span>
+        <select value={sort} onChange={(event) => setSort(event.target.value as SortOrder)}>
+          <option value="drops">Biggest verified drops</option>
+          <option value="price-asc">Price, low to high</option>
+          <option value="price-desc">Price, high to low</option>
+          <option value="name">Name, A to Z</option>
+        </select>
+      </label>
+      {groups.map(({ id, label, description, monthlyTotal, products }) => (
+        <section key={id} id={id}>
+          <div className="group-head">
+            <h2>{label}</h2>
+            <span className="price">{monthlyTotal}<small> /month</small></span>
+          </div>
+          <p className="group-desc">{description}</p>
+          {products.length ? (
+            <ul className="product-grid">{products.toSorted(compare[sort]).map(({ card }) => card)}</ul>
+          ) : <p className="empty">No items available in this basket.</p>}
+        </section>
+      ))}
+    </>
+  );
+}
