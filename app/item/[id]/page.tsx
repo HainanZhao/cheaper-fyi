@@ -77,7 +77,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               <span className="now price">{fmt(latest.price)}</span>
               <span className="per">{item.latest?.retailer ? `at ${item.latest.retailer}` : ""}</span>
             </div>
-            {usage && perMonth(item.id) !== 1 && (
+            {usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
               <p className="item-usage" style={{ margin: "6px 0 0", fontSize: 15 }}>
                 {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
               </p>

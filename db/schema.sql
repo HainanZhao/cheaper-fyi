@@ -22,6 +22,44 @@ CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_a
 -- Set by the daily refresh: how the price was read from a pinned official page.
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;
+-- Scan pipeline tables (same definition as lib/migrate.ts ensureScanSchema()).
+-- /api/scan/issues reads these directly, so they must exist even before any scan has run.
+CREATE TABLE IF NOT EXISTS scan_runs (
+  id SERIAL PRIMARY KEY,
+  started_at TIMESTAMPTZ NOT NULL,
+  finished_at TIMESTAMPTZ,
+  runner TEXT NOT NULL,
+  checked INTEGER NOT NULL DEFAULT 0,
+  recorded INTEGER NOT NULL DEFAULT 0,
+  replaced INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS scan_results (
+  id SERIAL PRIMARY KEY,
+  run_id INTEGER NOT NULL REFERENCES scan_runs(id),
+  item_id INTEGER NOT NULL,
+  source_key TEXT NOT NULL,
+  used_url TEXT,
+  ok BOOLEAN NOT NULL,
+  replaced BOOLEAN NOT NULL DEFAULT FALSE,
+  price_sgd NUMERIC(10,2),
+  kind TEXT,
+  error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_scan_results_run ON scan_results(run_id);
+CREATE TABLE IF NOT EXISTS source_health (
+  item_id INTEGER NOT NULL,
+  source_key TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('ok','failing','replaced','paused')),
+  last_checked_at TIMESTAMPTZ NOT NULL,
+  last_success_at TIMESTAMPTZ,
+  failing_since TIMESTAMPTZ,
+  consecutive_failures INTEGER NOT NULL DEFAULT 0,
+  last_kind TEXT,
+  last_error TEXT,
+  stand_in_url TEXT,
+  PRIMARY KEY (item_id, source_key)
+);
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (1,'Eggs tray of 30','Food','tray of 30','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (2,'UHT milk 6x1L','Food','6x1L','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (4,'Thai fragrant rice 5kg','Food','5kg','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;

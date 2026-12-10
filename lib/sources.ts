@@ -15,6 +15,7 @@ const OFFICIAL: [RegExp, string[]][] = [
   [/watsons/i, ["watsons.com.sg"]],
   [/hdb/i, ["hdb.gov.sg"]],
   [/simplygo/i, ["simplygo.com.sg", "transitlink.com.sg"]],
+  [/resorts world sentosa/i, ["rwsentosa.com"]],
 ];
 
 export type Source = { url: string; host: string; official: boolean };

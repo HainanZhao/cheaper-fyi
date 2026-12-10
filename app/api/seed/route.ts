@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import seed from "../../../data/seed.json";
 import { hasDb, query } from "../../../lib/db";
+import { ensureScanSchema } from "../../../lib/migrate";
 
 /**
  * POST /api/seed — loads data/seed.json (50 items, 107 observations)
@@ -36,6 +37,9 @@ export async function POST(req: Request) {
     CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_at DESC);
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;`);
+  // Scan pipeline tables (scan_runs / scan_results / source_health) —
+  // same definition as lib/migrate.ts ensureScanSchema().
+  await ensureScanSchema();
   for (const item of seed.items as Array<Record<string, unknown>>) {
     await query(
       `INSERT INTO items (id,name,category,unit,grp,switchable) VALUES ($1,$2,$3,$4,$5,$6)

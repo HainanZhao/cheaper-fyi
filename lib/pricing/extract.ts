@@ -74,9 +74,45 @@ function findProductLd(node: unknown): Record<string, unknown> | null {
   return null;
 }
 
-export function extractJsonLd(html: string): Extracted {
-  const product = jsonLdBlocks(html).map(findProductLd).find(Boolean);
-  if (!product) throw new ExtractError("No product data on page");
+/** Every Product node in a JSON-LD block (a ticket page lists several). */
+function findProducts(node: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(node)) {
+    for (const n of node) findProducts(n, out);
+  } else if (node && typeof node === "object") {
+    const o = node as Record<string, unknown>;
+    const t = o["@type"];
+    if (t === "Product" || (Array.isArray(t) && t.includes("Product"))) out.push(o);
+    for (const v of Object.values(o)) findProducts(v, out);
+  }
+  return out;
+}
+
+export function extractJsonLd(html: string, offerMatch?: string): Extracted {
+  const blocks = jsonLdBlocks(html);
+  const products = blocks.flatMap((b) => findProducts(b));
+  if (!products.length) throw new ExtractError("No product data on page");
+  if (offerMatch) {
+    // Pick one named offer (e.g. the adult non-peak ticket) off a page that
+    // lists several, e.g. Resorts World Sentosa ticket pages.
+    const want = offerMatch.toLowerCase();
+    for (const product of products) {
+      const offersRaw = product.offers;
+      const offers = (Array.isArray(offersRaw) ? offersRaw : [offersRaw]).filter(Boolean) as Record<string, unknown>[];
+      const offer = offers.find((o) => String(o.name ?? "").toLowerCase().includes(want));
+      if (!offer) continue;
+      const price = num(offer.price ?? offer.lowPrice);
+      if (price === null) throw new ExtractError("Product data has no price");
+      return {
+        name: String(product.name ?? ""),
+        price,
+        currency: String(offer.priceCurrency ?? ""),
+        available: !/OutOfStock|Discontinued|SoldOut/i.test(String(offer.availability ?? "")),
+        method: "json-ld",
+      };
+    }
+    throw new ExtractError(`No offer named "${offerMatch}" on page`, "needs_variant");
+  }
+  const product = products[0];
   const offersRaw = product.offers;
   const offers = (Array.isArray(offersRaw) ? offersRaw : [offersRaw]).filter(Boolean) as Record<string, unknown>[];
   const offer = offers[0];

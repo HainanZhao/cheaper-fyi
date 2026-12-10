@@ -50,6 +50,12 @@ describe("JSON-LD reader", () => {
     const html = `<script type="application/ld+json">{"@type":"Product","name":"X","offers":[{"price":"1"},{"price":"2"}]}</script>`;
     expect(() => extractJsonLd(html)).toThrowError(expect.objectContaining({ kind: "needs_variant" }));
   });
+
+  it("picks one named offer off a multi-offer ticket page", () => {
+    const html = `<script type="application/ld+json">{"@type":"Product","name":"Universal Studios Singapore One-Day Ticket","offers":[{"@type":"Offer","name":"Adult Ticket - Non-peak","price":"76","priceCurrency":"SGD","availability":"https://schema.org/InStock"},{"@type":"Offer","name":"Child Ticket - Non-peak","price":"69","priceCurrency":"SGD","availability":"https://schema.org/InStock"}]}</script>`;
+    expect(extractJsonLd(html, "Adult Ticket - Non-peak")).toMatchObject({ price: 76, currency: "SGD", available: true, method: "json-ld" });
+    expect(() => extractJsonLd(html, "Senior Ticket")).toThrowError(expect.objectContaining({ kind: "needs_variant" }));
+  });
 });
 
 describe("Shopify reader", () => {

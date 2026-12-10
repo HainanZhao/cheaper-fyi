@@ -51,6 +51,27 @@
     "50": { "perMonth": 1 },
     "51": { "perMonth": 1 },
     "52": { "lastsYears": 5 },
-    "53": { "perMonth": 1 }
+    "53": { "perMonth": 1 },
+    "54": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "55": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "56": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "57": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "58": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "59": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "60": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "61": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "62": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "63": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "64": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "65": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "66": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "67": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "68": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "69": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "70": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "71": { "perMonth": 0, "label": "brand variant — compare only, not an extra purchase" },
+    "72": { "perMonth": 0.0833, "label": "a box a year" },
+    "73": { "perMonth": 0.0833, "label": "about once a year" },
+    "74": { "perMonth": 0.0833, "label": "about once a year" }
   }
 }

@@ -43,7 +43,7 @@ function ItemRow({ item }: { item: Item }) {
             <span className="badge warn" title="We couldn’t confirm this price recently">{daysSinceLatest(item)} days old</span>
           )}
           <span className="item-meta" style={{ display: "block" }}>{item.latest?.retailer}</span>
-          {monthly !== null && usage && perMonth(item.id) !== 1 && (
+          {monthly !== null && usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
             <span className="item-usage">{usage} · {fmt(monthly)} a month</span>
           )}
         </span>

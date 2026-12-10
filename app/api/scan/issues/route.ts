@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasDb, query } from "../../../../lib/db";
+import { ensureScanSchema } from "../../../../lib/migrate";
 import { listIssues } from "../../../../lib/pricing/issues";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,11 @@ export async function GET(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${token}`) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
+
+  // The scan tables are created by runScan() / ensureScanSchema(); this
+  // route must not assume a scan has ever run, or it 500s with
+  // `relation "source_health" does not exist` on a fresh database.
+  if (hasDb()) await ensureScanSchema();
 
   const issues = await listIssues();
   const lastRun = hasDb()

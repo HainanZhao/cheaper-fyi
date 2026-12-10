@@ -15,6 +15,8 @@ export type SourceConfig = {
   /** Price per this many kg, using the pack weight read from the product name. Replaces `scale`. */
   perWeightKg?: number;
   variant?: number;
+  /** Name fragment of the one offer to read on a page with several (e.g. ticket tiers). */
+  offerMatch?: string;
   note?: string;
 };
 
@@ -61,7 +63,7 @@ async function extract(src: SourceConfig & { url: string }): Promise<Extracted> 
       if (e instanceof ExtractError && e.kind === "needs_variant") throw e;
     }
   }
-  return extractJsonLd(await get(src.url, "text/html", src.retailer));
+  return extractJsonLd(await get(src.url, "text/html", src.retailer), src.offerMatch);
 }
 
 /** Pack weight in kg from names like "1.4kg", "1200 G" or "300g". */
