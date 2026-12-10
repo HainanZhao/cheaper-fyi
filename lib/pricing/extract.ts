@@ -1,0 +1,151 @@
+/**
+ * Price extraction from official retailer pages. Each adapter reads the page's
+ * machine-readable product data (never visible text), and separates the normal
+ * shelf price from conditional promos (multi-buy, bundles).
+ */
+
+export type Extracted = {
+  name: string;
+  /** What one unit costs today with no conditions attached. */
+  price: number;
+  /** Normal shelf price, when the page gives it separately. */
+  regularPrice?: number;
+  currency: string;
+  available: boolean;
+  method: "fairprice" | "shopify" | "json-ld";
+  /** Promo seen but not counted (multi-buy etc.), or counted (single-item discount). */
+  promo?: string;
+};
+
+export class ExtractError extends Error {}
+
+const num = (v: unknown) => {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+function jsonLdBlocks(html: string): unknown[] {
+  const out: unknown[] = [];
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    // Some sites put raw newlines inside strings or append junk after the object.
+    const text = m[1].trim().replace(/[\u0000-\u001f]+/g, " ");
+    try {
+      out.push(JSON.parse(text));
+    } catch {
+      const end = text.lastIndexOf("}");
+      try { out.push(JSON.parse(text.slice(0, end + 1))); } catch { /* skip unparseable block */ }
+    }
+  }
+  return out;
+}
+
+function findProductLd(node: unknown): Record<string, unknown> | null {
+  if (Array.isArray(node)) {
+    for (const n of node) { const f = findProductLd(n); if (f) return f; }
+  } else if (node && typeof node === "object") {
+    const o = node as Record<string, unknown>;
+    const t = o["@type"];
+    if (t === "Product" || (Array.isArray(t) && t.includes("Product"))) return o;
+    if (o["@graph"]) return findProductLd(o["@graph"]);
+  }
+  return null;
+}
+
+export function extractJsonLd(html: string): Extracted {
+  const product = jsonLdBlocks(html).map(findProductLd).find(Boolean);
+  if (!product) throw new ExtractError("No product data on page");
+  const offersRaw = product.offers;
+  const offers = (Array.isArray(offersRaw) ? offersRaw : [offersRaw]).filter(Boolean) as Record<string, unknown>[];
+  const offer = offers[0];
+  const price = num(offer?.price ?? offer?.lowPrice);
+  if (!offer || price === null) throw new ExtractError("Product data has no price");
+  if (offers.length > 1 || offer["@type"] === "AggregateOffer") throw new ExtractError("Page lists several prices — pin a single product");
+  return {
+    name: String(product.name ?? ""),
+    price,
+    currency: String(offer.priceCurrency ?? ""),
+    available: !/OutOfStock|Discontinued|SoldOut/i.test(String(offer.availability ?? "")),
+    method: "json-ld",
+  };
+}
+
+// --- FairPrice: Next.js page data has shelf price (mrp), discount and offer rules. ---
+
+type FpOffer = { description?: string; price?: number; rule?: { buy?: Record<string, { q?: number }> } };
+
+function findFpProduct(node: unknown, slug: string): Record<string, unknown> | null {
+  let first: Record<string, unknown> | null = null;
+  const walk = (n: unknown): Record<string, unknown> | null => {
+    if (Array.isArray(n)) { for (const x of n) { const f = walk(x); if (f) return f; } return null; }
+    if (!n || typeof n !== "object") return null;
+    const o = n as Record<string, unknown>;
+    if ("storeSpecificData" in o && "name" in o && "slug" in o) {
+      if (o.slug === slug) return o;
+      first ??= o;
+    }
+    for (const v of Object.values(o)) { const f = walk(v); if (f) return f; }
+    return null;
+  };
+  return walk(node) ?? first;
+}
+
+export function extractFairPrice(html: string, url: string): Extracted {
+  const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return extractJsonLd(html);
+  const slug = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
+  const p = findFpProduct(JSON.parse(m[1]), slug);
+  if (!p) throw new ExtractError("Product not found in page data (page may have changed)");
+
+  const store = ((p.storeSpecificData as Record<string, unknown>[]) ?? [])[0] ?? {};
+  const mrp = num(store.mrp);
+  if (mrp === null) throw new ExtractError("No shelf price in page data");
+  const discount = num(store.discount) ?? 0;
+  const unit = String((p.metaData as Record<string, unknown> | undefined)?.DisplayUnit ?? "");
+  const offers = (p.offers as FpOffer[] | undefined) ?? [];
+
+  // A discount only counts when some offer applies to buying a single unit.
+  const single = offers.find((o) => {
+    const qty = Object.values(o.rule?.buy ?? {}).reduce((s, b) => s + (b.q ?? 1), 0);
+    return qty === 1;
+  });
+  const conditional = offers.find((o) => o !== single);
+  // Offer "price" is sometimes an amount off, so use the store's own discount figure.
+  const price = single && discount > 0 && discount < mrp ? mrp - discount : mrp;
+
+  return {
+    name: `${p.name} ${unit}`.trim(),
+    price: Math.round(price * 100) / 100,
+    regularPrice: mrp,
+    currency: String((store.currency as Record<string, unknown> | undefined)?.name ?? "SGD"),
+    available: Number(store.stock ?? 0) > 0 || Number(store.inStoreStock ?? 0) > 0,
+    method: "fairprice",
+    promo: single ? single.description : conditional ? `Not counted: ${conditional.description}` : undefined,
+  };
+}
+
+// --- Shopify stores: /products/<handle>.js returns prices in cents per variant. ---
+
+type ShopifyVariant = { id: number; title: string; price: number; compare_at_price: number | null; available: boolean };
+
+export function shopifyJsonUrl(url: string) {
+  const u = new URL(url);
+  const handle = u.pathname.match(/\/products\/([^/?#]+)/)?.[1];
+  if (!handle) throw new ExtractError("Not a Shopify product URL");
+  return `${u.origin}/products/${handle}.js`;
+}
+
+export function extractShopify(json: string, variantId?: number): Extracted {
+  const p = JSON.parse(json) as { title: string; variants: ShopifyVariant[] };
+  let v: ShopifyVariant | undefined;
+  if (variantId) v = p.variants.find((x) => x.id === variantId);
+  else if (p.variants.length === 1) v = p.variants[0];
+  if (!v) throw new ExtractError(variantId ? `Variant ${variantId} no longer on page` : `Page sells ${p.variants.length} models — set "variant" to pick one`);
+  return {
+    name: `${p.title} ${v.title === "Default Title" ? "" : v.title}`.trim(),
+    price: v.price / 100,
+    regularPrice: v.compare_at_price ? v.compare_at_price / 100 : undefined,
+    currency: "SGD",
+    available: v.available,
+    method: "shopify",
+  };
+}

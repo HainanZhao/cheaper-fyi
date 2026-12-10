@@ -45,10 +45,12 @@
    Once registered, add it in Vercel project → Settings → Domains and add
    the DNS records Vercel shows. Until then the site lives at
    `cheaper-fyi.vercel.app`.
-4. **Daily refresh — not built**: `/api/refresh` returns 501. Needs a
-   price-search provider (`PRICE_SEARCH_API_KEY`) + same-model / same-retailer /
-   current-price checks. Cron is wired in `vercel.json` (00:30 UTC / 08:30 SGT)
-   and will call the endpoint once it is implemented. Never invent prices.
+4. **Daily refresh — built (official pages only)**: `/api/refresh` reads the
+   pinned pages in `data/sources.json` (22 drafted: 20 FairPrice, 2 Mega Discount
+   Store). Needs `CRON_SECRET` + `DATABASE_URL` to record; `?dry=1` works locally
+   without either. Open items: review drafted products; pick aircon `variant`;
+   replace out-of-stock picks (items 12, 24, 37); no source yet for eggs, UHT milk,
+   cheese, noodles, paracetamol, GainCity, Sheng Siong.
 5. **SSO protection**: the new Vercel project has `ssoProtection: enabled,
    deploymentType: all_except_custom_domains`. Check the public .vercel.app URL
    is actually reachable without login after first deploy; if not, turn off

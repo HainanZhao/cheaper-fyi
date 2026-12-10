@@ -1,0 +1,27 @@
+{
+  "_readme": "One official product page per item. The daily refresh reads only these pages. `match`: words that must all appear in the product name/size on the page (guards against the page changing to another product). `scale`: multiply the page price to get the tracked unit (e.g. a 300g pack × 3.333 = per kg). `variant`: Shopify variant id when a page sells several models. Drafted 10 Dec 2026 — review before enabling.",
+  "sources": [
+    { "itemId": 4,  "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fairprice-gold-thai-hom-malt-superior-fragrant-rice-5kg-13097848", "match": ["thai", "fragrant", "rice", "5kg"] },
+    { "itemId": 5,  "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fairprice-canola-oil-2l-13241561", "match": ["canola", "oil", "2l"] },
+    { "itemId": 12, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/kee-song-fresh-chicken-whole-1-4kg-13097674", "match": ["chicken", "whole", "1.4kg"], "scale": 0.7143, "note": "1.4kg bird, shown per kg" },
+    { "itemId": 13, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fairprice-gold-newborn-infant-milk-formula-stage-1-900g-13107318", "match": ["infant", "formula", "stage 1", "900g"] },
+    { "itemId": 15, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/aw-s-market-fresh-whole-salmon-fillet-1000-g-90157660", "match": ["salmon", "fillet", "1000"], "scale": 0.5, "note": "1kg fillet, shown per 500g" },
+    { "itemId": 24, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/centrum-advance100s-13266062", "match": ["centrum", "multivitamin", "100"] },
+    { "itemId": 34, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/seara-frozen-chicken-breast-1kg-13178140", "match": ["chicken", "breast", "1kg"] },
+    { "itemId": 35, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/pasar-fresh-lean-minced-pork-300g-13280658", "match": ["pork", "300g"], "scale": 3.3333, "note": "300g pack, shown per kg" },
+    { "itemId": 36, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fairprice-white-bread-enriched-500g-13200672", "match": ["white bread", "500g"], "scale": 2, "note": "Two 500g loaves" },
+    { "itemId": 37, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/hai-sia-fresh-tiger-prawn-200g-13291995", "match": ["prawn", "200g"], "scale": 5, "note": "200g pack, shown per kg" },
+    { "itemId": 40, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/bcrs-coca-cola-can-drink-classic-24-x-320ml-ctn-13280688", "match": ["coca-cola", "24 x 320ml"] },
+    { "itemId": 41, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/milo-chocolate-malt-drink-powder-with-milk-regular-1-1kg-13244236", "match": ["milo", "1kg"] },
+    { "itemId": 42, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fp-nat-min-water24s-12714759", "match": ["mineral", "water", "24 x 550ml"], "note": "24 × 550ml (closest pack to 24 × 500ml)" },
+    { "itemId": 43, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/head-shoulders-shampoo-cool-menthol-720ml-13010508", "match": ["head & shoulders", "shampoo", "650ml"] },
+    { "itemId": 44, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/sunlight-anti-bacterial-dishwashing-liquid-lemon-mint-900ml-13212008", "match": ["sunlight", "dishwashing", "900ml"] },
+    { "itemId": 45, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/magiclean-floor-cleaner-aromatic-lavender-2l-10735801", "match": ["magiclean", "floor", "2l"] },
+    { "itemId": 46, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/fairprice-facial-tissue-2ply-box-5-x-200-per-pack-11654448", "match": ["facial tissue", "5 x 200"] },
+    { "itemId": 47, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/darlie-double-action-freshness-toothpaste-fresh-clean-3-x-200g-13021571", "match": ["darlie", "toothpaste", "3 x 200g"] },
+    { "itemId": 51, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/dynamo-l-dtg-anti-bctr-refl-3kg-13239714", "match": ["dynamo", "refill", "3kg"] },
+    { "itemId": 53, "retailer": "FairPrice", "url": "https://www.fairprice.com.sg/product/kleenex-ultra-soft-thick-toilet-tissue-rolls-20-x-180-per-pack-13212091", "match": ["kleenex", "toilet", "20 x 180"] },
+    { "itemId": 22, "retailer": "Mega Discount Store", "url": "https://megadiscountstore.com.sg/products/rt35cg5444s9ss-2door-fridge", "match": ["rt35cg5444s9"] },
+    { "itemId": 17, "retailer": "Mega Discount Store", "url": "https://megadiscountstore.com.sg/products/xu-system-3-aircon-9k-12k-18k", "match": ["system 3"], "note": "Needs a `variant` id — the page sells several sizes" }
+  ]
+}

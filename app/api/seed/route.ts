@@ -33,7 +33,9 @@ export async function POST(req: Request) {
       observed_at TIMESTAMPTZ NOT NULL, price_sgd NUMERIC(10,2) NOT NULL,
       retailer TEXT, source_url TEXT, exclude_from_drops BOOLEAN NOT NULL DEFAULT FALSE,
       exclude_reason TEXT, UNIQUE(item_id, observed_at, price_sgd));
-    CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_at DESC);`);
+    CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_at DESC);
+    ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
+    ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;`);
   for (const item of seed.items as Array<Record<string, unknown>>) {
     await query(
       `INSERT INTO items (id,name,category,unit,grp,switchable) VALUES ($1,$2,$3,$4,$5,$6)

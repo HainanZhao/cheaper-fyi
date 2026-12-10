@@ -62,11 +62,17 @@ Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code
    in Vercel project → Settings → Domains → add `cheaper.fyi`, then add the DNS records
    Vercel shows (A `76.76.21.21` or the CNAME Vercel assigns) at the registrar. Until then
    the site lives at `cheaper-fyi.vercel.app`.
-4. **Daily refresh — NOT built yet.** The old tracker found prices with an agent web search,
-   which this site does not have. `/api/refresh` (cron 00:30 UTC / 08:30 SGT in `vercel.json`)
-   returns 501 until a price-search provider is wired in (`PRICE_SEARCH_API_KEY`) with the
-   same-model / same-retailer / current-price checks. Until then, update prices manually
-   (edit `data/seed.json` + redeploy, or insert into Postgres) — never invent prices.
+4. **Daily refresh — built, needs CRON_SECRET + database.** `/api/refresh` (cron 00:30 UTC /
+   08:30 SGT in `vercel.json`) reads only the pinned official product pages in
+   `data/sources.json` — no search results, blogs or deal aggregators. Each price must come
+   from the shop's own domain, match the expected product name/size, be in SGD and in stock;
+   multi-buy / spend-X promos are ignored (shelf price recorded) and overnight moves >40% are
+   held until the next check confirms them. Set `CRON_SECRET` in Vercel (Vercel Cron sends it
+   as a Bearer token) and connect the database. Test locally without either:
+   `curl "localhost:3000/api/refresh?dry=1"` (add `&item=34` for one item).
+   Coverage (10 Dec dry run): 18 of 22 pinned pages read OK. GainCity blocks automated
+   requests and Sheng Siong renders prices client-side, so neither is pinned yet. Review the
+   drafted product choices in `data/sources.json` before enabling.
 5. **Email sending (SendGrid) — optional, free trial only.** Sign up at sendgrid.com
    (no credit card to start), verify a sender, then Settings → API Keys → Create API Key
    (Restricted Access, Mail Send = Full Access only), copy the key once — it is shown

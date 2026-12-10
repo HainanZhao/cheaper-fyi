@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS observations (
   exclude_reason TEXT, UNIQUE(item_id, observed_at, price_sgd)
 );
 CREATE INDEX IF NOT EXISTS idx_obs_item_time ON observations(item_id, observed_at DESC);
+-- Set by the daily refresh: how the price was read from a pinned official page.
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
+ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (1,'Eggs tray of 30','Food','tray of 30','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (2,'UHT milk 6x1L','Food','6x1L','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
 INSERT INTO items (id,name,category,unit,grp,switchable) VALUES (4,'Thai fragrant rice 5kg','Food','5kg','core','switchable') ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, category=EXCLUDED.category, unit=EXCLUDED.unit, grp=EXCLUDED.grp, switchable=EXCLUDED.switchable;
