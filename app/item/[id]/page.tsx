@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, fmt, fmtDate, high30, latestValid, loadItems, type Obs } from "../../../lib/data";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, loadItems, type Obs } from "../../../lib/data";
 import { iconFor } from "../../../lib/icons";
 import { describeSource } from "../../../lib/sources";
 import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
@@ -102,7 +102,11 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         <dl className="facts">
           <div className="fact"><dt>Highest this month</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
           <div className="fact"><dt>Lowest seen</dt><dd className="price">{lowest !== null ? fmt(lowest) : "—"}</dd></div>
-          <div className="fact"><dt>Last checked</dt><dd>{fmtDate(hist[hist.length - 1].observedAt)}</dd></div>
+          <div className="fact">
+            <dt>Last checked</dt>
+            <dd>{fmtDate(hist[hist.length - 1].observedAt)}</dd>
+            {(daysSinceLatest(item) ?? 0) >= 3 && <span className="badge warn" style={{ marginLeft: 0 }}>Not confirmed for {daysSinceLatest(item)} days</span>}
+          </div>
         </dl>
       )}
 

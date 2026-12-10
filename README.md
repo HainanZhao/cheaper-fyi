@@ -62,17 +62,24 @@ Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code
    in Vercel project → Settings → Domains → add `cheaper.fyi`, then add the DNS records
    Vercel shows (A `76.76.21.21` or the CNAME Vercel assigns) at the registrar. Until then
    the site lives at `cheaper-fyi.vercel.app`.
-4. **Daily refresh — built, needs CRON_SECRET + database.** `/api/refresh` (cron 00:30 UTC /
-   08:30 SGT in `vercel.json`) reads only the pinned official product pages in
-   `data/sources.json` — no search results, blogs or deal aggregators. Each price must come
-   from the shop's own domain, match the expected product name/size, be in SGD and in stock;
-   multi-buy / spend-X promos are ignored (shelf price recorded) and overnight moves >40% are
-   held until the next check confirms them. Set `CRON_SECRET` in Vercel (Vercel Cron sends it
-   as a Bearer token) and connect the database. Test locally without either:
-   `curl "localhost:3000/api/refresh?dry=1"` (add `&item=34` for one item).
-   Coverage (10 Dec dry run): 18 of 22 pinned pages read OK. GainCity blocks automated
-   requests and Sheng Siong renders prices client-side, so neither is pinned yet. Review the
-   drafted product choices in `data/sources.json` before enabling.
+4. **Daily price scan — built, needs the database + 2 secrets.** Runs from GitHub Actions
+   (`.github/workflows/scan.yml`, 00:30 UTC / 08:30 SGT; Vercel cron removed). It reads only
+   official product pages listed in `data/sources.json`, checks shop domain, product name/size,
+   SGD, stock and promo conditions, and holds >40% overnight moves until confirmed. When a
+   pinned product is gone/out of stock/changed, it finds a stand-in on the shop's own search.
+   Every run is stored (`scan_runs`, `scan_results`, `source_health`); pages failing 7 days in a
+   row are retried weekly. Reader tests (`npm test`, saved shop pages in `tests/fixtures`) run
+   before each scan. Setup:
+   - Connect the database and run `POST /api/seed` once (creates base tables).
+   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`.
+   - Vercel env: `SCAN_REVIEW_TOKEN` (random string) for the review agent; `CRON_SECRET`
+     only if you want to trigger `/api/refresh` manually.
+   - Local test: `npm run scan -- --dry` (no database needed).
+   **Daily review agent:** `GET /api/scan/issues` with `Authorization: Bearer $SCAN_REVIEW_TOKEN`
+   returns open problems (failing / stand-in / paused sources, items with no source), each with
+   a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the
+   readers in `lib/pricing/extract.ts` for `layout_changed`) pushed to main. Shops that block
+   automated requests (GainCity) are left out, not worked around.
 5. **Email sending (SendGrid) — optional, free trial only.** Sign up at sendgrid.com
    (no credit card to start), verify a sender, then Settings → API Keys → Create API Key
    (Restricted Access, Mail Send = Full Access only), copy the key once — it is shown

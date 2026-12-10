@@ -1,0 +1,30 @@
+name: Daily price scan
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # 08:30 Singapore time
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run (check pages, save nothing)"
+        type: boolean
+        default: false
+
+concurrency: price-scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Reader tests use saved shop pages; if they fail, the scan would record bad prices.
+      - run: npm test
+      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

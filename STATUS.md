@@ -45,12 +45,12 @@
    Once registered, add it in Vercel project → Settings → Domains and add
    the DNS records Vercel shows. Until then the site lives at
    `cheaper-fyi.vercel.app`.
-4. **Daily refresh — built (official pages only)**: `/api/refresh` reads the
-   pinned pages in `data/sources.json` (22 drafted: 20 FairPrice, 2 Mega Discount
-   Store). Needs `CRON_SECRET` + `DATABASE_URL` to record; `?dry=1` works locally
-   without either. Open items: review drafted products; pick aircon `variant`;
-   replace out-of-stock picks (items 12, 24, 37); no source yet for eggs, UHT milk,
-   cheese, noodles, paracetamol, GainCity, Sheng Siong.
+4. **Daily price scan — built (GitHub Actions)**: `.github/workflows/scan.yml`
+   runs tests then `npm run scan`. 24 sources (22 recorded in the 10 Dec dry run,
+   2 found by search). Needs GitHub secret `DATABASE_URL` and Vercel env
+   `SCAN_REVIEW_TOKEN`. Failures are stored in Postgres and served to the review
+   agent at `GET /api/scan/issues`. Open: aircon `variant` (new vs replacement
+   installation), Centrum out of stock, 19 items with no source yet.
 5. **SSO protection**: the new Vercel project has `ssoProtection: enabled,
    deploymentType: all_except_custom_domains`. Check the public .vercel.app URL
    is actually reachable without login after first deploy; if not, turn off

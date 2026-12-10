@@ -149,6 +149,12 @@ export function majorDrops(items: Item[]): Drop[] {
   return out.sort((a, b) => b.pct - a.pct);
 }
 
+/** Whole days since the item's latest price was seen (stale prices get flagged on the site). */
+export function daysSinceLatest(item: Item): number | null {
+  if (!item.latest) return null;
+  return Math.floor((asOfNow().getTime() - new Date(item.latest.observedAt).getTime()) / 86_400_000);
+}
+
 /** Monthly cost of an item for a typical household, from its latest trusted price. */
 export function monthlyCost(item: Item): number | null {
   const price = latestValid(item)?.price;

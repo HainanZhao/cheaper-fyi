@@ -1,22 +1,15 @@
 import { NextResponse } from "next/server";
-import sourcesFile from "../../../data/sources.json";
-import { hasDb, query } from "../../../lib/db";
-import { checkAll, type PrevObs, type SourceConfig } from "../../../lib/pricing/check";
+import { hasDb } from "../../../lib/db";
+import { runScan } from "../../../lib/pricing/run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const sources = (sourcesFile as { sources: SourceConfig[] }).sources;
-
 /**
- * Daily refresh (Vercel Cron, 00:30 UTC / 08:30 SGT). Reads only the pinned
- * official product pages in data/sources.json — no search results, blogs or
- * aggregators — and records one observation per page that passes the checks
- * in lib/pricing/check.ts. Failures are reported, never guessed around.
- *
- * ?dry=1 checks the pages and returns what would be recorded without writing
- * (works without a database). ?item=34 limits the run to one item.
- * Auth: `Authorization: Bearer $CRON_SECRET` (Vercel Cron sends this).
+ * Runs the price scan (lib/pricing/run.ts) on demand. The daily scan runs from
+ * GitHub Actions (.github/workflows/scan.yml); this endpoint is for manual and
+ * dry runs. ?dry=1 checks pages without writing (works without a database);
+ * ?item=34 limits the run to one item. Auth: `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -35,42 +28,18 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: "DATABASE_URL is not set — use ?dry=1 to test" }, { status: 501 });
   }
 
-  const todo = sources.filter((s) => !onlyItem || s.itemId === onlyItem);
-  const prev = new Map<string, PrevObs>();
-  if (hasDb()) {
-    const rows = await query<{ item_id: number; source_url: string; price_sgd: string; exclude_from_drops: boolean }>(
-      `SELECT DISTINCT ON (item_id, source_url) item_id, source_url, price_sgd, exclude_from_drops
-       FROM observations WHERE method IS NOT NULL ORDER BY item_id, source_url, observed_at DESC`,
-    );
-    for (const r of rows) prev.set(`${r.item_id}|${r.source_url}`, { price: Number(r.price_sgd), excludeFromDrops: r.exclude_from_drops });
-  }
-
-  const results = await checkAll(todo, (itemId, u) => prev.get(`${itemId}|${u}`) ?? null);
-  const observedAt = new Date().toISOString();
-
-  if (!dry) {
-    for (const r of results) {
-      if (!r.ok) continue;
-      await query(
-        `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason,method,note)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING`,
-        [r.itemId, observedAt, r.price, r.retailer, r.url, r.excludeFromDrops, r.excludeReason ?? null, r.extracted.method, r.note ?? null],
-      );
-    }
-  }
-
-  const recorded = results.filter((r) => r.ok).length;
+  const { startedAt, summary, outcomes } = await runScan({ dry, onlyItem, runner: "api" });
   return NextResponse.json({
     ok: true,
     dryRun: dry,
-    observedAt,
-    checked: results.length,
-    recorded,
-    failed: results.length - recorded,
-    results: results.map((r) =>
-      r.ok
-        ? { itemId: r.itemId, ok: true, price: r.price, regularPrice: r.regularPrice, product: r.extracted.name, promo: r.extracted.promo, held: r.excludeReason }
-        : { itemId: r.itemId, ok: false, url: r.url, error: r.error },
+    startedAt,
+    ...summary,
+    results: outcomes.map(({ itemId, sourceKey, result: r, skipped, pinnedFailure }) =>
+      skipped
+        ? { itemId, sourceKey, skipped }
+        : r?.ok
+          ? { itemId, ok: true, price: r.price, regularPrice: r.regularPrice, product: r.extracted.name, url: r.url, standInFor: r.replacedFrom, pinnedFailure, promo: r.extracted.promo, held: r.excludeReason }
+          : { itemId, ok: false, sourceKey, kind: r?.kind ?? "no_result", error: r?.error ?? "Nothing found" },
     ),
   });
 }

@@ -17,24 +17,47 @@ export type Extracted = {
   promo?: string;
 };
 
-export class ExtractError extends Error {}
+export type FailureKind =
+  | "blocked" | "not_found" | "http_error" | "redirected" | "not_official" | "extract_failed"
+  | "layout_changed" | "needs_variant" | "out_of_stock" | "name_mismatch" | "wrong_currency" | "network";
+
+export class ExtractError extends Error {
+  constructor(message: string, readonly kind: FailureKind = "extract_failed") {
+    super(message);
+  }
+}
 
 const num = (v: unknown) => {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** Slice of the first complete JSON object/array in text, ignoring braces inside strings. */
+function firstJsonValue(text: string): string | null {
+  const start = text.search(/[{[]/);
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{" || c === "[") depth++;
+    else if ((c === "}" || c === "]") && --depth === 0) return text.slice(start, i + 1);
+  }
+  return null;
+}
+
 function jsonLdBlocks(html: string): unknown[] {
   const out: unknown[] = [];
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
-    // Some sites put raw newlines inside strings or append junk after the object.
-    const text = m[1].trim().replace(/[\u0000-\u001f]+/g, " ");
-    try {
-      out.push(JSON.parse(text));
-    } catch {
-      const end = text.lastIndexOf("}");
-      try { out.push(JSON.parse(text.slice(0, end + 1))); } catch { /* skip unparseable block */ }
-    }
+    // FairPrice puts raw newlines inside strings and a stray "}" after the object.
+    const text = m[1].replace(/[\u0000-\u001f]+/g, " ");
+    const json = firstJsonValue(text);
+    if (!json) continue;
+    try { out.push(JSON.parse(json)); } catch { /* skip unparseable block */ }
   }
   return out;
 }
@@ -59,7 +82,7 @@ export function extractJsonLd(html: string): Extracted {
   const offer = offers[0];
   const price = num(offer?.price ?? offer?.lowPrice);
   if (!offer || price === null) throw new ExtractError("Product data has no price");
-  if (offers.length > 1 || offer["@type"] === "AggregateOffer") throw new ExtractError("Page lists several prices — pin a single product");
+  if (offers.length > 1 || offer["@type"] === "AggregateOffer") throw new ExtractError("Page lists several prices — pin a single product", "needs_variant");
   return {
     name: String(product.name ?? ""),
     price,
@@ -89,16 +112,16 @@ function findFpProduct(node: unknown, slug: string): Record<string, unknown> | n
   return walk(node) ?? first;
 }
 
-export function extractFairPrice(html: string, url: string): Extracted {
+function fpNextData(html: string): unknown | null {
   const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
-  if (!m) return extractJsonLd(html);
-  const slug = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
-  const p = findFpProduct(JSON.parse(m[1]), slug);
-  if (!p) throw new ExtractError("Product not found in page data (page may have changed)");
+  return m ? JSON.parse(m[1]) : null;
+}
 
+/** Reads one FairPrice product object (same shape on product and search pages). */
+export function fpProductToExtracted(p: Record<string, unknown>): Extracted {
   const store = ((p.storeSpecificData as Record<string, unknown>[]) ?? [])[0] ?? {};
   const mrp = num(store.mrp);
-  if (mrp === null) throw new ExtractError("No shelf price in page data");
+  if (mrp === null) throw new ExtractError("No shelf price in page data", "layout_changed");
   const discount = num(store.discount) ?? 0;
   const unit = String((p.metaData as Record<string, unknown> | undefined)?.DisplayUnit ?? "");
   const offers = (p.offers as FpOffer[] | undefined) ?? [];
@@ -123,6 +146,49 @@ export function extractFairPrice(html: string, url: string): Extracted {
   };
 }
 
+export function extractFairPrice(html: string, url: string): Extracted {
+  const data = fpNextData(html);
+  if (!data) return extractJsonLd(html);
+  const slug = new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
+  const p = findFpProduct(data, slug);
+  if (!p) throw new ExtractError("Product not found in page data (page may have changed)", "layout_changed");
+  const x = fpProductToExtracted(p);
+
+  // Canary: the page's Google-facing price must agree with ours (or the shelf price).
+  // A mismatch means FairPrice changed its page data and our reading may be wrong.
+  try {
+    const ld = extractJsonLd(html);
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.015;
+    if (!near(ld.price, x.price) && !near(ld.price, x.regularPrice ?? x.price)) {
+      throw new ExtractError(`Price fields disagree (page data ${x.price}, product markup ${ld.price}) — page layout may have changed`, "layout_changed");
+    }
+  } catch (e) {
+    if (e instanceof ExtractError && e.kind === "layout_changed") throw e;
+  }
+  return x;
+}
+
+/** Every product on a FairPrice search page, with its page URL. */
+export function fpSearchResults(html: string): { url: string; extracted: Extracted }[] {
+  const data = fpNextData(html);
+  if (!data) throw new ExtractError("Search page has no product data", "layout_changed");
+  const out = new Map<string, { url: string; extracted: Extracted }>();
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    const o = n as Record<string, unknown>;
+    if ("storeSpecificData" in o && "name" in o && typeof o.slug === "string") {
+      if (!out.has(o.slug)) {
+        try { out.set(o.slug, { url: `https://www.fairprice.com.sg/product/${o.slug}`, extracted: fpProductToExtracted(o) }); } catch { /* skip unpriced */ }
+      }
+      return;
+    }
+    Object.values(o).forEach(walk);
+  };
+  walk(data);
+  return [...out.values()];
+}
+
 // --- Shopify stores: /products/<handle>.js returns prices in cents per variant. ---
 
 type ShopifyVariant = { id: number; title: string; price: number; compare_at_price: number | null; available: boolean };
@@ -139,7 +205,7 @@ export function extractShopify(json: string, variantId?: number): Extracted {
   let v: ShopifyVariant | undefined;
   if (variantId) v = p.variants.find((x) => x.id === variantId);
   else if (p.variants.length === 1) v = p.variants[0];
-  if (!v) throw new ExtractError(variantId ? `Variant ${variantId} no longer on page` : `Page sells ${p.variants.length} models — set "variant" to pick one`);
+  if (!v) throw new ExtractError(variantId ? `Variant ${variantId} no longer on page` : `Page sells ${p.variants.length} models — set "variant" to one of: ${p.variants.map((x) => `${x.id} (${x.title})`).join(", ")}`, "needs_variant");
   return {
     name: `${p.title} ${v.title === "Default Title" ? "" : v.title}`.trim(),
     price: v.price / 100,

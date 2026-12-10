@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Catch, caughtThisWeek, monthlyCost, fmt, fmtDate, fmtPct, loadItems, hasOfficialSource, groupTotals, high30, latestValid, majorDrops, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, hasOfficialSource, groupTotals, high30, latestValid, majorDrops, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { iconFor } from "../lib/icons";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
@@ -23,6 +23,9 @@ const dropPct = (item: Item) => {
   return valid && high && valid.price < high ? ((high - valid.price) / high) * 100 : null;
 };
 
+// Prices not re-confirmed for this long are marked so nobody shops on an old price.
+const STALE_DAYS = 3;
+
 function ItemRow({ item }: { item: Item }) {
   const last = item.history[item.history.length - 1];
   const pct = dropPct(item);
@@ -36,6 +39,9 @@ function ItemRow({ item }: { item: Item }) {
           <span className="item-name">{item.name}</span>
           {item.switchable === "fixed" && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
           {last?.excludeFromDrops && <span className="badge warn" title={last.excludeReason}>Double-check</span>}
+          {(daysSinceLatest(item) ?? 0) >= STALE_DAYS && (
+            <span className="badge warn" title="We couldn’t confirm this price recently">{daysSinceLatest(item)} days old</span>
+          )}
           <span className="item-meta" style={{ display: "block" }}>{item.latest?.retailer}</span>
           {monthly !== null && usage && perMonth(item.id) !== 1 && (
             <span className="item-usage">{usage} · {fmt(monthly)} a month</span>
