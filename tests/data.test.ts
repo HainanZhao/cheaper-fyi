@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { comparableHistory, groupTotals, latestValid, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
+import { describe, expect, it, vi } from "vitest";
+import { comparableHistory, groupTotals, latestValid, loadItem, loadItems, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
+import * as db from "../lib/db";
 import { perMonth } from "../lib/usage";
 
 const base = { name: "x", category: "Food", unit: "1kg", group: "core" as const, switchable: "switchable" as const };
@@ -60,4 +61,16 @@ it("shows a current single-item shelf discount without making it a tracked price
   expect(shelfPriceDrop({ ...item, history: [{ ...offer, note: "Not counted: Buy 2 for $49" }] }, asOf)).toBeNull();
   expect(shelfPriceDrop({ ...item, history: [{ ...offer, excludeFromDrops: true }] }, asOf)).toBeNull();
   expect(shelfPriceDrop(item, new Date("2026-12-14T00:00:00Z"))).toBeNull();
+});
+
+it("uses the verified snapshot for a catalog item waiting for its first live observation", async () => {
+  const row = { id: 91, name: "Tiger Lager Beer Carton", category: "Beer", unit: "24 × 320ml", grp: "optional", switchable: "switchable" };
+  vi.spyOn(db, "hasDb").mockReturnValue(true);
+  vi.spyOn(db, "query").mockImplementation(async (sql) => sql.includes("FROM items") ? [row] : []);
+  try {
+    expect(latestValid((await loadItem(91))!)?.price).toBe(54.80);
+    expect(latestValid((await loadItems()).find(({ id }) => id === 91)!)?.price).toBe(54.80);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

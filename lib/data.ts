@@ -51,6 +51,7 @@ export function getItems(): Item[] {
 
 // Keep verified additions visible until the live scan first registers them.
 const scannedSnapshotItems = getItems().filter((item) => item.history.some((observation) => observation.method));
+const scannedSnapshotById = new Map(scannedSnapshotItems.map((item) => [item.id, item]));
 
 type ItemRow = { id: number; name: string; category: string; unit: string; grp: Group; switchable: Item["switchable"] };
 type ObsRow = {
@@ -73,7 +74,7 @@ export async function loadItems(): Promise<Item[]> {
     if (history) history.push(row);
     else byItem.set(row.item_id, [row]);
   }
-  const live = rows.map((row) => toItem(row, byItem.get(row.id) ?? []));
+  const live = rows.map((row) => fromLiveItem(row, byItem.get(row.id) ?? []));
   const liveIds = new Set(live.map((item) => item.id));
   return [...live, ...scannedSnapshotItems.filter((item) => !liveIds.has(item.id))].sort((a, b) => a.id - b.id);
 }
@@ -85,7 +86,12 @@ export async function loadItem(id: number): Promise<Item | undefined> {
     query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items WHERE id = $1", [id]),
     query<ObsRow>("SELECT * FROM observations WHERE item_id = $1 ORDER BY observed_at", [id]),
   ]);
-  return row ? toItem(row, obs) : scannedSnapshotItems.find((item) => item.id === id);
+  return row ? fromLiveItem(row, obs) : scannedSnapshotById.get(id);
+}
+
+function fromLiveItem(row: ItemRow, obs: ObsRow[]): Item {
+  // A scan can register a catalog item before it records the first observation.
+  return (!obs.length && scannedSnapshotById.get(row.id)) || toItem(row, obs);
 }
 
 function toItem(row: ItemRow, obs: ObsRow[]): Item {
