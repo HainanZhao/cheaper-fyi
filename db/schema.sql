@@ -1,5 +1,12 @@
 -- cheaper.fyi — Postgres schema + seed. Generated from data/seed.json (Muse artifact export, 2026-12-10).
 -- Run: psql "$DATABASE_URL" -f db/schema.sql  OR  POST /api/seed (with DATABASE_URL set).
+CREATE TABLE IF NOT EXISTS subscribers (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  status TEXT NOT NULL DEFAULT 'subscribed' CHECK (status IN ('subscribed','unsubscribed')),
+  source TEXT NOT NULL DEFAULT 'homepage'
+);
 CREATE TABLE IF NOT EXISTS items (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL,
   unit TEXT NOT NULL, grp TEXT NOT NULL CHECK (grp IN ('core','durables','optional')),

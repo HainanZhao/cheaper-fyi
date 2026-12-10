@@ -11,6 +11,12 @@ Live site: `cheaper.fyi` (custom domain pending — see below) · Vercel project
   (the old tracker showed one $8,946 total mixing a $3,799 aircon and $1,980/year car insurance
   with weekly groceries — meaningless)
 - Major drops: Switchable items only, 15%+ below their 30-day high. Fixed items never count
+- Email subscription: homepage form (email only) for the daily major-drops email.
+  `POST /api/subscribe` validates the email and stores it in Postgres table `subscribers`
+  (email unique, `created_at`, `status`, `source`); `POST /api/unsubscribe` and
+  `GET /api/unsubscribe?email=…` mark it unsubscribed. If `SENDGRID_API_KEY` is set, a
+  welcome email is sent via SendGrid; if not, signup still succeeds and no mail is sent.
+  Without `DATABASE_URL` subscribe returns 501 — there is nowhere to store the subscriber.
 
 ## The false-drop rule (built into the data)
 
@@ -61,6 +67,16 @@ Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code
    returns 501 until a price-search provider is wired in (`PRICE_SEARCH_API_KEY`) with the
    same-model / same-retailer / current-price checks. Until then, update prices manually
    (edit `data/seed.json` + redeploy, or insert into Postgres) — never invent prices.
+5. **Email sending (SendGrid) — optional, free trial only.** Sign up at sendgrid.com
+   (no credit card to start), verify a sender, then Settings → API Keys → Create API Key
+   (Restricted Access, Mail Send = Full Access only), copy the key once — it is shown
+   only once, starting `SG.`. In Vercel project → Settings → Environment Variables set
+   `SENDGRID_API_KEY` (the key) and `SENDGRID_FROM_EMAIL` (the verified sender address),
+   then redeploy. Note: SendGrid's free entry is **100 emails/day for 60 days, then it
+   stops unless you upgrade** (Essentials ~$19.95/mo) — it is a trial, not a permanent
+   free tier. A sender address at `@cheaper.fyi` needs domain authentication, which can
+   only be done once cheaper.fyi is registered; until then use Single Sender Verification
+   for a personal email address. Never put the key in chat, code, or git.
 
 ## Run locally
 

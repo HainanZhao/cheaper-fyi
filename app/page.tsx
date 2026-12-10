@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GROUP_META, fmt, fmtDate, getItems, groupTotals, high30, latestValid, majorDrops, type Group } from "../lib/data";
 import { hasDb } from "../lib/db";
+import SubscribeForm from "./components/SubscribeForm";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,8 @@ export default function Home() {
         total mixing a $3,799 aircon and $1,980/year car insurance with weekly groceries — that
         number is meaningless. The Core basket ({fmt(totals.core.total)}) is the headline.
       </div>
+
+      <SubscribeForm />
 
       <h2>Major drops</h2>
       <p className="sub">Switchable items only, 15%+ below their 30-day high. Fixed items never count as savings.</p>
