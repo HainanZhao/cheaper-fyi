@@ -8,7 +8,12 @@ import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
 import { catalogPhoto, isPublicProduct } from "../../../lib/catalog-photos";
 import SubscribeForm from "../../components/SubscribeForm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  // Cache product pages on their first visit, including products added after deployment.
+  return [];
+}
 
 const W = 480, H = 200, PL = 92, PR = 12, PT = 16, PB = 30;
 

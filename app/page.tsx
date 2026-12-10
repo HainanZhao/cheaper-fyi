@@ -9,7 +9,7 @@ import SubscribeForm from "./components/SubscribeForm";
 import CatalogGroups from "./components/CatalogGroups";
 import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 // Shopper-facing names; GROUP_META keeps the internal/data labels.
 const BASKETS: Record<Group, { label: string; desc: string }> = {
@@ -22,7 +22,7 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
 
-function ProductCard({ item, drop, shelfDiscount, prefetch }: { item: Item; drop?: Drop; shelfDiscount?: boolean; prefetch?: boolean }) {
+function ProductCard({ item, drop, shelfDiscount, prefetch = false }: { item: Item; drop?: Drop; shelfDiscount?: boolean; prefetch?: boolean }) {
   const last = item.history.at(-1);
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
