@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 
-type Product = { id: number; name: string; price: number; drop: number; card: ReactNode };
+type Product = { id: number; name: string; price: number; drop: number; saving: number; card: ReactNode };
 type Group = { id: string; label: string; description: string; monthlyTotal: string; products: Product[] };
-type SortOrder = "drops" | "price-asc" | "price-desc" | "name";
+type SortOrder = "saving" | "drops" | "price-asc" | "price-desc" | "name";
 
 const nameOrder = new Intl.Collator("en-SG", { numeric: true, sensitivity: "base" });
 const compareName = (a: Product, b: Product) => nameOrder.compare(a.name, b.name) || a.id - b.id;
 const compare: Record<SortOrder, (a: Product, b: Product) => number> = {
+  saving: (a, b) => b.saving - a.saving || b.drop - a.drop || compareName(a, b),
   drops: (a, b) => b.drop - a.drop || compareName(a, b),
   "price-asc": (a, b) => a.price - b.price || compareName(a, b),
   "price-desc": (a, b) => b.price - a.price || compareName(a, b),
@@ -16,13 +17,14 @@ const compare: Record<SortOrder, (a: Product, b: Product) => number> = {
 };
 
 export default function CatalogGroups({ groups }: { groups: Group[] }) {
-  const [sort, setSort] = useState<SortOrder>("drops");
+  const [sort, setSort] = useState<SortOrder>("saving");
   return (
     <>
       <label className="catalog-sort">
         <span>Sort within groups</span>
         <select value={sort} onChange={(event) => setSort(event.target.value as SortOrder)}>
-          <option value="drops">Biggest verified drops</option>
+          <option value="saving">Biggest saving per month</option>
+          <option value="drops">Biggest % drop</option>
           <option value="price-asc">Price, low to high</option>
           <option value="price-desc">Price, high to low</option>
           <option value="name">Name, A to Z</option>

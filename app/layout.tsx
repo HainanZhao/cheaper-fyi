@@ -5,6 +5,7 @@ import { Instrument_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AccountLink } from "./components/AccountControls";
+import { activeHoliday } from "../lib/holidays";
 
 export const metadata = {
   title: "cheaper.fyi — Singapore price tracker",
@@ -21,9 +22,11 @@ const display = Instrument_Serif({
 export const viewport = { themeColor: "#f7f3e9" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // Pages are rebuilt at least daily, so the theme switches on and off within a day of the holiday dates.
+  const holiday = activeHoliday();
   return (
     <html lang="en-SG" className={display.variable}>
-      <body>
+      <body data-holiday={holiday?.id}>
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">

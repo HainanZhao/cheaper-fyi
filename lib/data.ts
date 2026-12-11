@@ -179,12 +179,20 @@ export function shelfPriceDrop(item: Item, asOf = asOfNow()): Drop | null {
   return { item, high, latest: latest.price, pct: (saving / high) * 100, saving };
 }
 
+/** What a typical household saves per month at this price: saving per purchase × purchases a month. */
+export function monthlySaving(drop: Drop): number {
+  return drop.saving * perMonth(drop.item.id);
+}
+
+/** Biggest monthly saving first; percentage breaks ties (e.g. items with no usage assumption). */
+export const byMonthlySaving = (a: Drop, b: Drop) => monthlySaving(b) - monthlySaving(a) || b.pct - a.pct;
+
 export function topDropOn(drops: Drop[], date: string): Drop | undefined {
   const day = fmtDate(date);
   return drops.filter(({ item }) => {
     const checked = latestValid(item)?.observedAt;
     return checked && checked === item.history.at(-1)?.observedAt && fmtDate(checked) === day;
-  }).sort((a, b) => b.pct - a.pct)[0];
+  }).sort(byMonthlySaving)[0];
 }
 
 /**

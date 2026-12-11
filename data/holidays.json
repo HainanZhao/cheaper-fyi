@@ -1,0 +1,35 @@
+{
+  "_note": "Themes switch on by Singapore date. Fixed holidays use MM-DD ranges (a range may wrap past New Year). Lunar holidays list each year's day; the theme runs from `before` days ahead to `after` days after. Add next years' dates from MOM's public-holiday list.",
+  "holidays": [
+    {
+      "id": "christmas",
+      "name": "Christmas",
+      "start": "12-01",
+      "end": "12-26"
+    },
+    {
+      "id": "new-year",
+      "name": "New Year",
+      "start": "12-27",
+      "end": "01-02"
+    },
+    {
+      "id": "cny",
+      "name": "Chinese New Year",
+      "before": 21,
+      "after": 14,
+      "dates": {
+        "2027": "02-06",
+        "2028": "01-26",
+        "2029": "02-13",
+        "2030": "02-03"
+      }
+    },
+    {
+      "id": "national-day",
+      "name": "National Day",
+      "start": "08-01",
+      "end": "08-10"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { ALERT_TAGS, tagsFor } from "../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
@@ -47,6 +47,7 @@ function ProductCard({ item, drop, shelfDiscount, prefetch = false, priority = f
             {drop && <del>{fmt(drop.high)}</del>}
             {pct !== undefined && pct >= 1 && <span className="down">↓ {pct.toFixed(0)}%</span>}
           </div>
+          {drop && <SavingLine drop={drop} />}
           {shelfDiscount && <span className="item-meta">Compared with the shop’s regular price</span>}
           {item.switchable === "fixed" && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
           {last?.excludeFromDrops && <span className="badge warn" title={last.excludeReason}>Double-check</span>}
@@ -57,6 +58,18 @@ function ProductCard({ item, drop, shelfDiscount, prefetch = false, priority = f
         </div>
       </Link>
     </li>
+  );
+}
+
+// One-off purchases are spread over their lifespan, so a big discount can be a small monthly saving.
+function SavingLine({ drop }: { drop: Drop }) {
+  const monthly = monthlySaving(drop);
+  if (monthly < 0.01) return null;
+  const perMonthCount = perMonth(drop.item.id);
+  return (
+    <span className="monthly-saving">
+      {perMonthCount < 1 ? `Save ${fmt(drop.saving)} · ~${fmt(monthly)} a month over its life` : `Saves ~${fmt(monthly)} a month`}
+    </span>
   );
 }
 
@@ -119,13 +132,14 @@ export default async function Home() {
   const drops = confirmed.flatMap((item) => {
     const drop = priceDrop(item);
     return drop && drop.pct >= 1 ? [drop] : [];
-  }).sort((a, b) => b.pct - a.pct);
+  }).sort(byMonthlySaving);
   const dropById = new Map(drops.map((drop) => [drop.item.id, drop]));
   const shelfDiscounts = confirmed.flatMap((item) => {
     if (dropById.has(item.id)) return [];
     const discount = shelfPriceDrop(item);
     return discount && discount.pct >= 1 ? [discount] : [];
-  }).sort((a, b) => b.pct - a.pct);
+  }).sort(byMonthlySaving);
+  const shelfIds = new Set(shelfDiscounts.map(({ item }) => item.id));
   const featured = latestDate ? topDropOn(drops, latestDate) : undefined;
 
   return (
@@ -157,11 +171,9 @@ export default async function Home() {
           </div>
           {drops.length || shelfDiscounts.length ? (
             <ul className="product-grid">
-              {drops.map((drop, index) => (
-                <ProductCard item={drop.item} drop={drop} key={drop.item.id} prefetch={index < 3 ? true : undefined} priority={index < 4} />
-              ))}
-              {shelfDiscounts.map((drop, index) => (
-                <ProductCard item={drop.item} drop={drop} shelfDiscount key={drop.item.id} priority={drops.length + index < 4} />
+              {[...drops, ...shelfDiscounts].sort(byMonthlySaving).map((drop, index) => (
+                <ProductCard item={drop.item} drop={drop} shelfDiscount={shelfIds.has(drop.item.id)} key={drop.item.id}
+                  prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
             </ul>
           ) : <p className="empty">No verified price drops right now.</p>}
@@ -228,7 +240,7 @@ export default async function Home() {
           const drop = dropById.get(item.id);
           return [{
             id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price,
-            drop: drop?.pct ?? 0, card: <ProductCard item={item} drop={drop} key={item.id} />,
+            drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} key={item.id} />,
           }];
         }),
       }))} />

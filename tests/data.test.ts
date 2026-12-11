@@ -74,3 +74,17 @@ it("uses the verified snapshot for a catalog item waiting for its first live obs
     vi.restoreAllMocks();
   }
 });
+
+describe("monthly saving", () => {
+  it("multiplies the saving per purchase by purchases a month and ranks by it", async () => {
+    const { monthlySaving, byMonthlySaving } = await import("../lib/data");
+    const item = (id: number): Item => ({ ...base, id, history: [] });
+    // Bought 3 times a month at S$10, now 20% off: S$2 × 3 = S$6 a month.
+    const frequent = { item: item(1), high: 10, latest: 8, pct: 20, saving: 2 };
+    const oneOff = { item: item(2), high: 1000, latest: 900, pct: 10, saving: 100 };
+    const usage = vi.spyOn(await import("../lib/usage"), "perMonth").mockImplementation((id) => (id === 1 ? 3 : 1 / 120));
+    expect(monthlySaving(frequent)).toBeCloseTo(6);
+    expect([oneOff, frequent].sort(byMonthlySaving)[0]).toBe(frequent);
+    usage.mockRestore();
+  });
+});

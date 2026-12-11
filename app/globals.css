@@ -127,6 +127,7 @@ main > section:not(:first-child) { margin-top: clamp(36px, 5.5vw, 68px); }
 .catch-panel .panel-mark { background: var(--warn-bg); color: var(--warn); }
 .catch-card .catch-kind { color: var(--warn); }
 
+.monthly-saving { display: block; margin-top: 3px; color: var(--save); font-size: 13px; font-weight: 700; }
 .save-chip { display: inline-block; margin-top: 9px; color: var(--save); font-size: 14px; font-weight: 700; }
 .empty { margin: 0 0 7px; color: var(--muted); font-size: 14px; }
 .empty:last-child { margin-bottom: 0; }
@@ -294,6 +295,62 @@ footer p { margin: 0; max-width: 73ch; }
   .intro-description { font-size: 15px; }
   .hero-item-photo { grid-template-columns: 1fr; }
   .product-photo-frame { aspect-ratio: 1.6; }
+}
+
+/* Holiday themes (dates in data/holidays.json): palette swap, a patterned stripe under the header,
+   a logo decoration and a faint page pattern. Layout never changes. */
+body[data-holiday] .mast { border-bottom: 5px solid; border-image: var(--holiday-stripe) 5; }
+body[data-holiday] { background-image: var(--holiday-pattern, none); }
+.mast .brand-mark { position: relative; }
+body[data-holiday] .mast .brand-mark { background: var(--holiday-mark, #ef9b7c); }
+
+[data-holiday="christmas"] {
+  --pine: #173f2c; --accent: #b3261e; --holiday-mark: #f2b8a6;
+  --holiday-stripe: repeating-linear-gradient(-45deg, #b3261e 0 10px, #fffcf5 10px 14px, #2f6b3f 14px 24px, #fffcf5 24px 28px);
+  --holiday-pattern: radial-gradient(circle at 20px 30px, #d9e3e6 1.6px, transparent 2.2px), radial-gradient(circle at 70px 85px, #e3e1d6 1.2px, transparent 1.8px);
+  background-size: 110px 110px;
+}
+/* Santa hat on the logo */
+[data-holiday="christmas"] .mast .brand-mark::before {
+  content: ""; position: absolute; top: -13px; left: -5px; width: 30px; height: 24px; transform: rotate(-14deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M5 19 Q9 4 23 3 Q30 3 29 11 Q24 8 23 19 Z' fill='%23d23a2f'/%3E%3Crect x='2' y='17' width='25' height='7' rx='3.5' fill='%23fffcf5'/%3E%3Ccircle cx='29' cy='12' r='3' fill='%23fffcf5'/%3E%3C/svg%3E") no-repeat center / contain; pointer-events: none;
+}
+
+[data-holiday="new-year"] {
+  --accent: #9a6b06; --holiday-mark: #f0cf6a;
+  --holiday-stripe: repeating-linear-gradient(90deg, #d4a72c 0 18px, #f3dc8b 18px 24px);
+  --holiday-pattern: radial-gradient(circle at 25px 25px, #ead9a4 1.4px, transparent 2px);
+  background-size: 90px 90px;
+}
+
+[data-holiday="cny"] {
+  --pine: #8e1420; --accent: #c8102e; --holiday-mark: #f2c94c;
+  --holiday-stripe: repeating-linear-gradient(90deg, #e8b923 0 16px, #c8102e 16px 22px);
+  --holiday-pattern: radial-gradient(circle at 30px 30px, #f1dcc0 2px, transparent 2.6px);
+  background-size: 120px 120px;
+}
+[data-holiday="cny"] .brand-domain { color: #f2c94c; }
+
+[data-holiday="national-day"] {
+  --accent: #d6202c; --holiday-mark: #f4a6a9;
+  --holiday-stripe: repeating-linear-gradient(90deg, #d6202c 0 20px, #fffcf5 20px 40px);
+}
+
+/* Phones: thin page gutters and panel padding, so cards use the width instead of nested margins. */
+@media (max-width: 520px) {
+  .wrap { width: calc(100% - 20px); }
+  main.wrap { padding-block: 18px 36px; }
+  .deal-panel { padding: 12px 8px; border-radius: 5px; }
+  .panel-heading { margin-bottom: 8px; padding-inline: 4px; }
+  .product-grid, .deal-panel .product-grid, .deal-board-single .deal-panel .product-grid { gap: 6px; }
+  .product-card-body { padding: 9px; }
+  .hero-item { padding: 14px 12px; }
+  .list { padding: 0 10px; }
+  .subscribe { padding: 18px 14px; }
+  .basket { padding: 10px 12px; }
+  .chart { padding: 6px; }
+  .fact { padding: 8px; }
+  .account-panel { padding: 18px 14px; }
 }
 
 @media (max-width: 355px) {
