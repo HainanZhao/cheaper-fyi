@@ -59,12 +59,21 @@ export async function sendEmail(to: string, message: EmailMessage, opts: { unsub
       }),
     });
     if (!res.ok) {
-      const detail = await res.json().then((b: { message?: string }) => b.message).catch(() => undefined);
+      const raw = await res.text().catch(() => "");
+      let detail: string | undefined;
+      try {
+        const parsed = JSON.parse(raw) as { message?: string; errors?: unknown };
+        detail = parsed.message || (parsed.errors ? JSON.stringify(parsed.errors) : undefined);
+      } catch {
+        detail = raw.trim() || undefined;
+      }
+      if (detail && detail.length > 300) detail = `${detail.slice(0, 300)}...`;
       return { sent: false, reason: `Sender.net returned ${res.status}${detail ? `: ${detail}` : ""}`, rejected: true };
     }
     return { sent: true };
-  } catch {
-    return { sent: false, reason: "Sender.net request did not complete", rejected: false };
+  } catch (err) {
+    const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    return { sent: false, reason: `Sender.net request did not complete (${msg})`, rejected: false };
   }
 }
 

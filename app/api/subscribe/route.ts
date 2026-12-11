@@ -15,6 +15,10 @@ function sameChoices<T>(a: readonly T[], b: readonly T[]) {
 
 async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: number[]) {
   if (!mailConfigured()) {
+    console.error("[subscribe] confirmChange unavailable: mail not configured", {
+      hasSenderApiKey: Boolean(process.env.SENDER_API_KEY),
+      hasSenderFromEmail: Boolean(process.env.SENDER_FROM_EMAIL),
+    });
     return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
   }
   const token = randomBytes(32).toString("hex");
@@ -31,6 +35,7 @@ async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: 
   if (!pending) return NextResponse.json({ ok: true, confirmationAlreadyPending: true });
   const result = await sendEmail(subscriber.email, confirmChangeEmail({ confirmUrl: `${siteUrl()}/api/subscribe/preferences?token=${token}` }));
   if (!result.sent) {
+    console.error("[subscribe] confirmChange sendEmail failed:", { reason: result.reason, rejected: result.rejected });
     if (result.rejected) await query("DELETE FROM subscriber_preference_changes WHERE token_hash = $1", [hash]);
     return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
   }
@@ -92,7 +97,13 @@ export async function POST(req: Request) {
  * confirmation per hour per address, so the form can't be used to flood someone's inbox.
  */
 async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds: number[] | undefined, names: Map<number, string>) {
-  if (!mailConfigured()) return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
+  if (!mailConfigured()) {
+    console.error("[subscribe] startSignup unavailable: mail not configured", {
+      hasSenderApiKey: Boolean(process.env.SENDER_API_KEY),
+      hasSenderFromEmail: Boolean(process.env.SENDER_FROM_EMAIL),
+    });
+    return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
+  }
   const token = randomBytes(32).toString("hex");
   const hash = createHash("sha256").update(token).digest("hex");
   const [pending] = await query<Subscriber>(
@@ -113,6 +124,7 @@ async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds:
   ];
   const result = await sendEmail(email, confirmSignupEmail({ confirmUrl: `${siteUrl()}/subscribe/confirm?token=${token}`, follows }));
   if (!result.sent) {
+    console.error("[subscribe] startSignup sendEmail failed:", { reason: result.reason, rejected: result.rejected });
     if (result.rejected) await query("UPDATE subscribers SET confirm_sent_at = NULL WHERE id = $1", [pending.id]);
     return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
   }
