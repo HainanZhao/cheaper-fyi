@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, loadItem, type Obs } from "../../../lib/data";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, high30, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
@@ -11,9 +11,10 @@ import SubscribeForm from "../../components/SubscribeForm";
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
 export const revalidate = 86400;
 
-export function generateStaticParams() {
-  // Cache product pages on their first visit, including products added after deployment.
-  return [];
+// Prebuild every product page at deploy; products added later are built on first visit.
+export async function generateStaticParams() {
+  const items = await loadItems().catch(() => getItems());
+  return items.map((item) => ({ id: String(item.id) }));
 }
 
 const W = 480, H = 200, PL = 92, PR = 12, PT = 16, PB = 30;

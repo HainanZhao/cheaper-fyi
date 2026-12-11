@@ -3,7 +3,7 @@
  * Writes observations, scan_runs, scan_results and source_health to Postgres.
  * `npm run scan -- --dry` checks pages without writing.
  */
-import { hasDb } from "../lib/db";
+import { hasDb, query } from "../lib/db";
 import { runScan } from "../lib/pricing/run";
 
 async function main() {
@@ -59,7 +59,21 @@ async function refreshSite(): Promise<boolean> {
     return false;
   }
   console.log("Site cache refreshed.");
+  await warmPages(site);
   return true;
+}
+
+// Rebuild pages now so visitors don't wait on a cold render after the cache is cleared.
+async function warmPages(site: string) {
+  const ids = await query<{ id: number }>("SELECT id FROM items ORDER BY id").catch(() => []);
+  const paths = ["/", ...ids.map(({ id }) => `/item/${id}`)];
+  let ok = 0;
+  for (let i = 0; i < paths.length; i += 6) {
+    const results = await Promise.all(paths.slice(i, i + 6).map((path) =>
+      fetch(new URL(path, site), { signal: AbortSignal.timeout(30_000) }).then((r) => r.ok, () => false)));
+    ok += results.filter(Boolean).length;
+  }
+  console.log(`Warmed ${ok}/${paths.length} pages.`);
 }
 
 main().catch((e) => {
