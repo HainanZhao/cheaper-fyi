@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { getItems, type Item } from "../lib/data";
-import { dailyDrops, digestText } from "../lib/digest";
+import { dailyDrops, digestMessage } from "../lib/digest";
 import { matchesAlertSubscription, matchesAlertTags, parseAlertTags, tagsFor } from "../lib/tags";
 
 it("tags all catalogued items and matches overlapping interests", () => {
@@ -43,7 +43,7 @@ it("only includes today's confirmed price drops in the digest", () => {
   };
   const drops = dailyDrops([item], "2026-12-10");
   expect(drops).toHaveLength(1);
-  expect(digestText("shopper@example.com", drops)).toContain("Running shoes at PUMA Singapore");
+  expect(digestMessage(drops, "tok").text).toContain("Running shoes at PUMA Singapore");
   expect(dailyDrops([item], "2026-12-11")).toHaveLength(0);
   expect(dailyDrops([{ ...item, history: [...item.history, { ...recent, observedAt: "2026-12-10T16:15:00Z" }] }], "2026-12-11")).toHaveLength(0);
   expect(dailyDrops([{ ...item, history: [...item.history, { ...recent, price: 10, excludeFromDrops: true }] }], "2026-12-10")).toHaveLength(0);

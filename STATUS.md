@@ -4,13 +4,12 @@
 - **Email subscription (10 Dec 2026):** homepage form (email only) for the daily major-drops
   email. `POST /api/subscribe` validates + stores in Postgres `subscribers` table
   (email unique, created_at, status, source); `POST /api/unsubscribe` and
-  `GET /api/unsubscribe?email=…` mark unsubscribed. If `SENDGRID_API_KEY` is set, a
-  welcome email is sent via SendGrid; if not, signup still succeeds. Without
+  `GET /api/unsubscribe?email=…` mark unsubscribed. If `SENDER_API_KEY` is set, a
+  welcome email is sent via Sender.net; if not, signup still succeeds. Without
   `DATABASE_URL` subscribe returns 501 (nowhere to store). Build clean, routes smoke-tested
   locally. **Not yet live in Neon:** the Vercel env-var read needed to verify DATABASE_URL
   timed out on approval (10 Dec) — subscribers table is in `db/schema.sql` + `/api/seed`
-  but not confirmed in Neon. SendGrid not configured yet (see README §5): free entry is
-  100/day for 60 days, then it stops unless upgraded.
+  but not confirmed in Neon. Email goes through Sender.net (see README §5).
 - Next.js 15.5.29 site built and verified locally: `npm run build` clean,
   home `/` 200, `/item/18` 200, `/api/refresh` 501 (honest not-configured).
 - Data migrated from Muse artifact `singapore-price-tracker` (getdashboard +

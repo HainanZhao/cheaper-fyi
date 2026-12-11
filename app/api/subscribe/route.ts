@@ -2,11 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getItems } from "../../../lib/data";
 import { hasDb, query } from "../../../lib/db";
-import { isValidEmail, mailConfigured, normaliseEmail, sendEmail, sendWelcomeEmail, siteUrl } from "../../../lib/email";
+import { isValidEmail, mailConfigured, normaliseEmail, sendEmail, siteUrl } from "../../../lib/email";
 import { ensureSubscriberSchema } from "../../../lib/subscribers";
-import { parseAlertTags, type AlertTag } from "../../../lib/tags";
+import { confirmChangeEmail, confirmSignupEmail } from "../../../lib/email-templates";
+import { ALERT_TAGS, parseAlertTags, type AlertTag } from "../../../lib/tags";
 
-type Subscriber = { id: number; email: string; status: string; tags: AlertTag[]; item_ids: number[] };
+type Subscriber = { id: number; email: string; status: string; tags: AlertTag[]; item_ids: number[]; unsub_token: string };
 
 function sameChoices<T>(a: readonly T[], b: readonly T[]) {
   return a.length === b.length && a.every((value) => b.includes(value));
@@ -28,11 +29,7 @@ async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: 
     [subscriber.id, hash, tags, itemIds],
   );
   if (!pending) return NextResponse.json({ ok: true, confirmationAlreadyPending: true });
-  const result = await sendEmail(subscriber.email, "Confirm your cheaper.fyi alert changes", [
-    "Someone requested to update the alert choices for this email address.",
-    `Confirm the new choices within 30 minutes: ${siteUrl()}/api/subscribe/preferences?token=${token}`,
-    "Ignore this message if you didn’t request the change.",
-  ].join("\n\n"));
+  const result = await sendEmail(subscriber.email, confirmChangeEmail({ confirmUrl: `${siteUrl()}/api/subscribe/preferences?token=${token}` }));
   if (!result.sent) {
     if (result.rejected) await query("DELETE FROM subscriber_preference_changes WHERE token_hash = $1", [hash]);
     return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
@@ -70,36 +67,54 @@ export async function POST(req: Request) {
   }
 
   await ensureSubscriberSchema();
-  const [subscriber] = await query<Subscriber>(
-    `INSERT INTO subscribers (email, source, tags, item_ids) VALUES ($1, $2, COALESCE($3::text[], '{}'), COALESCE($4::integer[], '{}'))
-     ON CONFLICT (email) DO UPDATE SET status = 'subscribed', tags = COALESCE($3::text[], subscribers.tags),
-       item_ids = COALESCE($4::integer[], subscribers.item_ids)
-     WHERE subscribers.status = 'unsubscribed'
-     RETURNING id, email, status, tags, item_ids`,
-    [email, itemIds?.length ? "item" : "homepage", tags ?? null, itemIds ?? null],
+  const [existing] = await query<Subscriber & { confirmed_at: string | null }>(
+    "SELECT id, email, status, tags, item_ids, unsub_token, confirmed_at FROM subscribers WHERE email = $1", [email],
   );
-  if (!subscriber) {
-    const [active] = await query<Subscriber>("SELECT id, email, status, tags, item_ids FROM subscribers WHERE email = $1 AND status = 'subscribed'", [email]);
-    if (!active) return NextResponse.json({ ok: false, error: "try_again" }, { status: 409 });
+  // Confirmed, active subscribers change choices through the emailed confirmation (or by signing in).
+  if (existing?.status === "subscribed" && existing.confirmed_at) {
     const add = body.add === true && Boolean(itemIds?.length);
-    if (add && !active.tags.length && !active.item_ids.length) {
+    if (add && !existing.tags.length && !existing.item_ids.length) {
       return NextResponse.json({ ok: true, alreadySubscribed: true, emailSent: false });
     }
-    const nextTags = add ? [...new Set([...active.tags, ...(tags ?? [])])] : tags ?? active.tags;
-    const nextIds = add ? [...new Set([...active.item_ids, ...(itemIds ?? [])])] : itemIds ?? active.item_ids;
-    if (sameChoices(active.tags, nextTags) && sameChoices(active.item_ids, nextIds)) {
+    const nextTags = add ? [...new Set([...existing.tags, ...(tags ?? [])])] : tags ?? existing.tags;
+    const nextIds = add ? [...new Set([...existing.item_ids, ...(itemIds ?? [])])] : itemIds ?? existing.item_ids;
+    if (sameChoices(existing.tags, nextTags) && sameChoices(existing.item_ids, nextIds)) {
       return NextResponse.json({ ok: true, alreadySubscribed: true, emailSent: false });
     }
-    return confirmChange(active, nextTags, nextIds);
+    return confirmChange(existing, nextTags, nextIds);
   }
+  return startSignup(email, tags, itemIds, names);
+}
 
-  const welcome = await sendWelcomeEmail(subscriber.email, subscriber.tags,
-    subscriber.item_ids.map((id) => ({ id, name: names.get(id) ?? `Item ${id}` })));
-  return NextResponse.json({
-    ok: true,
-    email: subscriber.email,
-    status: subscriber.status,
-    emailSent: welcome.sent,
-    ...(welcome.sent ? {} : { emailNote: welcome.reason }),
-  });
+/**
+ * New, unconfirmed or previously unsubscribed address: nothing is sent to it except one
+ * confirmation email, and alerts start only once the owner clicks it. At most one
+ * confirmation per hour per address, so the form can't be used to flood someone's inbox.
+ */
+async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds: number[] | undefined, names: Map<number, string>) {
+  if (!mailConfigured()) return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
+  const token = randomBytes(32).toString("hex");
+  const hash = createHash("sha256").update(token).digest("hex");
+  const [pending] = await query<Subscriber>(
+    `INSERT INTO subscribers (email, source, tags, item_ids, confirm_token_hash, confirm_expires_at, confirm_sent_at)
+     VALUES ($1, $2, COALESCE($3::text[], '{}'), COALESCE($4::integer[], '{}'), $5, NOW() + INTERVAL '7 days', NOW())
+     ON CONFLICT (email) DO UPDATE SET status = 'subscribed', confirmed_at = NULL,
+       tags = COALESCE($3::text[], subscribers.tags), item_ids = COALESCE($4::integer[], subscribers.item_ids),
+       confirm_token_hash = $5, confirm_expires_at = NOW() + INTERVAL '7 days', confirm_sent_at = NOW()
+     WHERE (subscribers.status = 'unsubscribed' OR subscribers.confirmed_at IS NULL)
+       AND (subscribers.confirm_sent_at IS NULL OR subscribers.confirm_sent_at < NOW() - INTERVAL '1 hour')
+     RETURNING id, email, status, tags, item_ids, unsub_token`,
+    [email, itemIds?.length ? "item" : "homepage", tags ?? null, itemIds ?? null, hash],
+  );
+  if (!pending) return NextResponse.json({ ok: true, confirmationAlreadySent: true });
+  const follows = [
+    ...pending.item_ids.map((id) => names.get(id) ?? `Item ${id}`),
+    ...pending.tags.map((tag) => ALERT_TAGS[tag]),
+  ];
+  const result = await sendEmail(email, confirmSignupEmail({ confirmUrl: `${siteUrl()}/subscribe/confirm?token=${token}`, follows }));
+  if (!result.sent) {
+    if (result.rejected) await query("UPDATE subscribers SET confirm_sent_at = NULL WHERE id = $1", [pending.id]);
+    return NextResponse.json({ ok: false, error: "confirmation_unavailable" }, { status: 503 });
+  }
+  return NextResponse.json({ ok: true, signupConfirmationPending: true });
 }

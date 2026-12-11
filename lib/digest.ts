@@ -1,7 +1,8 @@
-import { comparableHistory, fmt, latestValid, loadItems, majorDrops, type Drop, type Item } from "./data";
-import { isPublicProduct } from "./catalog-photos";
+import { comparableHistory, latestValid, loadItems, majorDrops, type Drop, type Item } from "./data";
+import { catalogPhoto, isPublicProduct } from "./catalog-photos";
 import { hasDb, query } from "./db";
-import { mailConfigured, sendEmail, siteUrl, unsubscribeUrl } from "./email";
+import { mailConfigured, sendEmail } from "./email";
+import { digestEmail } from "./email-templates";
 import { ensureSubscriberSchema } from "./subscribers";
 import { matchesAlertSubscription, type AlertTag } from "./tags";
 
@@ -19,18 +20,18 @@ export function dailyDrops(items: Item[], date: string): Drop[] {
   });
 }
 
-export function digestText(email: string, drops: Drop[]) {
-  return [
-    "Today's price drops on cheaper.fyi",
-    ...drops.map(({ item, latest, high, pct }) =>
-      `${item.name} at ${item.latest?.retailer}\n${fmt(latest)} · ${pct.toFixed(0)}% below its 30-day high of ${fmt(high)}\n${siteUrl()}/item/${item.id}`,
-    ),
-    `Unsubscribe: ${unsubscribeUrl(email)}`,
-  ].join("\n\n");
+export function digestMessage(drops: Drop[], unsubscribeToken: string) {
+  return digestEmail({
+    unsubscribeToken,
+    drops: drops.map(({ item, latest, high, pct }) => ({
+      id: item.id, name: item.name, retailer: item.latest?.retailer ?? "the shop", price: latest, high, pct,
+      photo: catalogPhoto(item)?.src ?? null,
+    })),
+  });
 }
 
 export async function sendDailyDigest() {
-  if (!mailConfigured()) return { skipped: "SendGrid is not configured", sent: 0, failed: 0 };
+  if (!mailConfigured()) return { skipped: "Sender.net is not configured", sent: 0, failed: 0 };
   if (!hasDb()) throw new Error("DATABASE_URL is not set");
 
   const date = singaporeDate.format(new Date());
@@ -39,10 +40,10 @@ export async function sendDailyDigest() {
   if (drops.length === 0) return result;
 
   await ensureSubscriberSchema();
-  const subscribers = await query<{ id: number; email: string; tags: AlertTag[]; item_ids: number[] }>(
-    "SELECT id, email, tags, item_ids FROM subscribers WHERE status = 'subscribed' AND (last_digest_on IS NULL OR last_digest_on < $1::date)", [date],
+  const subscribers = await query<{ id: number; email: string; tags: AlertTag[]; item_ids: number[]; unsub_token: string }>(
+    "SELECT id, email, tags, item_ids, unsub_token FROM subscribers WHERE status = 'subscribed' AND confirmed_at IS NOT NULL AND (last_digest_on IS NULL OR last_digest_on < $1::date)", [date],
   );
-  for (const { id, email, tags, item_ids } of subscribers) {
+  for (const { id, email, tags, item_ids, unsub_token } of subscribers) {
     const matches = drops.filter(({ item }) => matchesAlertSubscription(item, tags, item_ids));
     if (!matches.length) continue;
     const [claim] = await query(
@@ -54,7 +55,7 @@ export async function sendDailyDigest() {
     );
     if (!claim) continue;
 
-    const delivery = await sendEmail(email, "Today's cheaper.fyi price drops", digestText(email, matches));
+    const delivery = await sendEmail(email, digestMessage(matches, unsub_token), { unsubscribeToken: unsub_token });
     if (delivery.sent) {
       result.sent++;
     } else {

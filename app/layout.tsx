@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Instrument_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { AccountLink } from "./components/AccountControls";
 
 export const metadata = {
   title: "cheaper.fyi — Singapore price tracker",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav className="site-nav" aria-label="Main navigation">
               <Link href="/#deals">Price drops</Link>
               <Link href="/#baskets">Baskets</Link>
+              <AccountLink />
               <Link href="/#alerts" className="nav-alerts">Get alerts <span aria-hidden>↗</span></Link>
             </nav>
           </div>

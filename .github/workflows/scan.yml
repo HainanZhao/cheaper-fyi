@@ -39,6 +39,6 @@ jobs:
         run: npm run digest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
-          SENDGRID_FROM_EMAIL: ${{ secrets.SENDGRID_FROM_EMAIL }}
+          SENDER_API_KEY: ${{ secrets.SENDER_API_KEY }}
+          SENDER_FROM_EMAIL: ${{ secrets.SENDER_FROM_EMAIL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}

@@ -1,11 +1,10 @@
-import { ALERT_TAGS, type AlertTag } from "./tags";
+import type { AlertTag } from "./tags";
+import { welcomeEmail } from "./email-templates";
 
 /**
- * Email validation + optional SendGrid sending.
- *
- * SendGrid is used only via the HTTP API (fetch, no SDK). If
- * SENDGRID_API_KEY is not set, sending is skipped — signup still
- * succeeds and the subscriber is still stored. Never log the key.
+ * Email validation + optional sending through Sender.net's transactional API
+ * (fetch, no SDK). Message bodies live in lib/email-templates.ts. Without SENDER_API_KEY / SENDER_FROM_EMAIL sending is skipped:
+ * signup still succeeds and the subscriber is still stored. Never log the key.
  */
 
 export function isValidEmail(raw: unknown): raw is string {
@@ -23,45 +22,52 @@ export function siteUrl(): string {
 }
 
 type SendResult = { sent: true } | { sent: false; reason: string; rejected: boolean };
+export type EmailMessage = { subject: string; text: string; html: string };
 
 export function mailConfigured() {
-  return Boolean(process.env.SENDGRID_API_KEY && process.env.SENDGRID_FROM_EMAIL);
+  return Boolean(process.env.SENDER_API_KEY && process.env.SENDER_FROM_EMAIL);
 }
 
-export function unsubscribeUrl(email: string) {
-  return `${siteUrl()}/api/unsubscribe?email=${encodeURIComponent(email)}`;
+/** Each subscriber has a random token, so links don't expose the address and can't be guessed. */
+export function unsubscribeUrl(token: string) {
+  return `${siteUrl()}/unsubscribe?t=${encodeURIComponent(token)}`;
 }
 
-export async function sendEmail(to: string, subject: string, text: string): Promise<SendResult> {
-  const key = process.env.SENDGRID_API_KEY;
-  const from = process.env.SENDGRID_FROM_EMAIL;
-  if (!key || !from) return { sent: false, reason: "SendGrid is not configured", rejected: true };
+export async function sendEmail(to: string, message: EmailMessage, opts: { unsubscribeToken?: string } = {}): Promise<SendResult> {
+  const key = process.env.SENDER_API_KEY;
+  const from = process.env.SENDER_FROM_EMAIL;
+  if (!key || !from) return { sent: false, reason: "Sender.net is not configured", rejected: true };
+  // RFC 8058 one-click unsubscribe: Gmail and Yahoo show their own Unsubscribe button for these.
+  const headers = opts.unsubscribeToken
+    ? {
+        "List-Unsubscribe": `<${siteUrl()}/api/unsubscribe?t=${encodeURIComponent(opts.unsubscribeToken)}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      }
+    : undefined;
   try {
-    const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    const res = await fetch("https://api.sender.net/v2/message/send", {
       method: "POST",
       signal: AbortSignal.timeout(12_000),
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        personalizations: [{ to: [{ email: to }] }],
         from: { email: from, name: "cheaper.fyi" },
-        subject,
-        content: [{ type: "text/plain", value: text }],
+        to: { email: to },
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        ...(headers ? { headers } : {}),
       }),
     });
-    if (!res.ok) return { sent: false, reason: `SendGrid returned ${res.status}`, rejected: true };
+    if (!res.ok) {
+      const detail = await res.json().then((b: { message?: string }) => b.message).catch(() => undefined);
+      return { sent: false, reason: `Sender.net returned ${res.status}${detail ? `: ${detail}` : ""}`, rejected: true };
+    }
     return { sent: true };
   } catch {
-    return { sent: false, reason: "SendGrid request did not complete", rejected: false };
+    return { sent: false, reason: "Sender.net request did not complete", rejected: false };
   }
 }
 
-export function sendWelcomeEmail(to: string, tags: readonly AlertTag[], items: { id: number; name: string }[]) {
-  return sendEmail(to, "You're subscribed to cheaper.fyi price alerts", [
-    "You're subscribed to cheaper.fyi, the Singapore price tracker.",
-    ...(tags.length ? [`Categories: ${tags.map((tag) => ALERT_TAGS[tag]).join(", ")}`] : []),
-    ...(items.length ? [`Products: ${items.map(({ id, name }) => `${name} (${siteUrl()}/item/${id})`).join(", ")}`] : []),
-    ...(!tags.length && !items.length ? ["All categories"] : []),
-    "We send one email on days with a major price drop matching your alerts.",
-    `Unsubscribe: ${unsubscribeUrl(to)}`,
-  ].join("\n\n"));
+export function sendWelcomeEmail(to: string, unsubscribeToken: string, tags: readonly AlertTag[], items: { id: number; name: string }[]) {
+  return sendEmail(to, welcomeEmail({ unsubscribeToken, tags, items }), { unsubscribeToken });
 }

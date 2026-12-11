@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { ALERT_TAGS, type AlertTag } from "../../lib/tags";
+import { GoogleSignIn, signInEnabled, useSignedInEmail } from "./AccountControls";
 
 const ERROR_MESSAGES = new Map([
   ["invalid_email", "Check your email address and try again."],
@@ -20,6 +22,7 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
   const [message, setMessage] = useState("");
   const confirmation = useRef<HTMLParagraphElement>(null);
   const busy = state === "busy";
+  const signedInEmail = useSignedInEmail();
 
   useEffect(() => {
     if (state === "done") confirmation.current?.focus();
@@ -44,7 +47,11 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
       }
       setState("done");
       const choices = [...(item && followItem ? [item.name] : []), ...tags.map((tag) => ALERT_TAGS[tag])];
-      setMessage(data.confirmationAlreadyPending
+      setMessage(data.signupConfirmationPending
+        ? "Almost done: check your inbox and tap “Yes, send me alerts” to confirm it’s your email."
+        : data.confirmationAlreadySent
+        ? "We’ve already sent a confirmation email to that address. Check your inbox (and spam folder)."
+        : data.confirmationAlreadyPending
         ? "A confirmation link is already in your inbox. Follow that link or wait for it to expire before choosing again."
         : data.confirmationPending
         ? "Check your inbox to confirm your new alert choices."
@@ -55,6 +62,46 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
       setState("error");
       setMessage(RETRY_MESSAGE);
     }
+  }
+
+  async function followSignedIn() {
+    if (!item || busy) return;
+    setState("busy");
+    try {
+      const res = await fetch("/api/account/alerts", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ addItemId: item.id }),
+      });
+      if (!res.ok) throw new Error();
+      setState("done");
+      setMessage(`You’ll get an email when ${item.name} really drops in price.`);
+    } catch {
+      setState("error");
+      setMessage(RETRY_MESSAGE);
+    }
+  }
+
+  if (signedInEmail) {
+    return (
+      <section className="subscribe" id="alerts" aria-labelledby="alerts-title">
+        <div className="subscribe-copy">
+          <h2 id="alerts-title">Get price-drop alerts</h2>
+          <p className="muted">Signed in as {signedInEmail}.</p>
+        </div>
+        <div className="subscribe-fields">
+          {state === "done" ? (
+            <p className="subscription-confirmation" ref={confirmation} tabIndex={-1}>{message} <Link href="/account">Manage my alerts</Link></p>
+          ) : (
+            <div className="signed-in-actions">
+              {item && <button type="button" disabled={busy} onClick={followSignedIn}>{busy ? "Saving…" : "Follow this product"}</button>}
+              <Link href="/account" className="manage-link">Manage my alerts</Link>
+            </div>
+          )}
+          <p className="error" role="alert">{state === "error" ? message : ""}</p>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -107,6 +154,12 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
               </button>
             </div>
           </form>
+        )}
+        {signInEnabled && state !== "done" && signedInEmail === null && (
+          <div className="or-google">
+            <span>or</span>
+            <GoogleSignIn callbackUrl={item ? `/item/${item.id}#alerts` : "/account"} label="Continue with Google" />
+          </div>
         )}
         <p className="error" role="alert">{state === "error" ? message : ""}</p>
       </div>

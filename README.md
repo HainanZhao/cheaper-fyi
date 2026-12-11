@@ -85,7 +85,7 @@ fails. Item pages render on demand so new products can appear after a scan witho
    row are retried weekly. Reader tests (`npm test`, saved shop pages in `tests/fixtures`) run
    before each scan. Setup:
    - Connect the database and run `POST /api/seed` once (creates base tables).
-   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`. For the daily digest, also set `SENDGRID_API_KEY` and `SENDGRID_FROM_EMAIL`. Set the Actions variable `NEXT_PUBLIC_SITE_URL` if using a custom domain.
+   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`. For the daily digest, also set `SENDER_API_KEY` and `SENDER_FROM_EMAIL`. Set the Actions variable `NEXT_PUBLIC_SITE_URL` if using a custom domain.
    - Vercel env: `SCAN_REVIEW_TOKEN` (random string) for the review agent; `CRON_SECRET`
      only if you want to trigger `/api/refresh` manually.
    - Local test: `npm run scan -- --dry` (no database needed). Repeat `--item=ID` to select products, for example `npm run scan -- --dry --item=75 --item=83`.
@@ -96,16 +96,32 @@ fails. Item pages render on demand so new products can appear after a scan witho
    a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the
    readers in `lib/pricing` for `layout_changed`) pushed to main. If a shop blocks
    automated requests, the scanner records the failure and keeps the last verified price.
-5. **Email sending (SendGrid) — optional, free trial only.** Sign up at sendgrid.com
-   (no credit card to start), verify a sender, then Settings → API Keys → Create API Key
-   (Restricted Access, Mail Send = Full Access only), copy the key once — it is shown
-   only once, starting `SG.`. In Vercel project → Settings → Environment Variables set
-   `SENDGRID_API_KEY` (the key) and `SENDGRID_FROM_EMAIL` (the verified sender address),
-   then redeploy. Note: SendGrid's free entry is **100 emails/day for 60 days, then it
-   stops unless you upgrade** (Essentials ~$19.95/mo) — it is a trial, not a permanent
-   free tier. A sender address at `@cheaper.fyi` needs domain authentication, which can
-   only be done once cheaper.fyi is registered; until then use Single Sender Verification
-   for a personal email address. Never put the key in chat, code, or git.
+5. **Email sending (Sender.net) — optional.** In Sender.net create an API token
+   (Settings → API access tokens) and use a sender address you've verified there.
+   Set `SENDER_API_KEY` (the token) and `SENDER_FROM_EMAIL` (the sender address) in both
+   Vercel (Production; signup and preference emails) and GitHub repository secrets
+   (the daily price-drop digest), then redeploy Vercel. Emails go through Sender.net's
+   transactional API (`POST https://api.sender.net/v2/message/send`). Never put the key
+   in chat, code, or git.
+
+   Email signups are double opt-in: the address gets one "Confirm your email" message (at
+   most one per hour) and receives alerts only after the owner taps confirm. Every alert has an
+   Unsubscribe button using a random per-subscriber token (never the address) plus
+   `List-Unsubscribe` / one-click headers; unsubscribing happens only on a button press (POST),
+   so email link scanners can't trigger it. Preview every template at `/emails` in `npm run dev`.
+6. **Google sign-in — "My alerts" page (`/account`).** Signed-in users manage alerts without
+   confirmation emails (Google has verified the address). Setup:
+   - Google Cloud Console → APIs & Services → OAuth consent screen: External, app name
+     cheaper.fyi, scopes `openid`, `email`, `profile` only.
+   - Credentials → Create OAuth client ID → Web application. Authorized JavaScript origin
+     `https://cheaper-fyi.vercel.app`; authorized redirect URI
+     `https://cheaper-fyi.vercel.app/api/auth/callback/google` (add `http://localhost:3000`
+     and `http://localhost:3000/api/auth/callback/google` for local testing).
+   - Vercel env (Production): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`
+     (`openssl rand -base64 32`) `NEXTAUTH_URL=https://cheaper-fyi.vercel.app` and `NEXT_PUBLIC_GOOGLE_SIGNIN=1`
+     (sign-in buttons stay hidden until this is set), then redeploy.
+   Sessions are signed cookies (JWT); no session table. Without these variables `/account`
+   says sign-in isn't available and email signup still works.
 
 ## Retailer coverage
 

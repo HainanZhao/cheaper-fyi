@@ -291,3 +291,42 @@ footer p { margin: 0; max-width: 73ch; }
 @media (max-width: 355px) {
   .product-grid, .deal-panel .product-grid, .deal-board-single .deal-panel .product-grid { grid-template-columns: 1fr; }
 }
+
+/* Account, sign-in and unsubscribe pages */
+.account-panel { max-width: 560px; margin: 0 auto; padding: clamp(22px, 3vw, 34px); border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.account-panel.account-wide { max-width: 720px; }
+.account-panel h1 { margin: 0 0 8px; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; }
+.account-panel h2 { margin: 0; font-size: 24px; }
+.account-panel form { margin: 18px 0; }
+.small { font-size: 14px; }
+.account-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.account-head .muted { margin: 0; }
+.btn-primary { padding: 12px 18px; border: 0; border-radius: 30px; background: var(--pine); color: var(--card); font-weight: 700; cursor: pointer; }
+.btn-primary:hover { background: #2c5949; }
+.button-quiet { padding: 9px 14px; border: 1px solid var(--line); border-radius: 30px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 650; cursor: pointer; }
+.button-quiet:hover { border-color: var(--muted); }
+.link-button { padding: 4px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.google-button { display: inline-flex; align-items: center; gap: 10px; margin: 16px 0; padding: 11px 18px; border: 1px solid #c9c6b8; border-radius: 30px; background: #fff; color: #1f1f1f; font-size: 15px; font-weight: 650; cursor: pointer; }
+.google-button:hover { background: #f8f8f6; }
+.alert-settings fieldset { margin: 22px 0 0; padding: 0; border: 0; min-width: 0; }
+.alert-settings fieldset:disabled { opacity: 0.55; }
+.alert-settings legend { padding: 0; margin-bottom: 6px; }
+.alert-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 10px; }
+.alert-status.on { background: var(--save-bg); }
+.alert-status.off { background: var(--warn-bg); }
+.alert-status p { margin: 2px 0 0; }
+.followed { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.followed li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.followed a { font-weight: 650; }
+.account-tags { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.account-tags input { accent-color: var(--pine); }
+.save-state { min-height: 1.5em; margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+.or-google { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: #d3e0d3; font-size: 13px; }
+.or-google .google-button { margin: 0; padding: 9px 15px; font-size: 14px; }
+.subscribe .or-google .google-button { background: #fff; color: #1f1f1f; }
+.signed-in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.subscribe .manage-link, .subscribe .subscription-confirmation a { color: var(--card); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  .account-head, .alert-status { flex-direction: column; align-items: stretch; }
+}
+.account-panel p a { color: var(--pine); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
