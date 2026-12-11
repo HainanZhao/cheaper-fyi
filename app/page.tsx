@@ -9,7 +9,8 @@ import SubscribeForm from "./components/SubscribeForm";
 import CatalogGroups from "./components/CatalogGroups";
 import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 
-export const revalidate = 300;
+// Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
+export const revalidate = 86400;
 
 // Shopper-facing names; GROUP_META keeps the internal/data labels.
 const BASKETS: Record<Group, { label: string; desc: string }> = {

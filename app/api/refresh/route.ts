@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasDb } from "../../../lib/db";
 import { runScan, UnknownSourceItem } from "../../../lib/pricing/run";
+import { refreshSite } from "../../../lib/revalidate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -40,6 +41,7 @@ export async function GET(req: Request) {
   });
   if (!scan) return NextResponse.json({ ok: false, error: "Each item must be a configured item ID" }, { status: 400 });
   const { startedAt, summary, outcomes } = scan;
+  if (!dry && (summary.recorded > 0 || summary.discovered > 0)) refreshSite();
   return NextResponse.json({
     ok: true,
     dryRun: dry,

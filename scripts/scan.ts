@@ -43,6 +43,23 @@ async function main() {
   for (const { search, error } of discoveryFailures) console.warn(`Discovery (${search}): ${error}`);
   // Individual failures are data for the review agent; only a total wipe-out fails the job.
   if (summary.checked > 0 && summary.recorded === 0) process.exit(1);
+  if (!dry && (summary.recorded > 0 || summary.discovered > 0) && !(await refreshSite())) process.exit(1);
+}
+
+// The site caches pages until told the data changed; without this it shows yesterday's prices.
+async function refreshSite(): Promise<boolean> {
+  const site = process.env.SITE_URL, secret = process.env.REVALIDATE_SECRET;
+  if (!site || !secret) {
+    console.log("SITE_URL / REVALIDATE_SECRET not set — skipped refreshing the site's cache.");
+    return !process.env.GITHUB_ACTIONS;
+  }
+  const res = await fetch(new URL("/api/revalidate", site), { method: "POST", headers: { authorization: `Bearer ${secret}` } }).catch((e) => e as Error);
+  if (res instanceof Error || !res.ok) {
+    console.error(`Couldn't refresh the site's cache: ${res instanceof Error ? res.message : `HTTP ${res.status}`}`);
+    return false;
+  }
+  console.log("Site cache refreshed.");
+  return true;
 }
 
 main().catch((e) => {

@@ -8,7 +8,8 @@ import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
 import { catalogPhoto, isPublicProduct } from "../../../lib/catalog-photos";
 import SubscribeForm from "../../components/SubscribeForm";
 
-export const revalidate = 300;
+// Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   // Cache product pages on their first visit, including products added after deployment.

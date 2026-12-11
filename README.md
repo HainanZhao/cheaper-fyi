@@ -49,8 +49,10 @@ $8.90 → $7.29 (−18.1%, save $1.61).
 
 Next.js 15 (App Router) on Vercel, Postgres on Neon (free tier), GitHub for code.
 `DATABASE_URL` unset → the site reads the bundled seed snapshot, so it works before the DB exists.
-The homepage and item pages are server-rendered and cached for five minutes. Item pages
-render on demand so new products can appear after a scan without a deployment.
+The homepage and item pages are cached until the data changes: after saving prices the scan
+calls `POST /api/revalidate` (Bearer `REVALIDATE_SECRET`, set in both GitHub repository secrets
+and Vercel Production), and a daily rebuild is the safety net. If that call fails the scan job
+fails. Item pages render on demand so new products can appear after a scan without a deployment.
 
 ## Setup still needed
 

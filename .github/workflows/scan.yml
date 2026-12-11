@@ -32,6 +32,8 @@ jobs:
       - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SITE_URL: https://cheaper-fyi.vercel.app
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       - name: Send price-drop alerts
         if: ${{ !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
         run: npm run digest
