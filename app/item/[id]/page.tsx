@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, high30, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
@@ -6,6 +5,7 @@ import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
 import { catalogPhoto, isPublicProduct } from "../../../lib/catalog-photos";
+import { ProgressivePhoto } from "../../components/ProgressivePhoto";
 import SubscribeForm from "../../components/SubscribeForm";
 
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
@@ -78,7 +78,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
 
       <div className="hero-item hero-item-photo">
         <div className={`product-photo-frame${photo.tone ? ` tone-${photo.tone}` : ""}`}>
-          <Image className="product-photo" src={photo.src} alt="" width={360} height={330} sizes="(max-width: 440px) calc(100vw - 64px), 360px" priority />
+          <ProgressivePhoto className="product-photo" kind="detail" src={photo.src} width={360} height={330} priority />
         </div>
         <div>
           <div className="hero-head">

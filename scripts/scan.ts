@@ -67,13 +67,25 @@ async function refreshSite(): Promise<boolean> {
 async function warmPages(site: string) {
   const ids = await query<{ id: number }>("SELECT id FROM items ORDER BY id").catch(() => []);
   const paths = ["/", ...ids.map(({ id }) => `/item/${id}`)];
+  const get = (path: string) => fetch(new URL(path, site), { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  const photos = new Set<string>();
   let ok = 0;
   for (let i = 0; i < paths.length; i += 6) {
-    const results = await Promise.all(paths.slice(i, i + 6).map((path) =>
-      fetch(new URL(path, site), { signal: AbortSignal.timeout(30_000) }).then((r) => r.ok, () => false)));
-    ok += results.filter(Boolean).length;
+    await Promise.all(paths.slice(i, i + 6).map(async (path) => {
+      const res = await get(path);
+      if (!res?.ok) return;
+      ok++;
+      for (const [, url] of (await res.text()).matchAll(/\/_next\/image\?url=([^&"]+)/g)) photos.add(url);
+    }));
   }
-  console.log(`Warmed ${ok}/${paths.length} pages.`);
+  // Resizing a photo takes seconds when cold. On 2x/3x phones: 64/96 previews, 640/828 list photos, 750/1080 item-page copies.
+  const photoUrls = [...photos].flatMap((url) => [64, 96, 640, 750, 828, 1080].map((w) => `/_next/image?url=${url}&w=${w}&q=75`));
+  let photosOk = 0;
+  for (let i = 0; i < photoUrls.length; i += 6) {
+    const results = await Promise.all(photoUrls.slice(i, i + 6).map(async (path) => Boolean((await get(path))?.ok)));
+    photosOk += results.filter(Boolean).length;
+  }
+  console.log(`Warmed ${ok}/${paths.length} pages and ${photosOk}/${photoUrls.length} photo sizes.`);
 }
 
 main().catch((e) => {

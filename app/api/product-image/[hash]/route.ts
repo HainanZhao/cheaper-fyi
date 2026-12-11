@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ hash: s
   return new Response(new Uint8Array(image.data), {
     headers: {
       "Content-Type": image.content_type,
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     },
   });

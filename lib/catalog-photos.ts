@@ -21,6 +21,8 @@ const STYLES: Partial<Record<number, PhotoStyle>> = {
 
 const sources: Partial<Record<number, string | string[]>> = bundledPhotos;
 
+export { PHOTO_SIZES } from "./photo-sizes";
+
 export function catalogPhoto(item: Item, observation: Obs | null | undefined = latestValid(item)) {
   const source = observation?.sourceUrl ?? item.latest?.sourceUrl;
   if (!source) return null;

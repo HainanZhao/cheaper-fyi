@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { type Catch, caughtThisWeek, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
@@ -7,7 +6,8 @@ import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
 import PriceSearch from "./components/PriceSearch";
 import SubscribeForm from "./components/SubscribeForm";
 import CatalogGroups from "./components/CatalogGroups";
-import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
+import { catalogPhoto, isPublicProduct, PHOTO_SIZES } from "../lib/catalog-photos";
+import { ProgressivePhoto } from "./components/ProgressivePhoto";
 
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
 export const revalidate = 86400;
@@ -23,7 +23,7 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
 
-function ProductCard({ item, drop, shelfDiscount, prefetch = false }: { item: Item; drop?: Drop; shelfDiscount?: boolean; prefetch?: boolean }) {
+function ProductCard({ item, drop, shelfDiscount, prefetch = false, priority = false }: { item: Item; drop?: Drop; shelfDiscount?: boolean; prefetch?: boolean; priority?: boolean }) {
   const last = item.history.at(-1);
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
@@ -37,7 +37,7 @@ function ProductCard({ item, drop, shelfDiscount, prefetch = false }: { item: It
     <li>
       <Link href={`/item/${item.id}`} className="product-card" prefetch={prefetch}>
         <span className="product-card-photo">
-          <Image src={photo.src} alt="" width={256} height={152} sizes="(max-width: 355px) calc(100vw - 32px), (max-width: 700px) calc(50vw - 22px), 255px" />
+          <ProgressivePhoto src={photo.src} width={256} height={152} priority={priority} />
         </span>
         <div className="product-card-body">
           <span className="item-name">{photo.title ?? item.name}</span>
@@ -67,7 +67,7 @@ function CatchCard({ c }: { c: Catch }) {
     <li>
       <Link href={`/item/${c.item.id}`} className="product-card catch-card" title={c.why}>
         <span className="product-card-photo">
-          <Image src={photo.src} alt="" width={256} height={152} sizes="(max-width: 355px) calc(100vw - 32px), (max-width: 700px) calc(50vw - 22px), 255px" />
+          <ProgressivePhoto src={photo.src} width={256} height={152} />
         </span>
         <div className="product-card-body">
           <span className="item-name">{c.item.name}</span>
@@ -88,7 +88,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
   return (
     <Link href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
       <div className="featured-photo">
-        <Image src={photo.src} alt="" width={544} height={328} sizes="(max-width: 700px) 110px, 46vw" priority />
+        <ProgressivePhoto src={photo.src} width={544} height={328} sizes={`(max-width: 700px) ${PHOTO_SIZES}, 46vw`} priority />
       </div>
       <div className="featured-price">
         <p className="section-label">Top price drop</p>
@@ -158,10 +158,10 @@ export default async function Home() {
           {drops.length || shelfDiscounts.length ? (
             <ul className="product-grid">
               {drops.map((drop, index) => (
-                <ProductCard item={drop.item} drop={drop} key={drop.item.id} prefetch={index < 3 ? true : undefined} />
+                <ProductCard item={drop.item} drop={drop} key={drop.item.id} prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
-              {shelfDiscounts.map((drop) => (
-                <ProductCard item={drop.item} drop={drop} shelfDiscount key={drop.item.id} />
+              {shelfDiscounts.map((drop, index) => (
+                <ProductCard item={drop.item} drop={drop} shelfDiscount key={drop.item.id} priority={drops.length + index < 4} />
               ))}
             </ul>
           ) : <p className="empty">No verified price drops right now.</p>}
