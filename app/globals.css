@@ -338,12 +338,19 @@ body[data-holiday] .mast .brand-mark { background: var(--holiday-mark, #ef9b7c);
 
 /* Phones: thin page gutters and panel padding, so cards use the width instead of nested margins. */
 @media (max-width: 520px) {
-  .wrap { width: calc(100% - 20px); }
+  /* The page gutter and the panel padding stack, so on a phone they are the whole
+     margin around the cards. 8 + 6 leaves the two columns 8px wider each. */
+  .wrap { width: calc(100% - 16px); }
   main.wrap { padding-block: 18px 36px; }
-  .deal-panel { padding: 12px 8px; border-radius: 5px; }
+  .deal-panel { padding: 10px 6px; border-radius: 5px; }
   .panel-heading { margin-bottom: 8px; padding-inline: 4px; }
   .product-grid, .deal-panel .product-grid, .deal-board-single .deal-panel .product-grid { gap: 6px; }
-  .product-card-body { padding: 9px; }
+  /* The photo used to sit in a 6px white frame inside a 1px border; on a 174px
+     card that frame was most of the visible margin. Full-bleed it instead. */
+  .product-card-photo { aspect-ratio: 1.45; }
+  .product-card-photo img { padding: 0; }
+  .product-card { border-radius: 6px; }
+  .product-card-body { padding: 9px 10px 10px; }
   .hero-item { padding: 14px 12px; }
   .list { padding: 0 10px; }
   .subscribe { padding: 18px 14px; }
