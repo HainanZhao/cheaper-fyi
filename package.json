@@ -25,7 +25,8 @@
     "start": "next start",
     "test": "vitest run",
     "scan": "tsx scripts/scan.ts",
-    "digest": "tsx scripts/digest.ts"
+    "digest": "tsx scripts/digest.ts",
+    "scanned-today": "tsx scripts/scanned-today.ts"
   },
   "version": "0.1.0"
 }

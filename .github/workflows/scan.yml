@@ -2,7 +2,8 @@ name: Daily price scan
 
 on:
   schedule:
-    - cron: "30 0 * * *" # 08:30 Singapore time
+    - cron: "0 17 * * *" # 01:00 Singapore time (17:00 UTC the day before)
+    - cron: "0 20 * * *" # 04:00 Singapore retry for a dropped or late 01:00 tick
   workflow_dispatch:
     inputs:
       dry:
@@ -27,15 +28,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # GitHub's schedule trigger is best-effort and can drop a tick. The 04:00 slot
+      # skips itself once the day already has a scan with recorded prices.
+      - name: Check whether today's scan already ran
+        id: guard
+        if: ${{ github.event_name == 'schedule' && github.event.schedule == '0 20 * * *' }}
+        run: npm run scanned-today
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Reader tests use saved shop pages; if they fail, the scan would record bad prices.
       - run: npm test
+        if: ${{ steps.guard.outputs.should_run != 'false' }}
       - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }}
+        if: ${{ steps.guard.outputs.should_run != 'false' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: https://cheaper-fyi.vercel.app
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       - name: Send price-drop alerts
-        if: ${{ !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
+        if: ${{ steps.guard.outputs.should_run != 'false' && !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
         run: npm run digest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

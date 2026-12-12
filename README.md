@@ -70,7 +70,9 @@ fails. Item pages render on demand so new products can appear after a scan witho
    Vercel shows (A `76.76.21.21` or the CNAME Vercel assigns) at the registrar. Until then
    the site lives at `cheaper-fyi.vercel.app`.
 4. **Daily price scan — built, needs the database + 2 secrets.** Runs from GitHub Actions
-   (`.github/workflows/scan.yml`, 00:30 UTC / 08:30 SGT). It checks official product
+   (`.github/workflows/scan.yml`, 01:00 SGT / 17:00 UTC). A second 04:00 SGT tick retries a
+   dropped or late run and skips itself when the day already has recorded prices
+   (`npm run scanned-today`). It checks official product
    pages for product name/size, SGD, stock and promo conditions, and holds >40% overnight
    moves until confirmed. Configured FairPrice sources with a search term can fall back
    to a matching stand-in.
