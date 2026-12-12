@@ -46,7 +46,7 @@ const MAX_UNCONFIRMED_CHANGE = 0.4;
 const DELAY_MS = 1500;
 const lastHit = new Map<string, number>();
 
-async function readSource(url: string, accept: string, retailer: string, jsonBody?: object): Promise<string> {
+async function readSource(url: string, accept: string, retailer: string, jsonBody?: object, reader?: string): Promise<string> {
   // One request per shop every 1.5s, whoever is calling.
   const host = new URL(url).hostname;
   const wait = (lastHit.get(host) ?? 0) + DELAY_MS - Date.now();
@@ -62,7 +62,8 @@ async function readSource(url: string, accept: string, retailer: string, jsonBod
   if (res.status === 403 || res.status === 429) throw new ExtractError(`Shop blocked the request (HTTP ${res.status})`, "blocked");
   if (res.status === 404 || res.status === 410) throw new ExtractError(`Page is gone (HTTP ${res.status})`, "not_found");
   if (!res.ok) throw new ExtractError(`HTTP ${res.status}`, "http_error");
-  if (!describeSource(retailer, res.url)?.official) throw new ExtractError(`Redirected off the shop's site to ${new URL(res.url).hostname}`, "redirected");
+  const official = describeSource(retailer, res.url)?.official || readerAllowsHost(reader, new URL(res.url).hostname);
+  if (!official) throw new ExtractError(`Redirected off the shop's site to ${new URL(res.url).hostname}`, "redirected");
   return res.text();
 }
 
@@ -72,8 +73,8 @@ async function extract(src: SourceConfig & { url: string }): Promise<Extracted> 
     const found = findRecipe(src.reader);
     if (!found) throw new ExtractError(`Reader "${src.reader}" is not enabled`, "extract_failed");
     const body = found.recipe.format === "json"
-      ? await readSource(src.url, "application/json", src.retailer)
-      : await readSource(src.url, "text/html", src.retailer);
+      ? await readSource(src.url, "application/json", src.retailer, undefined, src.reader)
+      : await readSource(src.url, "text/html", src.retailer, undefined, src.reader);
     return extractWithRecipe(found.recipe, body, src.url);
   }
   if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
