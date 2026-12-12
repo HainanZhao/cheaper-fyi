@@ -112,7 +112,9 @@ fails. Item pages render on demand so new products can appear after a scan witho
    fields: { name, price, regularPrice?, currency?, available?, imageUrl?, promo? }, availableText? }`;
    each field is `{ json: "path[#Type].to.value" }`, `{ css: "selector", attr?, regex? }` or
    `{ text: "constant" }`. JSON paths support array indexes (`[0]`), type filters (`[#Product]`)
-   and mapping over arrays.
+   and mapping over arrays. When prices only exist behind an API, add
+   `request: { method, url, headers, body }` — objects in `body` are sent as JSON, and the
+   response is parsed with the same `fields` (use `"format": "json"`).
    **Daily review agent:** `GET /api/scan/issues` with `Authorization: Bearer $SCAN_REVIEW_TOKEN`
    returns open problems (failing / stand-in / paused sources, items with no source), each with
    a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the

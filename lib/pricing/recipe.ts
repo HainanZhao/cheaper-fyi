@@ -15,6 +15,16 @@ export type RecipeSelector =
   | { css: string; attr?: string; regex?: string }
   | { text: string };
 
+/** Optional HTTP request overrides: some shops only expose prices through an API call. */
+export type RecipeRequest = {
+  method?: "GET" | "POST";
+  /** Absolute URL to call instead of the source's pinned URL. */
+  url?: string;
+  headers?: Record<string, string>;
+  /** POST body; objects are sent as JSON. */
+  body?: string | Record<string, unknown>;
+};
+
 export type Recipe = {
   key: string;
   /** Hostnames this reader is trusted for, e.g. ["courts.com.sg"]. */
@@ -35,6 +45,7 @@ export type Recipe = {
   };
   /** Text that means in stock when the availability field is a string, e.g. "add to cart". */
   availableText?: string;
+  request?: RecipeRequest;
   note?: string;
 };
 
@@ -63,6 +74,21 @@ export function validateRecipe(input: unknown): { ok: true; recipe: Recipe } | {
   if ((r.format as string) === "embedded-json" && typeof r.scriptId !== "string") return { ok: false, error: "embedded-json recipes need scriptId" };
   if (r.root !== undefined && typeof r.root !== "string") return { ok: false, error: "root must be a JSON path string" };
   if (r.availableText !== undefined && typeof r.availableText !== "string") return { ok: false, error: "availableText must be a string" };
+  if (r.request !== undefined) {
+    const req = r.request as Record<string, unknown>;
+    if (!req || typeof req !== "object") return { ok: false, error: "request must be an object" };
+    if (req.method !== undefined && req.method !== "GET" && req.method !== "POST") return { ok: false, error: "request.method must be GET or POST" };
+    if (req.url !== undefined) {
+      if (typeof req.url !== "string" || !/^https:\/\//.test(req.url)) return { ok: false, error: "request.url must be an absolute https URL" };
+    }
+    if (req.headers !== undefined) {
+      if (!req.headers || typeof req.headers !== "object" || Array.isArray(req.headers)) return { ok: false, error: "request.headers must be an object of strings" };
+      if (!Object.values(req.headers as Record<string, unknown>).every((v) => typeof v === "string")) return { ok: false, error: "request.headers values must be strings" };
+    }
+    if (req.body !== undefined && typeof req.body !== "string" && (typeof req.body !== "object" || req.body === null || Array.isArray(req.body))) {
+      return { ok: false, error: "request.body must be a string or a JSON object" };
+    }
+  }
   if (!r.fields || typeof r.fields !== "object") return { ok: false, error: "fields is required" };
   const fields = r.fields as Record<string, unknown>;
   for (const f of ["name", "price"] as const) {
@@ -79,6 +105,7 @@ export function validateRecipe(input: unknown): { ok: true; recipe: Recipe } | {
     root: r.root as string | undefined,
     fields: fields as Recipe["fields"],
     availableText: r.availableText as string | undefined,
+    request: r.request as RecipeRequest | undefined,
     note: typeof r.note === "string" ? r.note : undefined,
   };
   return { ok: true, recipe };
@@ -287,4 +314,38 @@ export function extractWithRecipe(recipe: Recipe, body: string, url: string): Ex
     imageUrl,
     promo: string("promo"),
   };
+}
+
+
+/** Applies a recipe's request config and returns the body text to parse. */
+export async function fetchRecipeBody(recipe: Recipe, url: string, ua: string): Promise<{ text: string; url: string }> {
+  const req = recipe.request;
+  const target = req?.url ?? url;
+  const headers: Record<string, string> = {
+    "User-Agent": ua,
+    Accept: recipe.format === "json" ? "application/json" : "text/html",
+    "Accept-Language": "en-SG,en;q=0.9",
+    ...(req?.headers ?? {}),
+  };
+  let body: string | undefined;
+  if (req?.body !== undefined) {
+    if (typeof req.body === "string") body = req.body;
+    else {
+      body = JSON.stringify(req.body);
+      headers["Content-Type"] ??= "application/json";
+    }
+  }
+  const method = req?.method ?? (body ? "POST" : "GET");
+  const res = await fetch(target, {
+    method,
+    headers,
+    body,
+    redirect: "follow",
+    signal: AbortSignal.timeout(15_000),
+    cache: "no-store",
+  });
+  if (res.status === 403 || res.status === 429) throw new ExtractError(`Shop blocked the request (HTTP ${res.status})`, "blocked");
+  if (res.status === 404 || res.status === 410) throw new ExtractError(`Page is gone (HTTP ${res.status})`, "not_found");
+  if (!res.ok) throw new ExtractError(`HTTP ${res.status}`, "http_error");
+  return { text: await res.text(), url: res.url };
 }

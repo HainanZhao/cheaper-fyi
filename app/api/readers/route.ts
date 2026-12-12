@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { hasDb } from "../../../lib/db";
 import { ensureScanSchema } from "../../../lib/migrate";
 import { ExtractError } from "../../../lib/pricing/extract";
-import { extractWithRecipe, validateRecipe, type Recipe } from "../../../lib/pricing/recipe";
+import { extractWithRecipe, fetchRecipeBody, validateRecipe, type Recipe } from "../../../lib/pricing/recipe";
 import { listRecipes, setRecipes } from "../../../lib/pricing/recipe-registry";
 import { loadReaders, saveRecipe, setRecipeEnabled } from "../../../lib/pricing/recipes-db";
 
@@ -80,20 +80,12 @@ export async function POST(req: Request) {
     if (!recipe.hosts.some((h) => url.hostname.toLowerCase().replace(/^www\./, "") === h || url.hostname.endsWith(`.${h}`))) {
       return NextResponse.json({ ok: false, error: `testUrl is not on ${recipe.hosts.join(", ")}` }, { status: 400 });
     }
-    const res = await fetch(url, {
-      headers: { "User-Agent": UA, Accept: recipe.format === "json" ? "application/json" : "text/html", "Accept-Language": "en-SG,en;q=0.9" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(15_000),
-      cache: "no-store",
-    }).catch((error) => error as Error);
-    if (res instanceof Error) return NextResponse.json({ ok: false, error: `fetch failed: ${res.message}` }, { status: 502 });
-    if (!res.ok) return NextResponse.json({ ok: false, error: `page returned HTTP ${res.status}` }, { status: 502 });
-    const bodyText = await res.text();
     try {
-      preview = { url: res.url, ...extractWithRecipe(recipe, bodyText, res.url) };
+      const page = await fetchRecipeBody(recipe, url.toString(), UA);
+      preview = { url: page.url, ...extractWithRecipe(recipe, page.text, page.url) };
     } catch (error) {
       if (error instanceof ExtractError) return NextResponse.json({ ok: false, error: error.message, kind: error.kind }, { status: 422 });
-      throw error;
+      return NextResponse.json({ ok: false, error: `fetch failed: ${error instanceof Error ? error.message : String(error)}` }, { status: 502 });
     }
     // A test that finds a non-SGD price would be stored with a currency the scan rejects anyway.
     if (body.enable && String(preview.currency).toUpperCase() !== "SGD") {

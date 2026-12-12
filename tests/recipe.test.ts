@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractWithRecipe, readJsonPath, validateRecipe, type Recipe } from "../lib/pricing/recipe";
+import { extractWithRecipe, fetchRecipeBody, readJsonPath, validateRecipe, type Recipe } from "../lib/pricing/recipe";
 
 const base = { key: "test-shop", hosts: ["example.com"], format: "html" as const };
 
@@ -147,5 +147,40 @@ describe("extractWithRecipe", () => {
     };
     expect(extractWithRecipe(recipe, `<h1>Thing</h1><div class="p">S$3.00</div>`, "https://example.com/x").available).toBe(false);
     expect(() => extractWithRecipe(recipe, `<div class="p">S$3.00</div>`, "https://example.com/x")).toThrow(/layout changed/);
+  });
+});
+
+describe("recipe requests", () => {
+  it("accepts request config and rejects a bad method or URL", () => {
+    const base = { key: "api-shop", hosts: ["api.example.com"], format: "json" as const, fields: { name: { json: "name" }, price: { json: "price" } } };
+    expect(validateRecipe({ ...base, request: { method: "POST", url: "https://api.example.com/menu", headers: { "X-Site": "sg" }, body: { store: 1 } } }).ok).toBe(true);
+    expect(validateRecipe({ ...base, request: { method: "PUT" } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { url: "ftp://example.com" } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { headers: { A: 1 } } }).ok).toBe(false);
+  });
+
+  it("sends a JSON POST body and merges headers", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return new Response(JSON.stringify({ name: "Pepperoni Pizza", price: 15.9 }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const recipe: Recipe = {
+        key: "api-shop", hosts: ["api.example.com"], format: "json",
+        request: { method: "POST", headers: { "X-Site": "sg" }, body: { store: 1 } },
+        fields: { name: { json: "name" }, price: { json: "price" } },
+      };
+      const page = await fetchRecipeBody(recipe, "https://api.example.com/menu", "test-agent");
+      const init = calls[0].init;
+      expect(init.method).toBe("POST");
+      expect(init.body).toBe(JSON.stringify({ store: 1 }));
+      expect((init.headers as Record<string, string>)["X-Site"]).toBe("sg");
+      expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+      expect(extractWithRecipe(recipe, page.text, page.url)).toMatchObject({ name: "Pepperoni Pizza", price: 15.9 });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

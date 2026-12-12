@@ -2,7 +2,7 @@ import { describeSource } from "../sources";
 import { extractAmazon, type AmazonOffer } from "./amazon";
 import { extractGainCity } from "./gaincity";
 import { ExtractError, type FailureKind, type Extracted, extractBestDenki, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, extractNikeProduct, nikeShipsInStock, type NikeOffer, extractDecathlonProduct, decathlonDeliveryRequest, decathlonShipsInStock, type DecathlonOffer } from "./extract";
-import { extractWithRecipe } from "./recipe";
+import { extractWithRecipe, type RecipeRequest } from "./recipe";
 import { findRecipe, readerAllowsHost } from "./recipe-registry";
 
 export type SourceConfig = {
@@ -46,15 +46,32 @@ const MAX_UNCONFIRMED_CHANGE = 0.4;
 const DELAY_MS = 1500;
 const lastHit = new Map<string, number>();
 
-async function readSource(url: string, accept: string, retailer: string, jsonBody?: object, reader?: string): Promise<string> {
+async function readSource(url: string, accept: string, retailer: string, jsonBody?: object, reader?: string, req?: RecipeRequest): Promise<string> {
   // One request per shop every 1.5s, whoever is calling.
-  const host = new URL(url).hostname;
+  const target = req?.url ?? url;
+  const host = new URL(target).hostname;
   const wait = (lastHit.get(host) ?? 0) + DELAY_MS - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastHit.set(host, Date.now());
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: accept, "Accept-Language": "en-SG,en;q=0.9", ...(jsonBody ? { "Content-Type": "application/json" } : {}) },
-    ...(jsonBody ? { method: "POST", body: JSON.stringify(jsonBody) } : {}),
+  const headers: Record<string, string> = {
+    "User-Agent": UA,
+    Accept: accept,
+    "Accept-Language": "en-SG,en;q=0.9",
+    ...(req?.headers ?? {}),
+  };
+  let body: string | undefined;
+  if (jsonBody) body = JSON.stringify(jsonBody);
+  else if (typeof req?.body === "string") body = req.body;
+  else if (req?.body) {
+    body = JSON.stringify(req.body);
+    headers["Content-Type"] ??= "application/json";
+  }
+  if (body) headers["Content-Type"] ??= "application/json";
+  const method = req?.method ?? (body ? "POST" : "GET");
+  const res = await fetch(target, {
+    method,
+    headers,
+    body,
     redirect: "follow",
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
@@ -72,10 +89,11 @@ async function extract(src: SourceConfig & { url: string }): Promise<Extracted> 
   if (src.reader) {
     const found = findRecipe(src.reader);
     if (!found) throw new ExtractError(`Reader "${src.reader}" is not enabled`, "extract_failed");
-    const body = found.recipe.format === "json"
-      ? await readSource(src.url, "application/json", src.retailer, undefined, src.reader)
-      : await readSource(src.url, "text/html", src.retailer, undefined, src.reader);
-    return extractWithRecipe(found.recipe, body, src.url);
+    const req = found.recipe.request;
+    const accept = found.recipe.format === "json" ? "application/json" : "text/html";
+    const jsonBody = req && typeof req.body === "object" && req.body !== null ? req.body : undefined;
+    const text = await readSource(src.url, accept, src.retailer, jsonBody, src.reader, req);
+    return extractWithRecipe(found.recipe, text, req?.url ?? src.url);
   }
   if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
   if (src.gainCitySku) return extractGainCity(await readSource(src.url, "text/html", src.retailer), src.gainCitySku);
