@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasDb } from "../../../lib/db";
+import { ensureScanSchema } from "../../../lib/migrate";
 import { ExtractError } from "../../../lib/pricing/extract";
 import { extractWithRecipe, validateRecipe, type Recipe } from "../../../lib/pricing/recipe";
 import { listRecipes, setRecipes } from "../../../lib/pricing/recipe-registry";
@@ -34,6 +35,7 @@ const unauthorised = () => NextResponse.json({ ok: false, error: "unauthorized" 
 export async function GET(req: Request) {
   if (!authorised(req)) return process.env.READER_TOKEN || process.env.CRON_SECRET ? unauthorised() : unavailable();
   if (!hasDb()) return NextResponse.json({ ok: false, error: "DATABASE_URL is not set" }, { status: 501 });
+  await ensureScanSchema();
   const readers = await loadReaders();
   setRecipes(readers);
   return NextResponse.json({
@@ -48,6 +50,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!authorised(req)) return process.env.READER_TOKEN || process.env.CRON_SECRET ? unauthorised() : unavailable();
   if (!hasDb()) return NextResponse.json({ ok: false, error: "DATABASE_URL is not set" }, { status: 501 });
+  await ensureScanSchema();
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ ok: false, error: "body must be JSON" }, { status: 400 });

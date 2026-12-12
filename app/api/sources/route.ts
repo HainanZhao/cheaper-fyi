@@ -33,6 +33,7 @@ const GROUPS = ["core", "durables", "optional"] as const;
 export async function GET(req: Request) {
   if (!authorised(req)) return process.env.READER_TOKEN || process.env.CRON_SECRET ? unauthorised() : unavailable();
   if (!hasDb()) return NextResponse.json({ ok: false, error: "DATABASE_URL is not set" }, { status: 501 });
+  await ensureScanSchema();
   const sources = await loadDbSources();
   return NextResponse.json({ ok: true, count: sources.length, sources });
 }
