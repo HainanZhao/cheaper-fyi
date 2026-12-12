@@ -65,5 +65,37 @@ export async function ensureScanSchema() {
       stand_in_url TEXT,
       PRIMARY KEY (item_id, source_key)
     );
+
+    -- Configurable readers: a shop page described as data, versioned so an upgrade
+    -- can be tested and rolled back without a deploy. Sources pin "key" or "key@version".
+    CREATE TABLE IF NOT EXISTS readers (
+      key TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      recipe JSONB NOT NULL,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      note TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (key, version)
+    );
+
+    -- Sources added through the API; the scan merges them with data/sources.json.
+    CREATE TABLE IF NOT EXISTS db_sources (
+      id SERIAL PRIMARY KEY,
+      item_id INTEGER NOT NULL,
+      retailer TEXT NOT NULL,
+      url TEXT NOT NULL,
+      search TEXT,
+      match TEXT[] NOT NULL,
+      exclude TEXT[],
+      scale NUMERIC,
+      per_weight_kg NUMERIC,
+      variant INTEGER,
+      offer_match TEXT,
+      reader TEXT,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      note TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (item_id, url)
+    );
   `);
 }

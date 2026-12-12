@@ -93,6 +93,26 @@ fails. Item pages render on demand so new products can appear after a scan witho
    - Local test: `npm run scan -- --dry` (no database needed). Repeat `--item=ID` to select products, for example `npm run scan -- --dry --item=75 --item=83`.
    - Preview discovery on its own with `npm run scan -- --dry --discover`. Dry runs compare candidates against the bundled catalog. Live runs also check existing database records.
    - Verified product photos are stored in Postgres once per content hash. Scans reuse images whose source URL is unchanged. If an image fails, the price still records.
+   **Configurable readers and sources (no deploy needed).** A shop page can be described as a
+   JSON recipe and stored in the database; sources can then point at it (`"reader": "courts"` or
+   `"courts@3"` to pin a version). A recipe names where the fields live — JSON-LD, an embedded
+   `<script id>` payload, a JSON endpoint, or the HTML (CSS selector + optional regex) — and never
+   executes code. Endpoints use `Authorization: Bearer $READER_TOKEN` (falls back to `CRON_SECRET`):
+   - Test a recipe on a live page (nothing stored):
+     `POST /api/readers` with `{ "recipe": {...}, "testUrl": "https://shop.example/product/1" }`
+   - Store it once the preview looks right: same body plus `"enable": true`.
+   - `GET /api/readers` lists versions; `POST /api/readers` with `{ "key", "version", "enabled" }`
+     enables or disables a version (rollback).
+   - Add a source (existing item, or a new one): `POST /api/sources` with
+     `{ "itemId": 34, "retailer": "Courts", "url": "https://...", "match": ["..."], "reader": "courts" }`
+     — or give `"item": { "name", "category", "unit", "group": "core" }` to create the item too.
+     The source is read once against the live page; it is only stored if the read passes
+     (`"force": true` overrides). `GET /api/sources` lists database sources.
+   Recipe shape: `{ key, hosts[], format: html|json|json-ld|embedded-json, scriptId?, root?,
+   fields: { name, price, regularPrice?, currency?, available?, imageUrl?, promo? }, availableText? }`;
+   each field is `{ json: "path[#Type].to.value" }`, `{ css: "selector", attr?, regex? }` or
+   `{ text: "constant" }`. JSON paths support array indexes (`[0]`), type filters (`[#Product]`)
+   and mapping over arrays.
    **Daily review agent:** `GET /api/scan/issues` with `Authorization: Bearer $SCAN_REVIEW_TOKEN`
    returns open problems (failing / stand-in / paused sources, items with no source), each with
    a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the

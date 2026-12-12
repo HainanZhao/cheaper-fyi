@@ -2,6 +2,8 @@ import { describeSource } from "../sources";
 import { extractAmazon, type AmazonOffer } from "./amazon";
 import { extractGainCity } from "./gaincity";
 import { ExtractError, type FailureKind, type Extracted, extractBestDenki, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, extractNikeProduct, nikeShipsInStock, type NikeOffer, extractDecathlonProduct, decathlonDeliveryRequest, decathlonShipsInStock, type DecathlonOffer } from "./extract";
+import { extractWithRecipe } from "./recipe";
+import { findRecipe, readerAllowsHost } from "./recipe-registry";
 
 export type SourceConfig = {
   itemId: number;
@@ -19,6 +21,8 @@ export type SourceConfig = {
   variant?: number;
   /** Name fragment of the one offer to read on a page with several (e.g. ticket tiers). */
   offerMatch?: string;
+  /** Database reader: "key" for the newest enabled version, or "key@version" to pin one. */
+  reader?: string;
   /** Require an explicit, in-stock SGD price for one product offer. */
   strictOffer?: { sku?: string };
   amazonOffer?: AmazonOffer;
@@ -64,6 +68,14 @@ async function readSource(url: string, accept: string, retailer: string, jsonBod
 
 async function extract(src: SourceConfig & { url: string }): Promise<Extracted> {
   const host = new URL(src.url).hostname;
+  if (src.reader) {
+    const found = findRecipe(src.reader);
+    if (!found) throw new ExtractError(`Reader "${src.reader}" is not enabled`, "extract_failed");
+    const body = found.recipe.format === "json"
+      ? await readSource(src.url, "application/json", src.retailer)
+      : await readSource(src.url, "text/html", src.retailer);
+    return extractWithRecipe(found.recipe, body, src.url);
+  }
   if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
   if (src.gainCitySku) return extractGainCity(await readSource(src.url, "text/html", src.retailer), src.gainCitySku);
   if (src.bestDenkiSku) return extractBestDenki(await readSource(src.url, "text/html", src.retailer), src.bestDenkiSku);
@@ -106,7 +118,8 @@ const normalise = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/(
 export async function checkSource(src: SourceConfig & { url: string }, prev: PrevObs): Promise<CheckResult> {
   const base = { itemId: src.itemId, retailer: src.retailer, url: src.url };
   try {
-    if (!describeSource(src.retailer, src.url)?.official) throw new ExtractError(`Not ${src.retailer}'s own website`, "not_official");
+    const official = describeSource(src.retailer, src.url)?.official || readerAllowsHost(src.reader, new URL(src.url).hostname);
+    if (!official) throw new ExtractError(`Not ${src.retailer}'s own website`, "not_official");
     const x = await extract(src);
     if (x.currency && x.currency.toUpperCase() !== "SGD") throw new ExtractError(`Price is in ${x.currency}, not SGD`, "wrong_currency");
     if (!x.available) throw new ExtractError("Out of stock — no price recorded", "out_of_stock");

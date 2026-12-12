@@ -2,6 +2,7 @@
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
+    "cheerio": "^1.2.0",
     "next": "^15.5.29",
     "next-auth": "^4.24.15",
     "pg": "^8.13.1",
