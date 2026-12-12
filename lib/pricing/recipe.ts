@@ -225,8 +225,13 @@ function select(recipe: Recipe, page: Page, selector: RecipeSelector): unknown {
       ? readJsonPath(page.json, recipe.root || (recipe.format === "json-ld" ? "@graph" : ""))
       : undefined;
     if (base === undefined) return undefined;
-    const value = firstValue(readJsonPath(base, selector.json));
-    if (typeof value === "object" && value !== null) return undefined;
+    let value = firstValue(readJsonPath(base, selector.json));
+    // JSON-LD images are often ImageObject nodes; their URL is the useful part.
+    if (value && typeof value === "object") {
+      const obj = value as Record<string, unknown>;
+      value = obj.url ?? obj.contentUrl ?? obj.contentURL;
+      if (typeof value === "object") return undefined;
+    }
     return value === undefined || value === null ? undefined : String(value);
   }
   if (!page.$) return undefined;

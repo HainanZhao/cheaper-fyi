@@ -63,6 +63,23 @@ describe("extractWithRecipe", () => {
     expect(x.imageUrl).toBe("https://example.com/img/chicken.jpg");
   });
 
+  it("unwraps a JSON-LD ImageObject", () => {
+    const recipe: Recipe = {
+      key: "jsonld-shop",
+      hosts: ["example.com"],
+      format: "json-ld",
+      fields: {
+        name: { json: "[#Product].name" },
+        price: { json: "[#Product].offers.price" },
+        imageUrl: { json: "[#Product].image" },
+      },
+    };
+    const html = `<script type="application/ld+json">${JSON.stringify({
+      "@type": "Product", name: "Cream", offers: { price: 112 }, image: { "@type": "ImageObject", url: "https://cdn.example.com/c.jpg" },
+    })}</script>`;
+    expect(extractWithRecipe(recipe, html, "https://example.com/p/cream").imageUrl).toBe("https://cdn.example.com/c.jpg");
+  });
+
   it("marks an OutOfStock offer as unavailable", () => {
     const recipe: Recipe = {
       key: "jsonld-shop",
