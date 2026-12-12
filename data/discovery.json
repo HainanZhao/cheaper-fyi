@@ -127,5 +127,56 @@
     ],
     "category": "Miscellaneous Goods & Services",
     "group": "optional"
+  },
+  {
+    "search": "fresh blueberries",
+    "match": [
+      "blueberries"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "australia cherries",
+    "match": [
+      "cherries"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "fresh coconut",
+    "match": [
+      "coconut"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "chicken legs boneless",
+    "match": [
+      "chicken",
+      "legs",
+      "boneless"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "round spinach",
+    "match": [
+      "spinach"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "turkey ham",
+    "match": [
+      "turkey",
+      "ham"
+    ],
+    "category": "Food",
+    "group": "core"
   }
 ]
