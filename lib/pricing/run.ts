@@ -3,7 +3,7 @@ import seed from "../../data/seed.json";
 import { hasDb, query } from "../db";
 import { ensureScanSchema } from "../migrate";
 import { checkSource, findReplacement, type CheckResult, type PrevObs, type SourceConfig } from "./check";
-import { discoverProducts, loadDiscoveredSources, saveDiscoveredProduct } from "./discovery";
+import { discoveryCursor, discoverProducts, loadDiscoveredSources, saveDiscoveredProduct } from "./discovery";
 import type { FailureKind } from "./extract";
 import { downloadProductImage, productImageUrl } from "./images";
 
@@ -116,7 +116,7 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     if (shouldDiscover && result?.ok) knownUrls.add(result.url);
   }
 
-  const discovery = shouldDiscover ? await discoverProducts(knownUrls) : { products: [], failures: [] };
+  const discovery = shouldDiscover ? await discoverProducts(knownUrls, discoveryCursor()) : { products: [], failures: [] };
   const additions: { itemId?: number; name: string; url: string; price: number }[] = [];
   for (const candidate of discovery.products) {
     const { result, image } = candidate;

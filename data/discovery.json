@@ -1,26 +1,131 @@
 [
   {
     "search": "lager beer",
-    "match": ["lager", "beer", " x "],
+    "match": [
+      "lager",
+      "beer",
+      " x "
+    ],
     "category": "Beer",
     "group": "optional"
   },
   {
     "search": "a4 printer paper",
-    "match": ["a4", "paper"],
+    "match": [
+      "a4",
+      "paper"
+    ],
     "category": "Stationery",
     "group": "optional"
   },
   {
     "search": "tofu cat litter",
-    "match": ["tofu", "litter"],
+    "match": [
+      "tofu",
+      "litter"
+    ],
     "category": "Pet supplies",
     "group": "optional"
   },
   {
     "search": "dishwashing liquid refill",
-    "match": ["dishwashing", "refill"],
+    "match": [
+      "dishwashing",
+      "refill"
+    ],
     "category": "Household Durables & Services",
     "group": "core"
+  },
+  {
+    "search": "fresh milk 1l",
+    "match": [
+      "fresh",
+      "milk"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "greek yogurt",
+    "match": [
+      "yogurt"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "peanut butter",
+    "match": [
+      "peanut",
+      "butter"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "canned tuna",
+    "match": [
+      "tuna"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "instant oats",
+    "match": [
+      "oat"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "soy sauce",
+    "match": [
+      "soy",
+      "sauce"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "frozen dumplings",
+    "match": [
+      "dumpling"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "frozen chicken wings",
+    "match": [
+      "chicken",
+      "wing"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "biscuits",
+    "match": [
+      "biscuit"
+    ],
+    "category": "Food",
+    "group": "core"
+  },
+  {
+    "search": "dish sponge",
+    "match": [
+      "sponge"
+    ],
+    "category": "Household Durables & Services",
+    "group": "core"
+  },
+  {
+    "search": "baby wipes",
+    "match": [
+      "wipe"
+    ],
+    "category": "Miscellaneous Goods & Services",
+    "group": "optional"
   }
 ]

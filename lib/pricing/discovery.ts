@@ -31,13 +31,23 @@ type Candidate = {
   image: Awaited<ReturnType<typeof downloadProductImage>> & { url: string };
 };
 
-export async function discoverProducts(knownUrls: Iterable<string>) {
+/**
+ * Which discovery feed to start from today. Rotating by Singapore date means one
+ * busy feed can't starve the rest, and each run covers a different category.
+ */
+export function discoveryCursor(date = new Date()): number {
+  if (searches.length === 0) return 0;
+  const sgtDays = Math.floor((date.getTime() + 8 * 60 * 60 * 1000) / 86_400_000);
+  return ((sgtDays % searches.length) + searches.length) % searches.length;
+}
+
+export async function discoverProducts(knownUrls: Iterable<string>, cursor = 0) {
   const known = new Set(Array.from(knownUrls, fairPriceProductKey));
   const products: Candidate[] = [];
   const failures: { search: string; error: string }[] = [];
 
-  for (const feed of searches) {
-    if (products.length >= MAX_PER_RUN) break;
+  for (let i = 0; i < searches.length && products.length < MAX_PER_RUN; i++) {
+    const feed = searches[(cursor + i) % searches.length];
     try {
       const candidates = await searchFairPrice(feed.search);
       let checked = 0;
