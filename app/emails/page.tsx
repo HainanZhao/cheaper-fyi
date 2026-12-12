@@ -15,9 +15,9 @@ export default function EmailPreview() {
         { id: 18, name: "Washing machine 8kg front load", retailer: "GainCity", price: 499, high: 649, pct: 23, photo: "/catalog/18.webp" },
       ],
     })],
-    ["Confirm email signup", confirmSignupEmail({ confirmUrl: "https://cheaper-fyi.vercel.app/subscribe/confirm?token=abc", follows: ["Groceries", "Household supplies"] })],
+    ["Confirm email signup", confirmSignupEmail({ confirmUrl: "https://www.cheaper.fyi/subscribe/confirm?token=abc", follows: ["Groceries", "Household supplies"] })],
     ["Welcome (signed in with Google)", welcomeEmail({ unsubscribeToken: token, tags: ["groceries"], items: [{ id: 34, name: "Seara chicken breast 1kg" }] })],
-    ["Confirm alert changes", confirmChangeEmail({ confirmUrl: "https://cheaper-fyi.vercel.app/api/subscribe/preferences?token=abc" })],
+    ["Confirm alert changes", confirmChangeEmail({ confirmUrl: "https://www.cheaper.fyi/api/subscribe/preferences?token=abc" })],
   ] as const;
   return (
     <section>

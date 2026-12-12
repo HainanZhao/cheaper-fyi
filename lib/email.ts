@@ -17,8 +17,13 @@ export function normaliseEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+/**
+ * Canonical public origin for links in emails and previews. Vercel sets
+ * NEXT_PUBLIC_SITE_URL; the fallback keeps local and stray deployments pointing
+ * at the real site rather than a preview alias.
+ */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://cheaper-fyi.vercel.app").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://www.cheaper.fyi").replace(/\/$/, "");
 }
 
 type SendResult = { sent: true } | { sent: false; reason: string; rejected: boolean };

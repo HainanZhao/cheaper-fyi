@@ -87,8 +87,8 @@ fails. Item pages render on demand so new products can appear after a scan witho
    row are retried weekly. Reader tests (`npm test`, saved shop pages in `tests/fixtures`) run
    before each scan. Setup:
    - Connect the database and run `POST /api/seed` once (creates base tables).
-   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`. For the daily digest, also set `SENDER_API_KEY` and `SENDER_FROM_EMAIL`. Set the Actions variable `NEXT_PUBLIC_SITE_URL` if using a custom domain.
-   - Vercel env: `SCAN_REVIEW_TOKEN` (random string) for the review agent; `CRON_SECRET`
+   - GitHub repo → Settings → Secrets → Actions: `DATABASE_URL`. For the daily digest, also set `SENDER_API_KEY` and `SENDER_FROM_EMAIL`. Set the Actions variable `NEXT_PUBLIC_SITE_URL` to the canonical `https://www.cheaper.fyi` so digest emails link to the real site.
+   - Vercel env: `NEXT_PUBLIC_SITE_URL=https://www.cheaper.fyi` (links in confirmation, welcome and digest emails; the fallback is the same origin); `SCAN_REVIEW_TOKEN` (random string) for the review agent; `CRON_SECRET`
      only if you want to trigger `/api/refresh` manually.
    - Local test: `npm run scan -- --dry` (no database needed). Repeat `--item=ID` to select products, for example `npm run scan -- --dry --item=75 --item=83`.
    - Preview discovery on its own with `npm run scan -- --dry --discover`. Dry runs compare candidates against the bundled catalog. Live runs also check existing database records.

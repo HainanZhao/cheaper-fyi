@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendEmail } from "../lib/email";
+import { sendEmail, siteUrl } from "../lib/email";
 import { confirmSignupEmail, digestEmail, welcomeEmail } from "../lib/email-templates";
 
 afterEach(() => {
@@ -23,7 +23,7 @@ describe("sendEmail (Sender.net)", () => {
     expect(body).toMatchObject({ from: { email: "alerts@example.com" }, to: { email: "a@b.co" }, subject: "Hi" });
     expect(body.text).toContain("Line one");
     expect(body.html).toContain("<p>Line one</p>");
-    expect(body.headers["List-Unsubscribe"]).toBe(`<https://cheaper-fyi.vercel.app/api/unsubscribe?t=${"a".repeat(64)}>`);
+    expect(body.headers["List-Unsubscribe"]).toBe(`<${siteUrl()}/api/unsubscribe?t=${"a".repeat(64)}>`);
     expect(body.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 
@@ -40,6 +40,17 @@ describe("sendEmail (Sender.net)", () => {
   });
 });
 
+describe("siteUrl", () => {
+  it("prefers NEXT_PUBLIC_SITE_URL and drops a trailing slash", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.test/");
+    expect(siteUrl()).toBe("https://example.test");
+  });
+  it("falls back to the canonical domain, never a preview alias", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(siteUrl()).toBe("https://www.cheaper.fyi");
+  });
+});
+
 describe("email templates", () => {
   const token = "b".repeat(64);
   it("puts an Unsubscribe button and link in alert emails, never the raw address", () => {
@@ -48,8 +59,8 @@ describe("email templates", () => {
     expect(m.html).toContain(`/unsubscribe?t=${token}`);
     expect(m.html).toContain(">Unsubscribe</a>");
     expect(m.html).toContain("Chicken &lt;breast&gt; &amp; co");
-    expect(m.html).toContain("https://cheaper-fyi.vercel.app/catalog/34.webp");
-    expect(m.text).toContain(`Unsubscribe: https://cheaper-fyi.vercel.app/unsubscribe?t=${token}`);
+    expect(m.html).toContain(`${siteUrl()}/catalog/34.webp`);
+    expect(m.text).toContain(`Unsubscribe: ${siteUrl()}/unsubscribe?t=${token}`);
     expect(welcomeEmail({ unsubscribeToken: token, tags: [], items: [] }).html).toContain(">Unsubscribe</a>");
   });
   it("signup confirmation has a confirm button and no unsubscribe (nothing to unsubscribe from yet)", () => {
