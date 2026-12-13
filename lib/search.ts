@@ -61,14 +61,16 @@ type Row = {
 const escapeRegex = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function fromDb(terms: string[], phrase: string, page: number, mode: "word" | "substring"): Promise<{ hits: SearchHit[]; total: number }> {
-  // Word-boundary matching keeps "rice" from matching every FairPrice item.
-  const patterns = mode === "word"
-    ? terms.map((term) => `\\y${escapeRegex(term)}\\y`)
-    : terms.map((term) => `%${term}%`);
+  // Word-boundary matching keeps "rice" from matching every FairPrice item;
+  // a phrase regex with optional spaces also catches compounds like "Airfryer".
+  const words = terms.map((term) => `\\y${escapeRegex(term)}\\y`);
+  const loosePhrase = `\\y${terms.map(escapeRegex).join("\\s*")}`;
+  const substrings = terms.map((term) => `%${term}%`);
+  const text = "(i.name || ' ' || i.category || ' ' || i.unit)";
   const where = mode === "word"
-    ? "(i.name || ' ' || i.category || ' ' || i.unit) ~* ALL ($1::text[])"
-    : "(i.name || ' ' || i.category || ' ' || i.unit) ILIKE ALL ($1::text[])";
-  const [countRow] = await query<{ count: string }>(`SELECT count(*) AS count FROM items i WHERE ${where}`, [patterns]);
+    ? `(${text} ~* ALL ($1::text[]) OR ${text} ILIKE ALL ($3::text[]))`
+    : `${text} ILIKE ALL ($3::text[])`;
+  const [countRow] = await query<{ count: string }>(`SELECT count(*) AS count FROM items i WHERE ${where}`, [words, loosePhrase, substrings]);
   if (Number(countRow?.count ?? 0) === 0 && mode === "word") return { total: 0, hits: [] };
   const rows = await query<Row>(
     `SELECT i.id, i.name, i.category, i.unit,
@@ -83,11 +85,12 @@ async function fromDb(terms: string[], phrase: string, page: number, mode: "word
        ) o ON TRUE
        LEFT JOIN product_images p ON p.hash = o.image_hash
       WHERE ${where}
-      ORDER BY CASE WHEN i.name ILIKE $2 THEN 0 ELSE 1 END,
-               CASE WHEN ${mode === "word" ? "i.name ~* ALL ($1::text[])" : "i.name ILIKE ALL ($1::text[])"} THEN 0 ELSE 1 END,
+      ORDER BY CASE WHEN i.name ~* $2 THEN 0 ELSE 1 END,
+               CASE WHEN ${mode === "word" ? "i.name ~* ALL ($1::text[])" : "i.name ILIKE ALL ($3::text[])"} THEN 0 ELSE 1 END,
+               CASE WHEN ${text} ~* ALL ($1::text[]) THEN 0 ELSE 1 END,
                length(i.name), i.name
-      LIMIT $3 OFFSET $4`,
-    [patterns, `%${phrase}%`, PER_PAGE, (page - 1) * PER_PAGE],
+      LIMIT $4 OFFSET $5`,
+    [words, loosePhrase, substrings, PER_PAGE, (page - 1) * PER_PAGE],
   );
   return {
     total: Number(countRow?.count ?? 0),
