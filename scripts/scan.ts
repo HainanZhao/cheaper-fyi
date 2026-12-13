@@ -24,7 +24,8 @@ async function main() {
     process.exit(1);
   }
   const { summary, outcomes, additions, discoveryFailures } = await runScan({
-    dry, onlyItems, discover: onlyItems.length === 0, discoveryOnly,
+    dry, onlyItems, discover: onlyItems.length === 0 && shard === 0, discoveryOnly,
+    shard, shards,
     runner: process.env.GITHUB_ACTIONS ? "github-actions" : "local",
   });
   for (const o of outcomes) {
