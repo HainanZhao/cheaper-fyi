@@ -2,7 +2,7 @@ import { describeSource } from "../sources";
 import { extractAmazon, type AmazonOffer } from "./amazon";
 import { extractGainCity } from "./gaincity";
 import { ExtractError, type FailureKind, type Extracted, extractBestDenki, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, extractNikeProduct, nikeShipsInStock, type NikeOffer, extractDecathlonProduct, decathlonDeliveryRequest, decathlonShipsInStock, type DecathlonOffer } from "./extract";
-import { extractWithRecipe, type RecipeRequest } from "./recipe";
+import { extractWithRecipe, runRecipeRequest, type RecipeRequest } from "./recipe";
 import { findRecipe, readerAllowsHost } from "./recipe-registry";
 
 export type SourceConfig = {
@@ -89,11 +89,22 @@ async function extract(src: SourceConfig & { url: string }): Promise<Extracted> 
   if (src.reader) {
     const found = findRecipe(src.reader);
     if (!found) throw new ExtractError(`Reader "${src.reader}" is not enabled`, "extract_failed");
-    const req = found.recipe.request;
-    const accept = found.recipe.format === "json" ? "application/json" : "text/html";
-    const jsonBody = req && typeof req.body === "object" && req.body !== null ? req.body : undefined;
-    const text = await readSource(src.url, accept, src.retailer, jsonBody, src.reader, req);
-    return extractWithRecipe(found.recipe, text, req?.url ?? src.url);
+    // Same transport rules as readSource, but each chain step gets its own request.
+    const fetchStep = async (target: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
+      const targetHost = new URL(target).hostname;
+      const wait = (lastHit.get(targetHost) ?? 0) + DELAY_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      lastHit.set(targetHost, Date.now());
+      const res = await fetch(target, { method: init.method, headers: init.headers, body: init.body, redirect: "follow", signal: AbortSignal.timeout(15_000), cache: "no-store" });
+      if (res.status === 403 || res.status === 429) throw new ExtractError(`Shop blocked the request (HTTP ${res.status})`, "blocked");
+      if (res.status === 404 || res.status === 410) throw new ExtractError(`Page is gone (HTTP ${res.status})`, "not_found");
+      if (!res.ok) throw new ExtractError(`HTTP ${res.status}`, "http_error");
+      const official = describeSource(src.retailer, res.url)?.official || readerAllowsHost(src.reader, new URL(res.url).hostname);
+      if (!official) throw new ExtractError(`Redirected off the shop's site to ${new URL(res.url).hostname}`, "redirected");
+      return { text: await res.text(), url: res.url };
+    };
+    const page = await runRecipeRequest(found.recipe, src.url, UA, fetchStep);
+    return extractWithRecipe(found.recipe, page.text, page.url);
   }
   if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
   if (src.gainCitySku) return extractGainCity(await readSource(src.url, "text/html", src.retailer), src.gainCitySku);

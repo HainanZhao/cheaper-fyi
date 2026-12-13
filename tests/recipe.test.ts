@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractWithRecipe, fetchRecipeBody, readJsonPath, validateRecipe, type Recipe } from "../lib/pricing/recipe";
+import { extractWithRecipe, fetchRecipeBody, readJsonPath, runRecipeRequest, validateRecipe, type Recipe } from "../lib/pricing/recipe";
 
 const base = { key: "test-shop", hosts: ["example.com"], format: "html" as const };
 
@@ -182,5 +182,40 @@ describe("recipe requests", () => {
     } finally {
       globalThis.fetch = realFetch;
     }
+  });
+});
+
+describe("recipe chains", () => {
+  it("saves a token from the first step and uses it in the next", async () => {
+    const calls: { url: string; init: { method: string; headers: Record<string, string>; body?: string } }[] = [];
+    const recipe: Recipe = {
+      key: "chain-shop", hosts: ["api.example.com"], format: "json",
+      request: {
+        chain: [
+          { url: "https://api.example.com/auth/token?store=${store}", method: "POST", save: { token: "result.token" } },
+          { url: "https://api.example.com/menu?token=${token}&store=${store}", headers: { "X-Site": "sg" } },
+        ],
+        vars: { store: "12" },
+      },
+      fields: { name: { json: "items[0].name" }, price: { json: "items[0].price" } },
+    };
+    const page = await runRecipeRequest(recipe, "https://api.example.com/ignored", "ua", async (url, init) => {
+      calls.push({ url, init });
+      if (url.includes("/auth/token")) return { text: JSON.stringify({ result: { token: "abc123" } }), url };
+      return { text: JSON.stringify({ items: [{ name: "Pepperoni Pizza", price: 15.9 }] }), url };
+    });
+    expect(calls[0].url).toBe("https://api.example.com/auth/token?store=12");
+    expect(calls[0].init.method).toBe("POST");
+    expect(calls[1].url).toBe("https://api.example.com/menu?token=abc123&store=12");
+    expect(calls[1].init.headers["X-Site"]).toBe("sg");
+    expect(extractWithRecipe(recipe, page.text, page.url)).toMatchObject({ name: "Pepperoni Pizza", price: 15.9 });
+  });
+
+  it("rejects an invalid chain", () => {
+    const base = { key: "chain-shop", hosts: ["api.example.com"], format: "json" as const, fields: { name: { json: "n" }, price: { json: "p" } } };
+    expect(validateRecipe({ ...base, request: { chain: [{ url: "http://api.example.com/x" }] } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { chain: [] } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { chain: [{ url: "https://api.example.com/x", save: { t: 1 } }] } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { chain: [{ url: "https://api.example.com/x" }], vars: { a: 1 } } }).ok).toBe(false);
   });
 });

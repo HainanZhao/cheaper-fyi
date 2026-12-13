@@ -114,7 +114,11 @@ fails. Item pages render on demand so new products can appear after a scan witho
    `{ text: "constant" }`. JSON paths support array indexes (`[0]`), type filters (`[#Product]`)
    and mapping over arrays. When prices only exist behind an API, add
    `request: { method, url, headers, body }` — objects in `body` are sent as JSON, and the
-   response is parsed with the same `fields` (use `"format": "json"`).
+   response is parsed with the same `fields` (use `"format": "json"`). For flows that need a
+   token first, use `request.chain`: an ordered list of `{ url, method, headers, body, save }`
+   steps where `save: { token: "result.token" }` stores a JSON value and later URLs/bodies use
+   `${token}`; `request.vars` seeds values such as a store or outlet code. The last step's
+   response is parsed by `fields`.
    **Daily review agent:** `GET /api/scan/issues` with `Authorization: Bearer $SCAN_REVIEW_TOKEN`
    returns open problems (failing / stand-in / paused sources, items with no source), each with
    a `kind` and a fix `hint`, plus `scanOverdue`. Fixes are edits to `data/sources.json` (or the

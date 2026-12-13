@@ -15,6 +15,18 @@ export type RecipeSelector =
   | { css: string; attr?: string; regex?: string }
   | { text: string };
 
+/** One call in a multi-step flow (e.g. ask for a guest token, then read the menu). */
+export type RecipeStep = {
+  /** Absolute https URL; may interpolate ${var} saved by earlier steps. */
+  url: string;
+  method?: "GET" | "POST";
+  headers?: Record<string, string>;
+  /** POST body; objects are sent as JSON. May interpolate ${var}. */
+  body?: string | Record<string, unknown>;
+  /** Save values from this step's JSON into variables: { token: "result.token" }. */
+  save?: Record<string, string>;
+};
+
 /** Optional HTTP request overrides: some shops only expose prices through an API call. */
 export type RecipeRequest = {
   method?: "GET" | "POST";
@@ -23,6 +35,10 @@ export type RecipeRequest = {
   headers?: Record<string, string>;
   /** POST body; objects are sent as JSON. */
   body?: string | Record<string, unknown>;
+  /** Ordered calls; the last one's response is parsed by `fields`. */
+  chain?: RecipeStep[];
+  /** Values available to ${var} in the chain before any step saves one. */
+  vars?: Record<string, string>;
 };
 
 export type Recipe = {
@@ -87,6 +103,22 @@ export function validateRecipe(input: unknown): { ok: true; recipe: Recipe } | {
     }
     if (req.body !== undefined && typeof req.body !== "string" && (typeof req.body !== "object" || req.body === null || Array.isArray(req.body))) {
       return { ok: false, error: "request.body must be a string or a JSON object" };
+    }
+    if (req.vars !== undefined) {
+      if (!req.vars || typeof req.vars !== "object" || Array.isArray(req.vars)) return { ok: false, error: "request.vars must be an object of strings" };
+      if (!Object.values(req.vars as Record<string, unknown>).every((v) => typeof v === "string")) return { ok: false, error: "request.vars values must be strings" };
+    }
+    if (req.chain !== undefined) {
+      if (!Array.isArray(req.chain) || req.chain.length === 0 || req.chain.length > 5) return { ok: false, error: "request.chain must list 1-5 steps" };
+      for (const [i, step] of (req.chain as Record<string, unknown>[]).entries()) {
+        if (!step || typeof step !== "object") return { ok: false, error: `request.chain[${i}] must be an object` };
+        if (typeof step.url !== "string" || !/^https:\/\//.test(step.url)) return { ok: false, error: `request.chain[${i}].url must be an absolute https URL` };
+        if (step.method !== undefined && step.method !== "GET" && step.method !== "POST") return { ok: false, error: `request.chain[${i}].method must be GET or POST` };
+        if (step.headers !== undefined && (!step.headers || typeof step.headers !== "object" || Array.isArray(step.headers))) return { ok: false, error: `request.chain[${i}].headers must be an object` };
+        if (step.save !== undefined && (!step.save || typeof step.save !== "object" || Array.isArray(step.save) || !Object.values(step.save as Record<string, unknown>).every((v) => typeof v === "string"))) {
+          return { ok: false, error: `request.chain[${i}].save must map names to JSON paths` };
+        }
+      }
     }
   }
   if (!r.fields || typeof r.fields !== "object") return { ok: false, error: "fields is required" };
@@ -317,35 +349,77 @@ export function extractWithRecipe(recipe: Recipe, body: string, url: string): Ex
 }
 
 
-/** Applies a recipe's request config and returns the body text to parse. */
-export async function fetchRecipeBody(recipe: Recipe, url: string, ua: string): Promise<{ text: string; url: string }> {
+export type RecipeFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ text: string; url: string }>;
+
+const interpolate = (text: string, vars: Record<string, string>) => text.replace(/\$\{([A-Za-z0-9_]+)\}/g, (_, name: string) => vars[name] ?? "");
+
+/**
+ * Runs a recipe's request config (single call or chain) and returns the last
+ * response. `doFetch` supplies the actual transport so the scan can keep its
+ * per-host rate limit and host checks while the API test stays plain.
+ */
+export async function runRecipeRequest(recipe: Recipe, url: string, ua: string, doFetch: RecipeFetch): Promise<{ text: string; url: string }> {
   const req = recipe.request;
-  const target = req?.url ?? url;
-  const headers: Record<string, string> = {
+  const baseHeaders: Record<string, string> = {
     "User-Agent": ua,
     Accept: recipe.format === "json" ? "application/json" : "text/html",
     "Accept-Language": "en-SG,en;q=0.9",
-    ...(req?.headers ?? {}),
   };
-  let body: string | undefined;
-  if (req?.body !== undefined) {
-    if (typeof req.body === "string") body = req.body;
-    else {
-      body = JSON.stringify(req.body);
+
+  if (!req?.chain?.length) {
+    const target = req?.url ?? url;
+    const headers = { ...baseHeaders, ...(req?.headers ?? {}) };
+    let body: string | undefined;
+    if (req?.body !== undefined) {
+      body = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
       headers["Content-Type"] ??= "application/json";
     }
+    return doFetch(target, { method: req?.method ?? (body ? "POST" : "GET"), headers, body });
   }
-  const method = req?.method ?? (body ? "POST" : "GET");
-  const res = await fetch(target, {
-    method,
-    headers,
-    body,
-    redirect: "follow",
-    signal: AbortSignal.timeout(15_000),
-    cache: "no-store",
+
+  const vars: Record<string, string> = { ...(req.vars ?? {}) };
+  let last: { text: string; url: string } | undefined;
+  for (const step of req.chain) {
+    const headers = { ...baseHeaders, ...mapStrings(step.headers ?? {}, (v) => interpolate(v, vars)) };
+    let body: string | undefined;
+    if (step.body !== undefined) {
+      body = interpolate(typeof step.body === "string" ? step.body : JSON.stringify(step.body), vars);
+      headers["Content-Type"] ??= "application/json";
+    }
+    last = await doFetch(interpolate(step.url, vars), { method: step.method ?? (body ? "POST" : "GET"), headers, body });
+    if (step.save) {
+      let json: unknown;
+      try {
+        json = JSON.parse(last.text);
+      } catch {
+        json = undefined;
+      }
+      for (const [name, path] of Object.entries(step.save)) {
+        const value = firstValue(readJsonPath(json, path));
+        if (value !== undefined && value !== null && value !== "") vars[name] = String(value);
+      }
+    }
+  }
+  return last!;
+}
+
+const mapStrings = (src: Record<string, string>, fn: (v: string) => string) =>
+  Object.fromEntries(Object.entries(src).map(([k, v]) => [k, fn(v)]));
+
+/** Applies a recipe's request config and returns the body text to parse. */
+export async function fetchRecipeBody(recipe: Recipe, url: string, ua: string): Promise<{ text: string; url: string }> {
+  return runRecipeRequest(recipe, url, ua, async (target, init) => {
+    const res = await fetch(target, {
+      method: init.method,
+      headers: init.headers,
+      body: init.body,
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+    if (res.status === 403 || res.status === 429) throw new ExtractError(`Shop blocked the request (HTTP ${res.status})`, "blocked");
+    if (res.status === 404 || res.status === 410) throw new ExtractError(`Page is gone (HTTP ${res.status})`, "not_found");
+    if (!res.ok) throw new ExtractError(`HTTP ${res.status}`, "http_error");
+    return { text: await res.text(), url: res.url };
   });
-  if (res.status === 403 || res.status === 429) throw new ExtractError(`Shop blocked the request (HTTP ${res.status})`, "blocked");
-  if (res.status === 404 || res.status === 410) throw new ExtractError(`Page is gone (HTTP ${res.status})`, "not_found");
-  if (!res.ok) throw new ExtractError(`HTTP ${res.status}`, "http_error");
-  return { text: await res.text(), url: res.url };
 }
