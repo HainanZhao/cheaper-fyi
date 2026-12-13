@@ -170,7 +170,10 @@ export type Drop = {
 export function priceLevelStart(item: Item): string | null {
   const latest = latestValid(item);
   if (!latest) return null;
-  const series = comparableHistory(item).filter((h) => !h.excludeFromDrops);
+  // Look across every observation from the same shop, not just the current URL:
+  // a stand-in or re-pin would otherwise restart the clock and make an old drop
+  // look new every day.
+  const series = item.history.filter((h) => !h.excludeFromDrops && (h.retailer ?? "") === (latest.retailer ?? ""));
   let start = latest.observedAt;
   for (let i = series.length - 2; i >= 0; i--) {
     if (Math.abs(series[i].price - latest.price) / latest.price > 0.005) break;
