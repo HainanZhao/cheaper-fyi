@@ -130,6 +130,11 @@ const FEEDS: Feed[] = [
   { kind: "electronics", search: "led bulb", category: "Electronics", group: "durables" },
   { kind: "electronics", search: "rechargeable battery", category: "Electronics", group: "durables" },
   { kind: "electronics", search: "webcam", category: "Electronics", group: "durables" },
+  { kind: "electronics", search: "philips airfryer", category: "Electronics", group: "durables" },
+  { kind: "electronics", search: "mayer air fryer", category: "Electronics", group: "durables" },
+  { kind: "electronics", search: "cosori air fryer", category: "Electronics", group: "durables" },
+  { kind: "electronics", search: "ninja air fryer", category: "Electronics", group: "durables" },
+  { kind: "electronics", search: "airfryer 5l", category: "Electronics", group: "durables" },
 
   { kind: "pet", search: "cat litter", category: "Pet supplies", group: "optional" },
 ];
@@ -193,6 +198,8 @@ async function main() {
       if (!slug || seen.has(slug)) continue;
       const name = cleanName(x.name);
       if (name.length < 4) continue;
+      // Electronics searches often surface food or accessories; keep the device itself.
+      if (feed.kind === "electronics" && /\b(mix|paste|marinade|seasoning|liner|liners|paper|baking|flavou?r|sauce|powder|refill)\b/i.test(name)) continue;
       const size = sizeOf(name);
       const match = matchWords(name, size);
       if (match.length === 0) continue;
