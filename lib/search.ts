@@ -68,9 +68,9 @@ async function fromDb(terms: string[], phrase: string, page: number, mode: "word
   const substrings = terms.map((term) => `%${term}%`);
   const text = "(i.name || ' ' || i.category || ' ' || i.unit)";
   const where = mode === "word"
-    ? `(${text} ~* ALL ($1::text[]) OR ${text} ILIKE ALL ($3::text[]))`
-    : `${text} ILIKE ALL ($3::text[])`;
-  const [countRow] = await query<{ count: string }>(`SELECT count(*) AS count FROM items i WHERE ${where}`, [words, loosePhrase, substrings]);
+    ? `(${text} ~* ALL ($1::text[]) OR ${text} ILIKE ALL ($2::text[]))`
+    : `${text} ILIKE ALL ($2::text[])`;
+  const [countRow] = await query<{ count: string }>(`SELECT count(*) AS count FROM items i WHERE ${where}`, [words, substrings]);
   if (Number(countRow?.count ?? 0) === 0 && mode === "word") return { total: 0, hits: [] };
   const rows = await query<Row>(
     `SELECT i.id, i.name, i.category, i.unit,
@@ -85,12 +85,12 @@ async function fromDb(terms: string[], phrase: string, page: number, mode: "word
        ) o ON TRUE
        LEFT JOIN product_images p ON p.hash = o.image_hash
       WHERE ${where}
-      ORDER BY CASE WHEN i.name ~* $2 THEN 0 ELSE 1 END,
-               CASE WHEN ${mode === "word" ? "i.name ~* ALL ($1::text[])" : "i.name ILIKE ALL ($3::text[])"} THEN 0 ELSE 1 END,
+      ORDER BY CASE WHEN i.name ~* $3 THEN 0 ELSE 1 END,
+               CASE WHEN ${mode === "word" ? "i.name ~* ALL ($1::text[])" : "i.name ILIKE ALL ($2::text[])"} THEN 0 ELSE 1 END,
                CASE WHEN ${text} ~* ALL ($1::text[]) THEN 0 ELSE 1 END,
                length(i.name), i.name
       LIMIT $4 OFFSET $5`,
-    [words, loosePhrase, substrings, PER_PAGE, (page - 1) * PER_PAGE],
+    [words, substrings, loosePhrase, PER_PAGE, (page - 1) * PER_PAGE],
   );
   return {
     total: Number(countRow?.count ?? 0),
