@@ -19,12 +19,13 @@ export default function PriceSearch({ products }: { products: Product[] }) {
   const status = matches.length === 0 ? "No matching items" : matches.length > visible.length ? `Showing ${visible.length} of ${count}` : count;
 
   return (
-    <div className="price-search" role="search" aria-label="Find a tracked item">
+    <form action="/search" method="get" className="price-search" role="search" aria-label="Find a tracked item">
       <label htmlFor="price-search">Find a product</label>
       <div className="search-field">
         <span className="search-icon" aria-hidden />
         <input
           id="price-search"
+          name="q"
           type="search"
           autoComplete="off"
           placeholder="Try rice, cat food or a brand"
@@ -46,7 +47,12 @@ export default function PriceSearch({ products }: { products: Product[] }) {
             ))}
           </ul>
         )}
+        {matches.length > 0 && (
+          <p className="search-all">
+            <Link href={`/search?q=${encodeURIComponent(query.trim())}`}>See all {matches.length} {matches.length === 1 ? "result" : "results"} →</Link>
+          </p>
+        )}
       </div>
-    </div>
+    </form>
   );
 }
