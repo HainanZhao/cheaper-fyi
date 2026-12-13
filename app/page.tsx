@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { ALERT_TAGS, tagsFor } from "../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
@@ -41,7 +41,10 @@ function ProductCard({ item, drop, prefetch = false, priority = false }: { item:
         </span>
         <div className="product-card-body">
           <span className="item-name">{photo.title ?? item.name}</span>
-          <span className="item-meta">{latest.retailer ?? item.latest?.retailer}</span>
+          <span className="item-meta">
+            {latest.retailer ?? item.latest?.retailer}
+            {drop && daysSince(drop.startedAt) >= 1 ? ` · dropped ${daysSince(drop.startedAt)}d ago` : drop ? " · dropped today" : ""}
+          </span>
           <div className="product-card-prices">
             <span className="price">{fmt(price)}</span>
             {drop && <del>{fmt(drop.high)}</del>}
@@ -138,7 +141,18 @@ export default async function Home() {
     const discount = shelfPriceDrop(item);
     return discount && discount.pct >= 1 ? [discount] : [];
   }).sort(byMonthlySaving);
-  const featured = latestDate ? topDropOn(drops, latestDate) : undefined;
+  // Only recent drops belong on the board; a price that fell a week ago is old news.
+  const FRESH_DAYS = 5;
+  const freshDrops = drops.filter((drop) => daysSince(drop.startedAt) <= FRESH_DAYS);
+  // FairPrice's own "Buy 1 @ $x" shelf promos are the shop's claim, not a price
+  // history drop, so they never take the featured slot.
+  const isShopPromo = (drop: Drop) => {
+    const latest = drop.item.history.at(-1);
+    return Boolean(latest?.regularPrice) || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
+  };
+  const featured = latestDate
+    ? topDropOn(freshDrops.filter((drop) => !isShopPromo(drop)), latestDate) ?? topDropOn(freshDrops, latestDate)
+    : undefined;
 
   return (
     <>
@@ -167,9 +181,9 @@ export default async function Home() {
             <span className="panel-mark" aria-hidden>↘</span>
             <h2 id="deals-title">Real price drops</h2>
           </div>
-          {drops.length || shelfDiscounts.length ? (
+          {freshDrops.length || shelfDiscounts.length ? (
             <ul className="product-grid">
-              {[...drops, ...shelfDiscounts].sort(byMonthlySaving).map((drop, index) => (
+              {[...freshDrops, ...shelfDiscounts].sort(byMonthlySaving).map((drop, index) => (
                 <ProductCard item={drop.item} drop={drop} key={drop.item.id}
                   prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}

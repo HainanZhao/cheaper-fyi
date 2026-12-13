@@ -159,7 +159,30 @@ export type Drop = {
   latest: number;
   pct: number;
   saving: number;
+  /** When the current price level began, so a card can say how old the drop is. */
+  startedAt: string;
 };
+
+/**
+ * Start of the current price level: walk back while the same shop's price stayed
+ * within 0.5%. A drop that began a week ago is not "new" any more.
+ */
+export function priceLevelStart(item: Item): string | null {
+  const latest = latestValid(item);
+  if (!latest) return null;
+  const series = comparableHistory(item).filter((h) => !h.excludeFromDrops);
+  let start = latest.observedAt;
+  for (let i = series.length - 2; i >= 0; i--) {
+    if (Math.abs(series[i].price - latest.price) / latest.price > 0.005) break;
+    start = series[i].observedAt;
+  }
+  return start;
+}
+
+/** Whole days since an ISO timestamp. */
+export function daysSince(iso: string, asOf = asOfNow()): number {
+  return Math.floor((asOf.getTime() - new Date(iso).getTime()) / 86_400_000);
+}
 
 export function priceDrop(item: Item): Drop | null {
   if (item.switchable !== "switchable" || !hasOfficialSource(item)) return null;
@@ -167,7 +190,7 @@ export function priceDrop(item: Item): Drop | null {
   const high = high30(item);
   if (!latest || high === null || latest.price >= high) return null;
   const saving = high - latest.price;
-  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving };
+  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving, startedAt: priceLevelStart(item) ?? latest.observedAt };
 }
 
 /** A current FairPrice single-item discount with a published shelf price. */
@@ -180,7 +203,7 @@ export function shelfPriceDrop(item: Item, asOf = asOfNow()): Drop | null {
   const high = latest.regularPrice;
   if (high === undefined || !Number.isFinite(high) || high <= latest.price || latest.price <= 0) return null;
   const saving = high - latest.price;
-  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving };
+  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving, startedAt: latest.observedAt };
 }
 
 /** What a typical household saves per month at this price: saving per purchase × purchases a month. */

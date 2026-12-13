@@ -80,11 +80,31 @@ describe("monthly saving", () => {
     const { monthlySaving, byMonthlySaving } = await import("../lib/data");
     const item = (id: number): Item => ({ ...base, id, history: [] });
     // Bought 3 times a month at S$10, now 20% off: S$2 × 3 = S$6 a month.
-    const frequent = { item: item(1), high: 10, latest: 8, pct: 20, saving: 2 };
-    const oneOff = { item: item(2), high: 1000, latest: 900, pct: 10, saving: 100 };
+    const startedAt = new Date().toISOString();
+    const frequent = { item: item(1), high: 10, latest: 8, pct: 20, saving: 2, startedAt };
+    const oneOff = { item: item(2), high: 1000, latest: 900, pct: 10, saving: 100, startedAt };
     const usage = vi.spyOn(await import("../lib/usage"), "perMonth").mockImplementation((id) => (id === 1 ? 3 : 1 / 120));
     expect(monthlySaving(frequent)).toBeCloseTo(6);
     expect([oneOff, frequent].sort(byMonthlySaving)[0]).toBe(frequent);
     usage.mockRestore();
+  });
+});
+
+describe("price level start", () => {
+  it("walks back over the same price and stops at the previous level", async () => {
+    const { priceLevelStart } = await import("../lib/data");
+    const obs = (iso: string, price: number) => ({ observedAt: iso, price, sourceUrl: "https://www.fairprice.com.sg/product/x", method: "fairprice" as const });
+    const item: Item = {
+      ...base,
+      id: 1,
+      history: [
+        obs("2026-12-01T00:00:00Z", 4),
+        obs("2026-12-05T00:00:00Z", 5),
+        obs("2026-12-10T00:00:00Z", 2.4),
+        obs("2026-12-12T00:00:00Z", 2.4),
+        obs("2026-12-13T00:00:00Z", 2.4),
+      ],
+    };
+    expect(priceLevelStart(item)).toBe("2026-12-10T00:00:00Z");
   });
 });
