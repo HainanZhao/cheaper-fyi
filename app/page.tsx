@@ -23,7 +23,7 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
 
-function ProductCard({ item, drop, shelfDiscount, prefetch = false, priority = false }: { item: Item; drop?: Drop; shelfDiscount?: boolean; prefetch?: boolean; priority?: boolean }) {
+function ProductCard({ item, drop, prefetch = false, priority = false }: { item: Item; drop?: Drop; prefetch?: boolean; priority?: boolean }) {
   const last = item.history.at(-1);
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
@@ -48,7 +48,6 @@ function ProductCard({ item, drop, shelfDiscount, prefetch = false, priority = f
             {pct !== undefined && pct >= 1 && <span className="down">↓ {pct.toFixed(0)}%</span>}
           </div>
           {drop && <SavingLine drop={drop} />}
-          {shelfDiscount && <span className="item-meta">Compared with the shop’s regular price</span>}
           {item.switchable === "fixed" && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
           {last?.excludeFromDrops && <span className="badge warn" title={last.excludeReason}>Double-check</span>}
           {age >= STALE_DAYS && <span className="badge warn" title="We couldn’t confirm this price recently">{age} days old</span>}
@@ -139,7 +138,6 @@ export default async function Home() {
     const discount = shelfPriceDrop(item);
     return discount && discount.pct >= 1 ? [discount] : [];
   }).sort(byMonthlySaving);
-  const shelfIds = new Set(shelfDiscounts.map(({ item }) => item.id));
   const featured = latestDate ? topDropOn(drops, latestDate) : undefined;
 
   return (
@@ -172,7 +170,7 @@ export default async function Home() {
           {drops.length || shelfDiscounts.length ? (
             <ul className="product-grid">
               {[...drops, ...shelfDiscounts].sort(byMonthlySaving).map((drop, index) => (
-                <ProductCard item={drop.item} drop={drop} shelfDiscount={shelfIds.has(drop.item.id)} key={drop.item.id}
+                <ProductCard item={drop.item} drop={drop} key={drop.item.id}
                   prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
             </ul>
