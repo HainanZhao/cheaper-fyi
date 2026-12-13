@@ -40,15 +40,19 @@ export class UnknownSourceItem extends Error {
   }
 }
 
-export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner: string; discover?: boolean; discoveryOnly?: boolean }) {
+export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner: string; discover?: boolean; discoveryOnly?: boolean; shard?: number; shards?: number }) {
   const db = !opts.dry && hasDb();
   if (db) {
     await ensureScanSchema();
     // Readers and API-added sources live in the database; load them once per run.
     await refreshRecipeRegistry();
   }
-  const configured = [...SOURCES, ...(db ? [...await loadDiscoveredSources(), ...await loadDbSources()] : [])];
-  if (opts.onlyItems?.some((id) => !configured.some((source) => source.itemId === id))) throw new UnknownSourceItem();
+  const allConfigured = [...SOURCES, ...(db ? [...await loadDiscoveredSources(), ...await loadDbSources()] : [])];
+  if (opts.onlyItems?.some((id) => !allConfigured.some((source) => source.itemId === id))) throw new UnknownSourceItem();
+  // Split a large catalogue across parallel jobs: item ids are stable, so the slices are too.
+  const shards = opts.shards ?? 1;
+  const shard = opts.shard ?? 0;
+  const configured = shards > 1 ? allConfigured.filter((source) => source.itemId % shards === shard) : allConfigured;
   const todo = opts.discoveryOnly ? [] : configured.filter((s) => !opts.onlyItems?.length || opts.onlyItems.includes(s.itemId));
   const shouldDiscover = opts.discover || opts.discoveryOnly;
   const knownUrls = new Set<string>();

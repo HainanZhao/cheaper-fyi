@@ -21,6 +21,11 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Two parallel slices keep a 1,200-item catalogue inside the job budget.
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,14 +44,14 @@ jobs:
       # Reader tests use saved shop pages; if they fail, the scan would record bad prices.
       - run: npm test
         if: ${{ steps.guard.outputs.should_run != 'false' }}
-      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }}
+      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }} --shard=${{ matrix.shard }}/2
         if: ${{ steps.guard.outputs.should_run != 'false' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: https://www.cheaper.fyi
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       - name: Send price-drop alerts
-        if: ${{ steps.guard.outputs.should_run != 'false' && !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
+        if: ${{ matrix.shard == 0 && steps.guard.outputs.should_run != 'false' && !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
         run: npm run digest
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

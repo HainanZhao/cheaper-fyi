@@ -1,9 +1,8 @@
 import { query } from "./db";
 import { DISCOVERED_ITEM_START } from "./usage";
 
-/** Idempotent schema setup for the scan pipeline; safe to run before every scan. */
-export async function ensureScanSchema() {
-  await query(`
+const SCHEMA = `
+
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS method TEXT;
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS note TEXT;
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS regular_price_sgd NUMERIC(10,2);
@@ -97,5 +96,18 @@ export async function ensureScanSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE (item_id, url)
     );
-  `);
+`;
+
+/**
+ * Idempotent schema setup for the scan pipeline; safe to run before every scan.
+ * Sharded scans run this in parallel, so a lost DDL race ("duplicate object")
+ * is retried once instead of failing the job.
+ */
+export async function ensureScanSchema() {
+  try {
+    await query(SCHEMA);
+  } catch (error) {
+    if (!/duplicate (key value violates unique constraint|object|table)/i.test(String(error))) throw error;
+    await query(SCHEMA);
+  }
 }

@@ -143,7 +143,15 @@ export function packWeightKg(name: string): number | null {
   return m[2].toLowerCase() === "kg" ? v : v / 1000;
 }
 
-const normalise = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/(\d)\s+(kg|g|ml|l)\b/g, "$1$2");
+export const normaliseName = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/(\d)\s+(kg|g|ml|l)\b/g, "$1$2")
+    // Multi-packs: "12 x 1L" and "12x1l" are the same pack.
+    .replace(/(\d)\s*x\s*(?=\d)/g, "$1x");
+
+const normalise = normaliseName;
 
 export async function checkSource(src: SourceConfig & { url: string }, prev: PrevObs): Promise<CheckResult> {
   const base = { itemId: src.itemId, retailer: src.retailer, url: src.url };

@@ -10,9 +10,12 @@ async function main() {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry");
   const discoveryOnly = args.includes("--discover");
+  const shardArg = args.find((arg) => arg.startsWith("--shard="));
+  const [shard, shards] = shardArg ? shardArg.slice("--shard=".length).split("/").map(Number) : [0, 1];
   const onlyItems = args.filter((arg) => arg.startsWith("--item=")).map((arg) => Number(arg.slice(7)));
-  if (args.some((arg) => arg !== "--dry" && arg !== "--discover" && !/^--item=[1-9]\d*$/.test(arg)) ||
-      onlyItems.some((id) => !Number.isSafeInteger(id)) || (discoveryOnly && onlyItems.length)) {
+  if (args.some((arg) => arg !== "--dry" && arg !== "--discover" && !/^--item=[1-9]\d*$/.test(arg) && !/^--shard=\d+\/\d+$/.test(arg)) ||
+      onlyItems.some((id) => !Number.isSafeInteger(id)) || (discoveryOnly && onlyItems.length) ||
+      !Number.isSafeInteger(shard) || !Number.isSafeInteger(shards) || shards < 1 || shard < 0 || shard >= shards) {
     console.error("Usage: npm run scan -- [--dry] [--discover | --item=ID ...]");
     process.exit(1);
   }
