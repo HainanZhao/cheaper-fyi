@@ -12,6 +12,8 @@ const SCHEMA = `
       data BYTEA NOT NULL
     );
     ALTER TABLE product_images ADD COLUMN IF NOT EXISTS blob_url TEXT;
+    -- Once a photo is on Blob its bytes are dropped; new rows still arrive with data.
+    ALTER TABLE product_images ALTER COLUMN data DROP NOT NULL;
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_hash TEXT REFERENCES product_images(hash);
     ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_source_url TEXT;
 

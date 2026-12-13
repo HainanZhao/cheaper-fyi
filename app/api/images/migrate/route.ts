@@ -48,20 +48,33 @@ export async function POST(req: Request) {
   await ensureScanSchema();
   if (!blobConfigured()) return NextResponse.json({ ok: false, error: "BLOB_READ_WRITE_TOKEN / BLOB_STORE_ID is not set" }, { status: 501 });
 
+  // ?prune=1 clears bytes for rows already on Blob (after an earlier migration).
+  const prune = new URL(req.url).searchParams.get("prune") === "1";
+  if (prune) {
+    const pruned = await query<{ count: string }>(
+      "WITH cleared AS (UPDATE product_images SET data = NULL WHERE blob_url IS NOT NULL AND data IS NOT NULL RETURNING 1) SELECT count(*) AS count FROM cleared",
+    );
+    return NextResponse.json({ ok: true, pruned: Number(pruned[0].count), ...await counts() });
+  }
+
   const limit = Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit") ?? 20) || 20, 1), 40);
-  const rows = await query<{ hash: string; content_type: string; data: Buffer }>(
+  const rows = await query<{ hash: string; content_type: string; data: Buffer | null }>(
     "SELECT hash, content_type, data FROM product_images WHERE blob_url IS NULL ORDER BY hash LIMIT $1", [limit],
   );
 
   let migrated = 0;
   const failed: string[] = [];
   for (const row of rows) {
+    if (!row.data) {
+      failed.push(row.hash);
+      continue;
+    }
     const url = await uploadProductImage(row.hash, row.data, row.content_type);
     if (!url) {
       failed.push(row.hash);
       continue;
     }
-    await query("UPDATE product_images SET blob_url = $2 WHERE hash = $1", [row.hash, url]);
+    await query("UPDATE product_images SET blob_url = $2, data = NULL WHERE hash = $1", [row.hash, url]);
     migrated++;
   }
 

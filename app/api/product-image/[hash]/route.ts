@@ -4,7 +4,7 @@ import { blobConfigured, uploadProductImage } from "../../../../lib/blob";
 export async function GET(_req: Request, { params }: { params: Promise<{ hash: string }> }) {
   const { hash } = await params;
   if (!hasDb() || !/^[a-f\d]{64}$/.test(hash)) return new Response(null, { status: 404 });
-  const [image] = await query<{ data: Buffer; content_type: string; blob_url: string | null }>(
+  const [image] = await query<{ data: Buffer | null; content_type: string; blob_url: string | null }>(
     "SELECT data, content_type, blob_url FROM product_images WHERE hash = $1", [hash],
   ).catch((error: unknown) => {
     // An existing deployment may receive image requests before its first updated scan.
@@ -15,10 +15,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ hash: s
 
   // The hash is its content, so the Blob URL can be cached forever.
   let blobUrl = image.blob_url;
-  if (!blobUrl && blobConfigured()) {
+  if (!blobUrl && image.data && blobConfigured()) {
     blobUrl = await uploadProductImage(hash, image.data, image.content_type);
     if (blobUrl) {
-      await query("UPDATE product_images SET blob_url = $2 WHERE hash = $1", [hash, blobUrl]).catch(() => undefined);
+      // The bytes are redundant once Blob has them; keep only the pointer.
+      await query("UPDATE product_images SET blob_url = $2, data = NULL WHERE hash = $1", [hash, blobUrl]).catch(() => undefined);
     }
   }
   if (blobUrl) {
@@ -32,6 +33,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ hash: s
       },
     });
   }
+
+  if (!image.data) return new Response(null, { status: 404 });
 
   return new Response(new Uint8Array(image.data), {
     headers: {
