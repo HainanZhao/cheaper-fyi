@@ -58,10 +58,18 @@ type Row = {
   blob_url: string | null;
 };
 
-async function fromDb(terms: string[], phrase: string, page: number): Promise<{ hits: SearchHit[]; total: number }> {
-  const patterns = terms.map((term) => `%${term}%`);
-  const where = "(i.name || ' ' || i.category || ' ' || i.unit) ILIKE ALL ($1::text[])";
+const escapeRegex = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+async function fromDb(terms: string[], phrase: string, page: number, mode: "word" | "substring"): Promise<{ hits: SearchHit[]; total: number }> {
+  // Word-boundary matching keeps "rice" from matching every FairPrice item.
+  const patterns = mode === "word"
+    ? terms.map((term) => `\\y${escapeRegex(term)}\\y`)
+    : terms.map((term) => `%${term}%`);
+  const where = mode === "word"
+    ? "(i.name || ' ' || i.category || ' ' || i.unit) ~* ALL ($1::text[])"
+    : "(i.name || ' ' || i.category || ' ' || i.unit) ILIKE ALL ($1::text[])";
   const [countRow] = await query<{ count: string }>(`SELECT count(*) AS count FROM items i WHERE ${where}`, [patterns]);
+  if (Number(countRow?.count ?? 0) === 0 && mode === "word") return { total: 0, hits: [] };
   const rows = await query<Row>(
     `SELECT i.id, i.name, i.category, i.unit,
             o.price_sgd::float8 AS price, o.retailer, o.observed_at, p.blob_url
@@ -76,7 +84,7 @@ async function fromDb(terms: string[], phrase: string, page: number): Promise<{ 
        LEFT JOIN product_images p ON p.hash = o.image_hash
       WHERE ${where}
       ORDER BY CASE WHEN i.name ILIKE $2 THEN 0 ELSE 1 END,
-               CASE WHEN i.name ILIKE ALL ($1::text[]) THEN 0 ELSE 1 END,
+               CASE WHEN ${mode === "word" ? "i.name ~* ALL ($1::text[])" : "i.name ILIKE ALL ($1::text[])"} THEN 0 ELSE 1 END,
                length(i.name), i.name
       LIMIT $3 OFFSET $4`,
     [patterns, `%${phrase}%`, PER_PAGE, (page - 1) * PER_PAGE],
@@ -127,7 +135,8 @@ export async function searchCatalogue(rawQuery: string, rawPage = 1): Promise<Se
 
   const phrase = terms.join(" ");
   if (hasDb()) {
-    const { hits, total } = await fromDb(terms, phrase, page);
+    let { hits, total } = await fromDb(terms, phrase, page, "word");
+    if (total === 0) ({ hits, total } = await fromDb(terms, phrase, page, "substring"));
     return { query: queryText, terms, hits, total, page, pages: Math.ceil(total / PER_PAGE), perPage: PER_PAGE };
   }
   const all = fromMemory(terms, phrase);
