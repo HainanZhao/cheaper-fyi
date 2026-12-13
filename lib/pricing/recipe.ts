@@ -11,14 +11,14 @@ import { load } from "cheerio";
 import { ExtractError, type Extracted } from "./extract";
 
 export type RecipeSelector =
-  | { json: string; regex?: string }
-  | { css: string; attr?: string; regex?: string }
-  | { text: string };
+  | { json: string; regex?: string; negate?: boolean }
+  | { css: string; attr?: string; regex?: string; negate?: boolean }
+  | { text: string; negate?: boolean };
 
 /** One call in a multi-step flow (e.g. ask for a guest token, then read the menu). */
 export type RecipeStep = {
-  /** Absolute https URL; may interpolate ${var} saved by earlier steps. */
-  url: string;
+  /** Absolute https URL; may interpolate ${var} saved by earlier steps. The last step may omit it to use the source's pinned URL. */
+  url?: string;
   method?: "GET" | "POST";
   headers?: Record<string, string>;
   /** POST body; objects are sent as JSON. May interpolate ${var}. */
@@ -76,6 +76,7 @@ function isSelector(value: unknown): value is RecipeSelector {
   if (kinds.length !== 1) return false;
   if (s.regex !== undefined && typeof s.regex !== "string") return false;
   if (s.attr !== undefined && typeof s.attr !== "string") return false;
+  if (s.negate !== undefined && typeof s.negate !== "boolean") return false;
   return true;
 }
 
@@ -112,7 +113,9 @@ export function validateRecipe(input: unknown): { ok: true; recipe: Recipe } | {
       if (!Array.isArray(req.chain) || req.chain.length === 0 || req.chain.length > 5) return { ok: false, error: "request.chain must list 1-5 steps" };
       for (const [i, step] of (req.chain as Record<string, unknown>[]).entries()) {
         if (!step || typeof step !== "object") return { ok: false, error: `request.chain[${i}] must be an object` };
-        if (typeof step.url !== "string" || !/^https:\/\//.test(step.url)) return { ok: false, error: `request.chain[${i}].url must be an absolute https URL` };
+        const isLast = i === (req.chain as unknown[]).length - 1;
+        if (step.url === undefined && !isLast) return { ok: false, error: `request.chain[${i}].url is required unless it is the last step` };
+        if (step.url !== undefined && (typeof step.url !== "string" || !/^https:\/\//.test(step.url))) return { ok: false, error: `request.chain[${i}].url must be an absolute https URL` };
         if (step.method !== undefined && step.method !== "GET" && step.method !== "POST") return { ok: false, error: `request.chain[${i}].method must be GET or POST` };
         if (step.headers !== undefined && (!step.headers || typeof step.headers !== "object" || Array.isArray(step.headers))) return { ok: false, error: `request.chain[${i}].headers must be an object` };
         if (step.save !== undefined && (!step.save || typeof step.save !== "object" || Array.isArray(step.save) || !Object.values(step.save as Record<string, unknown>).every((v) => typeof v === "string"))) {
@@ -291,6 +294,7 @@ function select(recipe: Recipe, page: Page, selector: RecipeSelector): unknown {
       value = obj.url ?? obj.contentUrl ?? obj.contentURL;
       if (typeof value === "object") return undefined;
     }
+    if (typeof value === "boolean") return value;
     return value === undefined || value === null ? undefined : String(value);
   }
   if (!page.$) return undefined;
@@ -323,8 +327,10 @@ export function extractWithRecipe(recipe: Recipe, body: string, url: string): Ex
   const regularPrice = parsePrice(recipe.fields.regularPrice ? select(recipe, page, recipe.fields.regularPrice) : undefined) ?? undefined;
   const currencyRaw = string("currency");
   const currency = (currencyRaw ?? "SGD").replace(/^S\$$/, "SGD").toUpperCase();
-  const availableRaw = recipe.fields.available ? select(recipe, page, recipe.fields.available) : undefined;
-  const available = recipe.fields.available ? parseAvailable(availableRaw, recipe.availableText) : true;
+  const availableSel = recipe.fields.available;
+  let availableRaw = availableSel ? select(recipe, page, availableSel) : undefined;
+  if (availableSel && "negate" in availableSel && availableSel.negate && typeof availableRaw === "boolean") availableRaw = !availableRaw;
+  const available = availableSel ? parseAvailable(availableRaw, recipe.availableText) : true;
 
   const imageRaw = string("imageUrl");
   let imageUrl: string | undefined;
@@ -386,7 +392,8 @@ export async function runRecipeRequest(recipe: Recipe, url: string, ua: string, 
       body = interpolate(typeof step.body === "string" ? step.body : JSON.stringify(step.body), vars);
       headers["Content-Type"] ??= "application/json";
     }
-    last = await doFetch(interpolate(step.url, vars), { method: step.method ?? (body ? "POST" : "GET"), headers, body });
+    const target = step.url ? interpolate(step.url, vars) : url;
+    last = await doFetch(target, { method: step.method ?? (body ? "POST" : "GET"), headers, body });
     if (step.save) {
       let json: unknown;
       try {

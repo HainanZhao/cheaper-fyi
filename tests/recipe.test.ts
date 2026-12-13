@@ -219,3 +219,28 @@ describe("recipe chains", () => {
     expect(validateRecipe({ ...base, request: { chain: [{ url: "https://api.example.com/x" }], vars: { a: 1 } } }).ok).toBe(false);
   });
 });
+
+describe("chain with a source-specific final step", () => {
+  it("uses the source URL for the last step and negates an out-of-stock flag", async () => {
+    const seen: string[] = [];
+    const recipe: Recipe = {
+      key: "ph", hosts: ["api.example.com"], format: "json",
+      request: { chain: [{ url: "https://api.example.com/token", method: "POST", save: { token: "result.token" } }, { headers: { Authorization: "Bearer ${token}" } }] },
+      fields: { name: { json: "result.title.lang1" }, price: { json: "result.price" }, available: { json: "result.isProductOutOfStock", negate: true } },
+    };
+    const page = await runRecipeRequest(recipe, "https://api.example.com/product?ean=1", "ua", async (url, init) => {
+      seen.push(url);
+      if (url.endsWith("/token")) return { text: JSON.stringify({ result: { token: "t0" } }), url };
+      expect(init.headers.Authorization).toBe("Bearer t0");
+      return { text: JSON.stringify({ result: { title: { lang1: "Hawaiian Pizza" }, price: 29.95, isProductOutOfStock: true } }), url };
+    });
+    expect(seen[1]).toBe("https://api.example.com/product?ean=1");
+    expect(extractWithRecipe(recipe, page.text, page.url)).toMatchObject({ name: "Hawaiian Pizza", price: 29.95, available: false });
+  });
+
+  it("requires a URL on every step except the last", () => {
+    const base = { key: "ph", hosts: ["api.example.com"], format: "json" as const, fields: { name: { json: "n" }, price: { json: "p" } } };
+    expect(validateRecipe({ ...base, request: { chain: [{ method: "POST" }, { url: "https://api.example.com/x" }] } }).ok).toBe(false);
+    expect(validateRecipe({ ...base, request: { chain: [{ url: "https://api.example.com/t", method: "POST" }, {}] } }).ok).toBe(true);
+  });
+});
