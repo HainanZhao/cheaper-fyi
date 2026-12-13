@@ -150,9 +150,9 @@ export default async function Home() {
     const latest = drop.item.history.at(-1);
     return Boolean(latest?.regularPrice) || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
   };
-  const featured = latestDate
-    ? topDropOn(freshDrops.filter((drop) => !isShopPromo(drop)), latestDate) ?? topDropOn(freshDrops, latestDate)
-    : undefined;
+  // No fallback to shop promos: if the only "drops" today are the shop's own
+  // shelf discounts, the hero stays without a featured product.
+  const featured = latestDate ? topDropOn(freshDrops.filter((drop) => !isShopPromo(drop)), latestDate) : undefined;
 
   return (
     <>
