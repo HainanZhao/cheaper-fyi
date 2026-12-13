@@ -30,6 +30,8 @@ export function catalogPhoto(item: Item, observation: Obs | null | undefined = l
   const matchesBundle = Array.isArray(bundledSource) ? bundledSource.includes(source) : bundledSource === source;
   const style = matchesBundle ? STYLES[item.id] : undefined;
   const hash = observation?.imageHash ?? item.history.findLast((h) => h.sourceUrl === source && h.imageHash)?.imageHash;
+  const blob = observation?.imageBlobUrl ?? item.history.findLast((h) => h.imageBlobUrl)?.imageBlobUrl;
+  if (blob) return { ...style, src: blob };
   if (hash) return { ...style, src: `/api/product-image/${hash}` };
   return matchesBundle ? { ...style, src: `/catalog/${item.id}.webp` } : null;
 }

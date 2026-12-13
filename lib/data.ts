@@ -15,6 +15,8 @@ export type Obs = {
   method?: string | null;
   note?: string | null;
   imageHash?: string;
+  /** Direct Blob CDN URL once the photo has been moved out of Postgres. */
+  imageBlobUrl?: string;
   regularPrice?: number;
 };
 export type Item = {
@@ -58,6 +60,7 @@ type ObsRow = {
   item_id: number; observed_at: Date; price_sgd: string; retailer: string | null; source_url: string | null;
   exclude_from_drops: boolean; exclude_reason: string | null; method: string | null; note: string | null;
   image_hash?: string | null;
+  image_blob_url?: string | null;
   regular_price_sgd?: string | null;
 };
 
@@ -66,7 +69,7 @@ export async function loadItems(): Promise<Item[]> {
   if (!hasDb()) return getItems();
   const [rows, obs] = await Promise.all([
     query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items ORDER BY id"),
-    query<ObsRow>("SELECT * FROM observations ORDER BY observed_at"),
+    query<ObsRow>("SELECT o.*, p.blob_url AS image_blob_url FROM observations o LEFT JOIN product_images p ON p.hash = o.image_hash ORDER BY o.observed_at"),
   ]);
   const byItem = new Map<number, ObsRow[]>();
   for (const row of obs) {
@@ -84,7 +87,7 @@ export async function loadItem(id: number): Promise<Item | undefined> {
   if (!hasDb()) return getItems().find((item) => item.id === id);
   const [[row], obs] = await Promise.all([
     query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items WHERE id = $1", [id]),
-    query<ObsRow>("SELECT * FROM observations WHERE item_id = $1 ORDER BY observed_at", [id]),
+    query<ObsRow>("SELECT o.*, p.blob_url AS image_blob_url FROM observations o LEFT JOIN product_images p ON p.hash = o.image_hash WHERE o.item_id = $1 ORDER BY o.observed_at", [id]),
   ]);
   return row ? fromLiveItem(row, obs) : scannedSnapshotById.get(id);
 }
@@ -105,6 +108,7 @@ function toItem(row: ItemRow, obs: ObsRow[]): Item {
     method: observation.method,
     note: observation.note,
     imageHash: observation.image_hash ?? undefined,
+    imageBlobUrl: observation.image_blob_url ?? undefined,
     regularPrice: observation.regular_price_sgd == null ? undefined : Number(observation.regular_price_sgd),
   }));
   const last = history.findLast((h) => h.retailer && h.sourceUrl);
