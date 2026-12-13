@@ -14,7 +14,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ hash: s
   return new Response(new Uint8Array(image.data), {
     headers: {
       "Content-Type": image.content_type,
-      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "Content-Length": String(image.data.length),
+      // The hash is the content, so this can never go stale. Browsers cache it;
+      // the explicit CDN headers matter because Next strips s-maxage from dynamic
+      // route handlers, which left every image as a cold function + DB read.
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "CDN-Cache-Control": "public, max-age=31536000, immutable",
+      "Vercel-CDN-Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
     },
   });
