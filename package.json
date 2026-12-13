@@ -9,7 +9,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
-  "description": "Singapore consumer price tracker — cheaper.fyi",
+  "description": "Singapore consumer price tracker \u2014 cheaper.fyi",
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
@@ -27,7 +27,8 @@
     "test": "vitest run",
     "scan": "tsx scripts/scan.ts",
     "digest": "tsx scripts/digest.ts",
-    "scanned-today": "tsx scripts/scanned-today.ts"
+    "scanned-today": "tsx scripts/scanned-today.ts",
+    "harvest": "tsx scripts/harvest.ts"
   },
   "version": "0.1.0"
 }
