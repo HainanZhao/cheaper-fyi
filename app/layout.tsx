@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { BrandMark } from "./components/BrandMark";
 import { Instrument_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden>↓</span>
+              <BrandMark />
               <span>cheaper<span className="brand-domain">.fyi</span></span>
             </Link>
             <nav className="site-nav" aria-label="Main navigation">
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <footer>
           <div className="wrap footer-inner">
             <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden>↓</span>
+              <BrandMark />
               <span>cheaper<span className="brand-domain">.fyi</span></span>
             </Link>
             <p>

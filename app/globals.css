@@ -36,6 +36,7 @@ h2 { font-size: clamp(31px, 4vw, 51px); }
 .mast .wrap { min-height: 70px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -0.075em; white-space: nowrap; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #ef9b7c; color: #26332a; font-size: 21px; font-weight: 750; letter-spacing: 0; }
+.brand-mark svg { width: 16px; height: 16px; display: block; }
 .brand-domain { color: #edaa90; }
 .site-nav { display: flex; align-items: center; gap: clamp(17px, 3.6vw, 37px); }
 .site-nav a { font-size: 14px; font-weight: 650; white-space: nowrap; }
