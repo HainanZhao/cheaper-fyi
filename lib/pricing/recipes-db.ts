@@ -57,6 +57,7 @@ type SourceRow = {
   variant: number | null;
   offer_match: string | null;
   reader: string | null;
+  options: Record<string, unknown> | null;
   note: string | null;
 };
 
@@ -64,7 +65,7 @@ const num = (v: string | null) => (v === null ? undefined : Number(v));
 
 export async function loadDbSources(): Promise<SourceConfig[]> {
   const rows = await query<SourceRow>(
-    `SELECT item_id, retailer, url, search, match, exclude, scale, per_weight_kg, variant, offer_match, reader, note
+    `SELECT item_id, retailer, url, search, match, exclude, scale, per_weight_kg, variant, offer_match, reader, options, note
        FROM db_sources WHERE enabled ORDER BY item_id, id`,
   );
   return rows.map((row) => ({
@@ -79,26 +80,27 @@ export async function loadDbSources(): Promise<SourceConfig[]> {
     variant: row.variant ?? undefined,
     offerMatch: row.offer_match ?? undefined,
     reader: row.reader ?? undefined,
+    ...(row.options ?? {}),
     note: row.note ?? undefined,
   }));
 }
 
-export type NewDbSource = Omit<SourceConfig, "itemId"> & { itemId: number; enabled?: boolean };
+export type NewDbSource = Omit<SourceConfig, "itemId"> & { itemId: number; enabled?: boolean; options?: Record<string, unknown> };
 
 export async function addDbSource(src: NewDbSource): Promise<void> {
   await query(
     `INSERT INTO db_sources
-       (item_id, retailer, url, search, match, exclude, scale, per_weight_kg, variant, offer_match, reader, enabled, note)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       (item_id, retailer, url, search, match, exclude, scale, per_weight_kg, variant, offer_match, reader, enabled, note, options)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
      ON CONFLICT (item_id, url) DO UPDATE SET
        retailer = EXCLUDED.retailer, search = EXCLUDED.search, match = EXCLUDED.match,
        exclude = EXCLUDED.exclude, scale = EXCLUDED.scale, per_weight_kg = EXCLUDED.per_weight_kg,
        variant = EXCLUDED.variant, offer_match = EXCLUDED.offer_match, reader = EXCLUDED.reader,
-       enabled = EXCLUDED.enabled, note = EXCLUDED.note`,
+       enabled = EXCLUDED.enabled, note = EXCLUDED.note, options = EXCLUDED.options`,
     [
       src.itemId, src.retailer, src.url ?? "", src.search ?? null, src.match, src.exclude ?? null,
       src.scale ?? null, src.perWeightKg ?? null, src.variant ?? null, src.offerMatch ?? null,
-      src.reader ?? null, src.enabled ?? true, src.note ?? null,
+      src.reader ?? null, src.enabled ?? true, src.note ?? null, src.options ? JSON.stringify(src.options) : null,
     ],
   );
 }

@@ -55,6 +55,9 @@ export async function POST(req: Request) {
     const retailer = typeof entry.retailer === "string" ? entry.retailer.trim() : "";
     const match = Array.isArray(entry.match) ? entry.match.filter((m): m is string => typeof m === "string" && m.trim().length > 0) : [];
     const reader = typeof entry.reader === "string" && entry.reader ? entry.reader : undefined;
+    const options = entry.options && typeof entry.options === "object" && !Array.isArray(entry.options)
+      ? entry.options as Record<string, unknown>
+      : undefined;
 
     if (!/^https:\/\//.test(url)) {
       skipped.push({ url, reason: "url must be https" });
@@ -90,6 +93,7 @@ export async function POST(req: Request) {
       url,
       match,
       reader,
+      options,
       scale: typeof entry.scale === "number" ? entry.scale : undefined,
       perWeightKg: typeof entry.perWeightKg === "number" ? entry.perWeightKg : undefined,
       note: typeof entry.note === "string" ? entry.note : "bulk import",

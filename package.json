@@ -31,7 +31,8 @@
     "scanned-today": "tsx scripts/scanned-today.ts",
     "harvest": "tsx scripts/harvest.ts",
     "harvest:categories": "tsx scripts/harvest-categories.ts",
-    "harvest:feed": "python3 scripts/harvest-feed.py"
+    "harvest:feed": "python3 scripts/harvest-feed.py",
+    "harvest:decathlon": "tsx scripts/harvest-decathlon.ts"
   },
   "version": "0.1.0"
 }

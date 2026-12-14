@@ -94,11 +94,13 @@ const SCHEMA = `
       variant INTEGER,
       offer_match TEXT,
       reader TEXT,
+      options JSONB,
       enabled BOOLEAN NOT NULL DEFAULT TRUE,
       note TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       UNIQUE (item_id, url)
     );
+    ALTER TABLE db_sources ADD COLUMN IF NOT EXISTS options JSONB;
 `;
 
 /**
