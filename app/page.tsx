@@ -142,17 +142,18 @@ export default async function Home() {
   const freshDrops = drops.filter((drop) => daysSince(drop.startedAt) <= FRESH_DAYS);
   const dropById = new Map(freshDrops.map((drop) => [drop.item.id, drop]));
   // FairPrice's own "Buy 1 @ $x" shelf promos are the shop's claim, not a price
-  // history drop, so they never take the featured slot.
+  // history drop, so they never reach the board or the featured slot.
   const isShopPromo = (drop: Drop) => {
     const latest = drop.item.history.at(-1);
-    // A shelf promo claims its own regular price; that "high" was never a price
-    // anyone paid. A genuine drop's high is an observed price, not the claim.
     const claim = latest?.regularPrice !== undefined && Math.abs((latest.regularPrice ?? 0) - drop.high) < 0.01;
     return claim || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
   };
+  const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
+  dropById.clear();
+  for (const drop of genuineDrops) dropById.set(drop.item.id, drop);
   // No fallback to shop promos: if the only "drops" today are the shop's own
   // shelf discounts, the hero stays without a featured product.
-  const featured = latestDate ? topDropOn(freshDrops.filter((drop) => !isShopPromo(drop)), latestDate) : undefined;
+  const featured = latestDate ? topDropOn(genuineDrops, latestDate) : undefined;
 
   return (
     <>
@@ -181,9 +182,9 @@ export default async function Home() {
             <span className="panel-mark" aria-hidden>↘</span>
             <h2 id="deals-title">Real price drops</h2>
           </div>
-          {freshDrops.length ? (
+          {genuineDrops.length ? (
             <ul className="product-grid">
-              {freshDrops.sort(byMonthlySaving).map((drop, index) => (
+              {genuineDrops.sort(byMonthlySaving).map((drop, index) => (
                 <ProductCard item={drop.item} drop={drop} key={drop.item.id}
                   prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
