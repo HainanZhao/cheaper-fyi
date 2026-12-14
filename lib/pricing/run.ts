@@ -98,13 +98,19 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     const extracted = { name: fp.name, price: fp.price, regularPrice: fp.regularPrice, currency: "SGD", available: fp.available, method: "feed" as const, imageUrl: fp.imageUrl };
     if (!fp.available) return { ok: false, ...base, error: "Out of stock — no price recorded", kind: "out_of_stock" };
     const name = normaliseName(fp.name);
-    const missing = src.match.filter((w) => !name.includes(normaliseName(w)));
+    // Feed titles often omit the pack size ("... Fragrant Rice" for the 5kg bag);
+    // the size lives in the product slug, so match words against both.
+    const loose = (value: string) => value.toLowerCase().replace(/[^a-z0-9.]/g, "");
+    const slug = feedSlug(src.url) ?? "";
+    const haystack = `${name} ${loose(slug)}`;
+    const present = (word: string) => haystack.includes(normaliseName(word)) || haystack.includes(loose(word));
+    const missing = src.match.filter((w) => !present(w));
     if (missing.length) return { ok: false, ...base, error: `Feed product "${fp.name}" doesn't match (missing: ${missing.join(", ")})`, kind: "name_mismatch" };
-    const banned = (src.exclude ?? []).filter((w) => name.includes(normaliseName(w)));
+    const banned = (src.exclude ?? []).filter((w) => present(w));
     if (banned.length) return { ok: false, ...base, error: `Feed product "${fp.name}" is the wrong kind (has: ${banned.join(", ")})`, kind: "name_mismatch" };
     let factor = src.scale ?? 1;
     if (src.perWeightKg) {
-      const kg = packWeightKg(fp.name);
+      const kg = packWeightKg(fp.name) ?? packWeightKg(slug.replace(/-/g, " "));
       if (!kg) return { ok: false, ...base, error: `Can't read the pack weight from "${fp.name}"`, kind: "name_mismatch" };
       factor = src.perWeightKg / kg;
     }

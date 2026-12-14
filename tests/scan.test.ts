@@ -117,3 +117,13 @@ it("uses the FairPrice feed instead of page checks when a product is listed", as
   expect(obs[0][0]).toContain("jsonb_to_recordset");
   expect(obs[0][0]).not.toMatch(/slug/);
 });
+
+it("matches a feed title that omits the pack size, using the product slug", async () => {
+  const fpSrc = SOURCES.find((s) => s.retailer === "FairPrice" && s.url && /\d+(kg|g|ml|l)/i.test(s.match.join(" ")))!;
+  const size = fpSrc.match.find((w) => /\d/.test(w))!;
+  const words = fpSrc.match.filter((w) => w !== size).join(" ");
+  const xml = `<rss><channel><item><g:title>${words}</g:title><g:availability>in stock</g:availability><g:price>4.20 SGD</g:price><g:link>${fpSrc.url}</g:link></item></channel></rss>`;
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(xml, { status: 200, headers: { "Content-Type": "application/xml" } })));
+  const { outcomes } = await runScan({ dry: false, onlyItems: [fpSrc.itemId], runner: "test", feed: true });
+  expect(outcomes[0].result).toMatchObject({ ok: true, price: 4.2 });
+});
