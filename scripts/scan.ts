@@ -70,7 +70,8 @@ async function refreshSite(): Promise<boolean> {
 
 // Rebuild pages now so visitors don't wait on a cold render after the cache is cleared.
 async function warmPages(site: string) {
-  const ids = await query<{ id: number }>("SELECT id FROM items ORDER BY id").catch(() => []);
+  // Warming every item page is wasteful at 10k items; pages render on demand.
+  const ids = await query<{ id: number }>("SELECT id FROM items ORDER BY id LIMIT 300").catch(() => []);
   const paths = ["/", ...ids.map(({ id }) => `/item/${id}`)];
   const get = (path: string) => fetch(new URL(path, site), { signal: AbortSignal.timeout(30_000) }).catch(() => null);
   let ok = 0;

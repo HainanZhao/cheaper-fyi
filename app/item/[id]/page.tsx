@@ -11,10 +11,14 @@ import SubscribeForm from "../../components/SubscribeForm";
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
 export const revalidate = 86400;
 
-// Prebuild every product page at deploy; products added later are built on first visit.
+// Prebuilding every product page does not scale past a few thousand items: a
+// 10k catalogue made deploys take ~20 minutes. Prebuild the first 400 and let the
+// rest render on demand — revalidate still caches them after the first visit.
+const PREBUILD_PAGES = 400;
+
 export async function generateStaticParams() {
   const items = await loadItems().catch(() => getItems());
-  return items.map((item) => ({ id: String(item.id) }));
+  return items.slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
 }
 
 const W = 480, H = 200, PL = 92, PR = 12, PT = 16, PB = 30;
