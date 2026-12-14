@@ -23,7 +23,7 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
 
-function ProductCard({ item, drop, prefetch = false, priority = false }: { item: Item; drop?: Drop; prefetch?: boolean; priority?: boolean }) {
+function ProductCard({ item, drop, shopPromo = false, prefetch = false, priority = false }: { item: Item; drop?: Drop; shopPromo?: boolean; prefetch?: boolean; priority?: boolean }) {
   const last = item.history.at(-1);
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
@@ -43,7 +43,7 @@ function ProductCard({ item, drop, prefetch = false, priority = false }: { item:
           <span className="item-name">{photo.title ?? item.name}</span>
           <span className="item-meta">
             {latest.retailer ?? item.latest?.retailer}
-            {drop && daysSince(drop.startedAt) >= 1 ? ` · dropped ${daysSince(drop.startedAt)}d ago` : drop ? " · dropped today" : ""}
+            {shopPromo ? " · shop promo" : drop && daysSince(drop.startedAt) >= 1 ? ` · dropped ${daysSince(drop.startedAt)}d ago` : drop ? " · dropped today" : ""}
           </span>
           <div className="product-card-prices">
             <span className="price">{fmt(price)}</span>
@@ -149,8 +149,12 @@ export default async function Home() {
     return claim || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
   };
   const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
+  const promoDrops = freshDrops.filter(isShopPromo);
+  // Show both, but real history drops first; promos are labelled on the card and
+  // never win the featured slot.
+  const boardDrops = [...genuineDrops, ...promoDrops].sort(byMonthlySaving);
   dropById.clear();
-  for (const drop of genuineDrops) dropById.set(drop.item.id, drop);
+  for (const drop of boardDrops) dropById.set(drop.item.id, drop);
   // No fallback to shop promos: if the only "drops" today are the shop's own
   // shelf discounts, the hero stays without a featured product.
   const featured = latestDate ? topDropOn(genuineDrops, latestDate) : undefined;
@@ -182,10 +186,10 @@ export default async function Home() {
             <span className="panel-mark" aria-hidden>↘</span>
             <h2 id="deals-title">Real price drops</h2>
           </div>
-          {genuineDrops.length ? (
+          {boardDrops.length ? (
             <ul className="product-grid">
-              {genuineDrops.sort(byMonthlySaving).map((drop, index) => (
-                <ProductCard item={drop.item} drop={drop} key={drop.item.id}
+              {boardDrops.map((drop, index) => (
+                <ProductCard item={drop.item} drop={drop} shopPromo={isShopPromo(drop)} key={drop.item.id}
                   prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
             </ul>
