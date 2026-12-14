@@ -145,7 +145,10 @@ export default async function Home() {
   // history drop, so they never take the featured slot.
   const isShopPromo = (drop: Drop) => {
     const latest = drop.item.history.at(-1);
-    return Boolean(latest?.regularPrice) || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
+    // A shelf promo claims its own regular price; that "high" was never a price
+    // anyone paid. A genuine drop's high is an observed price, not the claim.
+    const claim = latest?.regularPrice !== undefined && Math.abs((latest.regularPrice ?? 0) - drop.high) < 0.01;
+    return claim || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
   };
   // No fallback to shop promos: if the only "drops" today are the shop's own
   // shelf discounts, the hero stays without a featured product.
