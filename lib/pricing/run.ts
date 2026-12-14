@@ -2,7 +2,8 @@ import sourcesFile from "../../data/sources.json";
 import seed from "../../data/seed.json";
 import { hasDb, query } from "../db";
 import { ensureScanSchema } from "../migrate";
-import { checkSource, findReplacement, type CheckResult, type PrevObs, type SourceConfig } from "./check";
+import { checkSource, findReplacement, normaliseName, packWeightKg, type CheckResult, type PrevObs, type SourceConfig } from "./check";
+import { feedSlug, loadFairPriceFeed, type FeedIndex, type FeedProduct } from "./feed";
 import { discoveryCursor, discoverProducts, loadDiscoveredSources, saveDiscoveredProduct } from "./discovery";
 import { loadDbSources, refreshRecipeRegistry } from "./recipes-db";
 import type { FailureKind } from "./extract";
@@ -31,6 +32,8 @@ export type SourceOutcome = {
   /** Pinned-page failure that led to a stand-in being used. */
   pinnedFailure?: { kind: FailureKind; error: string };
   image?: { url: string; hash?: string } | { error: string };
+  /** Price came from the retailer's product feed rather than a page read. */
+  feedUsed?: boolean;
   discovered?: boolean;
 };
 
@@ -40,7 +43,7 @@ export class UnknownSourceItem extends Error {
   }
 }
 
-export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner: string; discover?: boolean; discoveryOnly?: boolean; shard?: number; shards?: number }) {
+export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner: string; discover?: boolean; discoveryOnly?: boolean; shard?: number; shards?: number; feed?: boolean }) {
   const db = !opts.dry && hasDb();
   if (db) {
     await ensureScanSchema();
@@ -80,6 +83,46 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
   }
   const prevFor = (itemId: number) => (url: string) => prev.get(`${itemId}|${url}`) ?? null;
 
+  // One feed download covers the whole FairPrice catalogue; page checks are the fallback.
+  let feedIndex: FeedIndex | null = null;
+  if (opts.feed && db) {
+    try {
+      feedIndex = await loadFairPriceFeed();
+      console.error(`FairPrice feed: ${feedIndex.size} products`);
+    } catch (error) {
+      console.error(`FairPrice feed unavailable, using page checks: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const fromFeed = (src: SourceConfig & { url: string }, fp: FeedProduct, prevObs: PrevObs): CheckResult => {
+    const base = { itemId: src.itemId, retailer: src.retailer, url: src.url };
+    const extracted = { name: fp.name, price: fp.price, regularPrice: fp.regularPrice, currency: "SGD", available: fp.available, method: "feed" as const, imageUrl: fp.imageUrl };
+    if (!fp.available) return { ok: false, ...base, error: "Out of stock — no price recorded", kind: "out_of_stock" };
+    const name = normaliseName(fp.name);
+    const missing = src.match.filter((w) => !name.includes(normaliseName(w)));
+    if (missing.length) return { ok: false, ...base, error: `Feed product "${fp.name}" doesn't match (missing: ${missing.join(", ")})`, kind: "name_mismatch" };
+    const banned = (src.exclude ?? []).filter((w) => name.includes(normaliseName(w)));
+    if (banned.length) return { ok: false, ...base, error: `Feed product "${fp.name}" is the wrong kind (has: ${banned.join(", ")})`, kind: "name_mismatch" };
+    let factor = src.scale ?? 1;
+    if (src.perWeightKg) {
+      const kg = packWeightKg(fp.name);
+      if (!kg) return { ok: false, ...base, error: `Can't read the pack weight from "${fp.name}"`, kind: "name_mismatch" };
+      factor = src.perWeightKg / kg;
+    }
+    const scaled = (v: number) => Math.round(v * factor * 100) / 100;
+    const price = scaled(fp.price);
+    let excludeFromDrops = false;
+    let excludeReason: string | undefined;
+    if (prevObs) {
+      const change = Math.abs(price - prevObs.price) / prevObs.price;
+      const confirmsHeld = prevObs.excludeFromDrops && change < 0.01;
+      if (change > 0.4 && !confirmsHeld) {
+        excludeFromDrops = true;
+        excludeReason = `Changed ${Math.round(change * 100)}% since the last check — held until the next check confirms it.`;
+      }
+    }
+    return { ok: true, ...base, price, regularPrice: fp.regularPrice ? scaled(fp.regularPrice) : undefined, extracted, excludeFromDrops, excludeReason };
+  };
+
   const outcomes: SourceOutcome[] = [];
   for (const src of todo) {
     const key = sourceKey(src);
@@ -90,14 +133,26 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
       continue;
     }
 
-    let result: CheckResult | null = src.url ? await checkSource({ ...src, url: src.url }, prevFor(src.itemId)(src.url)) : null;
+    let result: CheckResult | null = null;
+    let feedUsed = false;
+    if (feedIndex && src.url && /fairprice/i.test(src.retailer)) {
+      const slug = feedSlug(src.url);
+      const fp = slug ? feedIndex.get(slug) : undefined;
+      if (fp) {
+        result = fromFeed({ ...src, url: src.url }, fp, prevFor(src.itemId)(src.url));
+        feedUsed = true;
+      }
+    }
+    if (!result) {
+      result = src.url ? await checkSource({ ...src, url: src.url }, prevFor(src.itemId)(src.url)) : null;
+    }
     let pinnedFailure: SourceOutcome["pinnedFailure"];
-    if (src.search && (!result || (!result.ok && REPAIRABLE.includes(result.kind)))) {
+    if (!feedUsed && src.search && (!result || (!result.ok && REPAIRABLE.includes(result.kind)))) {
       if (result && !result.ok) pinnedFailure = { kind: result.kind, error: result.error };
       const stand = await findReplacement(src, h?.stand_in_url ?? null, prevFor(src.itemId));
       if (stand) result = stand;
     }
-    const outcome: SourceOutcome = { itemId: src.itemId, sourceKey: key, result, pinnedFailure };
+    const outcome: SourceOutcome = { itemId: src.itemId, sourceKey: key, result, pinnedFailure, feedUsed };
     if (result?.ok && result.extracted.imageUrl) {
       const url = productImageUrl(result.url, result.extracted.imageUrl);
       // The URL is stored, not the bytes: the photo route caches it at the edge.
@@ -155,8 +210,34 @@ async function persist(outcomes: SourceOutcome[], health: Map<string, Health>, s
   );
   const observedAt = startedAt.toISOString();
 
+  const feedOk = outcomes.filter((o) => o.feedUsed && o.result?.ok);
+  if (feedOk.length) {
+    const obsRows = feedOk.map((o) => {
+      const r = o.result as Extract<CheckResult, { ok: true }>;
+      const image = o.image && "url" in o.image ? o.image : null;
+      return { item_id: o.itemId, price: r.price, retailer: r.retailer, source_url: r.url, image_source_url: image?.url ?? null, regular_price: r.regularPrice ?? null };
+    });
+    await query(
+      `INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, image_source_url, regular_price_sgd)
+       SELECT item_id, $2::timestamptz, price, retailer, source_url, 'feed', image_source_url, regular_price
+         FROM jsonb_to_recordset($1::jsonb) AS t(item_id int, price numeric, retailer text, source_url text, image_source_url text, regular_price numeric)
+       ON CONFLICT (item_id, observed_at, price_sgd) DO NOTHING`,
+      [JSON.stringify(obsRows), observedAt],
+    );
+    await query(
+      `INSERT INTO source_health (item_id, source_key, status, last_checked_at, last_success_at, consecutive_failures)
+       SELECT item_id, source_key, 'ok', $2::timestamptz, $2::timestamptz, 0
+         FROM jsonb_to_recordset($1::jsonb) AS t(item_id int, source_key text)
+       ON CONFLICT (item_id, source_key) DO UPDATE SET status = 'ok', last_checked_at = EXCLUDED.last_checked_at,
+         last_success_at = EXCLUDED.last_success_at, consecutive_failures = 0, last_kind = NULL, last_error = NULL,
+         failing_since = NULL, stand_in_url = NULL`,
+      [JSON.stringify(feedOk.map((o) => ({ item_id: o.itemId, source_key: o.sourceKey }))), observedAt],
+    );
+  }
+
   for (const o of outcomes) {
     if (o.skipped) continue;
+    if (o.feedUsed && o.result?.ok) continue;
     const r = o.result;
     if (r?.ok && !o.discovered) {
       const note = r.replacedFrom ? `Stand-in: pinned product unavailable${r.note ? ` · ${r.note}` : ""}` : r.note ?? null;

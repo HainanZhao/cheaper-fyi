@@ -11,7 +11,7 @@ export type Extracted = {
   regularPrice?: number;
   currency: string;
   available: boolean;
-  method: "fairprice" | "shopify" | "json-ld" | "amazon" | "nike" | "decathlon" | "gaincity" | "best-denki" | "recipe";
+  method: "fairprice" | "shopify" | "json-ld" | "amazon" | "nike" | "decathlon" | "gaincity" | "best-denki" | "recipe" | "feed";
   imageUrl?: string;
   /** Promo seen but not counted (multi-buy etc.), or counted (single-item discount). */
   promo?: string;

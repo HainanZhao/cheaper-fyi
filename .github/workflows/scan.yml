@@ -44,7 +44,7 @@ jobs:
       # Reader tests use saved shop pages; if they fail, the scan would record bad prices.
       - run: npm test
         if: ${{ steps.guard.outputs.should_run != 'false' }}
-      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }} --shard=${{ matrix.shard }}/2
+      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }} --shard=${{ matrix.shard }}/2 --feed
         if: ${{ steps.guard.outputs.should_run != 'false' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -6,7 +6,10 @@ import { runScan, SOURCES } from "../lib/pricing/run";
 
 vi.mock("../lib/db", () => ({ hasDb: () => true, query: vi.fn() }));
 vi.mock("../lib/migrate", () => ({ ensureScanSchema: vi.fn() }));
-vi.mock("../lib/pricing/check", () => ({ checkSource: vi.fn(), findReplacement: vi.fn(), searchFairPrice: vi.fn() }));
+vi.mock("../lib/pricing/check", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/pricing/check")>();
+  return { ...actual, checkSource: vi.fn(), findReplacement: vi.fn(), searchFairPrice: vi.fn() };
+});
 
 const src = SOURCES.find(({ itemId }) => itemId === 75)!;
 const photoUrl = "https://www.ikea.com/sg/en/images/products/table.jpg";
@@ -97,4 +100,20 @@ it("rechecks discovered products by their stored URL on subsequent scans", async
   await runScan({ dry: false, onlyItems: [10000], runner: "test" });
   expect(checkSource).toHaveBeenCalledWith({ itemId: 10000, retailer: "FairPrice", url, match: [name] }, null);
   expect(searchFairPrice).not.toHaveBeenCalled();
+});
+
+it("uses the FairPrice feed instead of page checks when a product is listed", async () => {
+  const fpSrc = SOURCES.find((s) => s.retailer === "FairPrice" && s.url && s.match.length)!;
+  const title = fpSrc.match.join(" ");
+  const xml = `<rss><channel><item><g:title>${title} Test Product</g:title><g:availability>in stock</g:availability><g:price>3.50 SGD</g:price><g:link>${fpSrc.url}</g:link></item></channel></rss>`;
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(xml, { status: 200, headers: { "Content-Type": "application/xml" } })));
+  const { summary, outcomes } = await runScan({ dry: false, onlyItems: [fpSrc.itemId], runner: "test", feed: true });
+  expect(summary).toMatchObject({ recorded: 1 });
+  expect(outcomes[0].feedUsed).toBe(true);
+  expect(outcomes[0].result).toMatchObject({ ok: true, price: 3.5 });
+  expect(vi.mocked(checkSource)).not.toHaveBeenCalled();
+  const obs = vi.mocked(query).mock.calls.filter(([sql]) => sql.includes("INSERT INTO observations"));
+  expect(obs).toHaveLength(1);
+  expect(obs[0][0]).toContain("jsonb_to_recordset");
+  expect(obs[0][0]).not.toMatch(/slug/);
 });
