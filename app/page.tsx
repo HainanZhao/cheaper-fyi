@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, shelfPriceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { ALERT_TAGS, tagsFor } from "../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
@@ -135,15 +135,12 @@ export default async function Home() {
     const drop = priceDrop(item);
     return drop && drop.pct >= 1 ? [drop] : [];
   }).sort(byMonthlySaving);
-  const dropById = new Map(drops.map((drop) => [drop.item.id, drop]));
-  const shelfDiscounts = confirmed.flatMap((item) => {
-    if (dropById.has(item.id)) return [];
-    const discount = shelfPriceDrop(item);
-    return discount && discount.pct >= 1 ? [discount] : [];
-  }).sort(byMonthlySaving);
+  // FairPrice's "Buy 1 @ $x" shelf promos are the shop's own claim, not a price
+  // history drop, so they stay out of the Real price drops board entirely.
   // Only recent drops belong on the board; a price that fell a week ago is old news.
   const FRESH_DAYS = 5;
   const freshDrops = drops.filter((drop) => daysSince(drop.startedAt) <= FRESH_DAYS);
+  const dropById = new Map(freshDrops.map((drop) => [drop.item.id, drop]));
   // FairPrice's own "Buy 1 @ $x" shelf promos are the shop's claim, not a price
   // history drop, so they never take the featured slot.
   const isShopPromo = (drop: Drop) => {
@@ -181,9 +178,9 @@ export default async function Home() {
             <span className="panel-mark" aria-hidden>↘</span>
             <h2 id="deals-title">Real price drops</h2>
           </div>
-          {freshDrops.length || shelfDiscounts.length ? (
+          {freshDrops.length ? (
             <ul className="product-grid">
-              {[...freshDrops, ...shelfDiscounts].sort(byMonthlySaving).map((drop, index) => (
+              {freshDrops.sort(byMonthlySaving).map((drop, index) => (
                 <ProductCard item={drop.item} drop={drop} key={drop.item.id}
                   prefetch={index < 3 ? true : undefined} priority={index < 4} />
               ))}
