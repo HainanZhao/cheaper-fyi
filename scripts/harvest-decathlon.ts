@@ -21,9 +21,11 @@ function matchWords(name: string): string[] {
   return [...new Set(tokens.slice(0, 2))];
 }
 
-type Item = { skuId: string; optionId: string; modelId: string; name: string; currentPrice: number; desactivated?: boolean };
+type Item = { skuId: string; optionId: string; modelId: string; name: string; currentPrice: number; desactivated?: boolean; originId?: string };
 type Page = {
   modelId?: string;
+  partnerName?: string;
+  partnerCountry?: string;
   name?: string;
   price?: { value?: number; currency?: string };
   items?: Item[];
@@ -76,8 +78,11 @@ async function main() {
     } catch {
       continue;
     }
+    // The scan only accepts Decathlon-fulfilled offers sold by DECATHLON SG.
     if (!page?.modelId || !page.items?.length) continue;
-    const active = page.items.filter((item) => item.desactivated !== true && item.modelId === page!.modelId && item.skuId && item.optionId && item.currentPrice > 0);
+    if (page.partnerName !== "DECATHLON" || page.partnerCountry !== "SG") continue;
+    const active = page.items.filter((item) => item.desactivated !== true && item.modelId === page!.modelId &&
+      item.skuId && item.optionId && item.currentPrice > 0 && item.originId === "dkt-fulfiller-sg");
     const item = active.sort((a, b) => a.currentPrice - b.currentPrice)[0];
     if (!item) continue;
     const name = item.name || page.name || "";
