@@ -6,7 +6,7 @@ import { checkSource, findReplacement, type CheckResult, type PrevObs, type Sour
 import { discoveryCursor, discoverProducts, loadDiscoveredSources, saveDiscoveredProduct } from "./discovery";
 import { loadDbSources, refreshRecipeRegistry } from "./recipes-db";
 import type { FailureKind } from "./extract";
-import { downloadProductImage, productImageUrl } from "./images";
+import { productImageUrl } from "./images";
 
 export const SOURCES = (sourcesFile as { sources: SourceConfig[] }).sources;
 /** Items deliberately not scanned (no shop page publishes the price). */
@@ -30,7 +30,7 @@ export type SourceOutcome = {
   skipped?: "paused";
   /** Pinned-page failure that led to a stand-in being used. */
   pinnedFailure?: { kind: FailureKind; error: string };
-  image?: { hash: string; url: string } | { error: string };
+  image?: { url: string; hash?: string } | { error: string };
   discovered?: boolean;
 };
 
@@ -65,17 +65,15 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
   const startedAt = new Date();
 
   const prev = new Map<string, PrevObs>();
-  const images = new Map<string, string>();
   const health = new Map<string, Health>();
   if (db) {
-    const obs = await query<{ item_id: number; source_url: string; price_sgd: string; exclude_from_drops: boolean; image_hash: string | null; image_source_url: string | null }>(
-      `SELECT DISTINCT ON (item_id, source_url) item_id, source_url, price_sgd, exclude_from_drops, image_hash, image_source_url
+    const obs = await query<{ item_id: number; source_url: string; price_sgd: string; exclude_from_drops: boolean }>(
+      `SELECT DISTINCT ON (item_id, source_url) item_id, source_url, price_sgd, exclude_from_drops
        FROM observations WHERE method IS NOT NULL ORDER BY item_id, source_url, observed_at DESC`,
     );
     for (const r of obs) {
       if (shouldDiscover && r.source_url) knownUrls.add(r.source_url);
       prev.set(`${r.item_id}|${r.source_url}`, { price: Number(r.price_sgd), excludeFromDrops: r.exclude_from_drops });
-      if (r.image_hash && r.image_source_url) images.set(r.image_source_url, r.image_hash);
     }
     const hs = await query<Health & { item_id: number; source_key: string }>("SELECT * FROM source_health");
     for (const h of hs) health.set(`${h.item_id}|${h.source_key}`, h);
@@ -102,24 +100,8 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     const outcome: SourceOutcome = { itemId: src.itemId, sourceKey: key, result, pinnedFailure };
     if (result?.ok && result.extracted.imageUrl) {
       const url = productImageUrl(result.url, result.extracted.imageUrl);
-      if (!url) {
-        outcome.image = { error: "Image host is not approved for this retailer" };
-      } else {
-        try {
-          let hash = images.get(url);
-          if (!hash) {
-            const image = await downloadProductImage(url);
-            hash = image.hash;
-            if (db) {
-              await query("INSERT INTO product_images (hash, content_type, data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", [hash, image.type, image.data]);
-            }
-            images.set(url, hash);
-          }
-          outcome.image = { hash, url };
-        } catch (error) {
-          outcome.image = { error: error instanceof Error ? error.message : String(error) };
-        }
-      }
+      // The URL is stored, not the bytes: the photo route caches it at the edge.
+      outcome.image = url ? { url } : { error: "Image host is not approved for this retailer" };
     }
     outcomes.push(outcome);
     if (shouldDiscover && result?.ok) knownUrls.add(result.url);
@@ -133,7 +115,7 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     if (db && itemId === undefined) continue;
     additions.push({ itemId, name: result.extracted.name, url: result.url, price: result.price });
     if (itemId !== undefined) outcomes.push({
-      itemId, sourceKey: result.url, result: { ...result, itemId }, image: { hash: image.hash, url: image.url }, discovered: true,
+      itemId, sourceKey: result.url, result: { ...result, itemId }, image: { url: image.url }, discovered: true,
     });
   }
 
@@ -143,7 +125,7 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     replaced: outcomes.filter((o) => o.result?.ok && o.result.replacedFrom).length,
     failed: outcomes.filter((o) => !o.skipped && !o.result?.ok).length,
     paused: outcomes.filter((o) => o.skipped).length,
-    images: outcomes.filter((o) => o.image && "hash" in o.image).length,
+    images: outcomes.filter((o) => o.image && "url" in o.image).length,
     imageFailures: outcomes.filter((o) => o.image && "error" in o.image).length,
     discovered: additions.length,
   };
@@ -178,7 +160,7 @@ async function persist(outcomes: SourceOutcome[], health: Map<string, Health>, s
     const r = o.result;
     if (r?.ok && !o.discovered) {
       const note = r.replacedFrom ? `Stand-in: pinned product unavailable${r.note ? ` · ${r.note}` : ""}` : r.note ?? null;
-      const image = o.image && "hash" in o.image ? o.image : null;
+      const image = o.image && "url" in o.image ? o.image : null;
       await query(
         `INSERT INTO observations (item_id,observed_at,price_sgd,retailer,source_url,exclude_from_drops,exclude_reason,method,note,regular_price_sgd,image_hash,image_source_url)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (item_id,observed_at,price_sgd) DO NOTHING`,

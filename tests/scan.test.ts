@@ -24,31 +24,27 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("verifies photos in dry runs without touching a configured database", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(
-    new Uint8Array([0xff, 0xd8, 0xff, 0xdb]), { headers: { "Content-Type": "Image/JPEG" } },
-  )));
+it("records the photo URL in dry runs without touching a database", async () => {
   const { summary, outcomes } = await runScan({ dry: true, onlyItems: [src.itemId], runner: "test" });
   expect(summary).toMatchObject({ recorded: 1, images: 1 });
-  expect(outcomes[0].image).toMatchObject({ url: photoUrl, hash: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  expect(outcomes[0].image).toEqual({ url: photoUrl });
   expect(ensureScanSchema).not.toHaveBeenCalled();
   expect(query).not.toHaveBeenCalled();
 });
 
-it("registers new catalogue items before saving a price even when its image is unavailable", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => new Response("missing", { status: 404 })));
+it("registers new catalogue items before saving a price and stores only the photo URL", async () => {
   const { summary } = await runScan({ dry: false, onlyItems: [src.itemId], runner: "test" });
-  expect(summary).toMatchObject({ recorded: 1, images: 0, imageFailures: 1 });
+  expect(summary).toMatchObject({ recorded: 1, images: 1, imageFailures: 0 });
   const calls = vi.mocked(query).mock.calls;
   const registration = calls.findIndex(([sql]) => sql.includes("INSERT INTO items"));
   const observation = calls.findIndex(([sql]) => sql.includes("INSERT INTO observations"));
   expect(registration).toBeGreaterThanOrEqual(0);
   expect(observation).toBeGreaterThan(registration);
   expect(JSON.parse(calls[registration][1]![0] as string)).toEqual([expect.objectContaining({ id: src.itemId })]);
-  expect(calls[observation][1]?.slice(-2)).toEqual([null, null]);
+  expect(calls[observation][1]?.slice(-2)).toEqual([null, photoUrl]);
 });
 
-it("links a previously stored image without redownloading the same URL", async () => {
+it("stores the photo URL without downloading the image", async () => {
   const hash = "a".repeat(64);
   vi.mocked(query).mockImplementation(async (sql) => {
     if (sql.includes("FROM observations")) return [{
@@ -62,7 +58,7 @@ it("links a previously stored image without redownloading the same URL", async (
   expect(summary).toMatchObject({ images: 1, imageFailures: 0 });
   expect(fetch).not.toHaveBeenCalled();
   const observation = vi.mocked(query).mock.calls.find(([sql]) => sql.includes("INSERT INTO observations"));
-  expect(observation?.[1]?.slice(-2)).toEqual([hash, photoUrl]);
+  expect(observation?.[1]?.slice(-2)).toEqual([null, photoUrl]);
 });
 
 it("discovers a new in-stock product with a verified photo and skips known SKUs", async () => {

@@ -17,6 +17,8 @@ export type Obs = {
   imageHash?: string;
   /** Direct Blob CDN URL once the photo has been moved out of Postgres. */
   imageBlobUrl?: string;
+  /** The retailer's own image URL, proxied and cached by /api/photo. */
+  imageSourceUrl?: string;
   regularPrice?: number;
 };
 export type Item = {
@@ -60,6 +62,7 @@ type ObsRow = {
   item_id: number; observed_at: Date; price_sgd: string; retailer: string | null; source_url: string | null;
   exclude_from_drops: boolean; exclude_reason: string | null; method: string | null; note: string | null;
   image_hash?: string | null;
+  image_source_url?: string | null;
   image_blob_url?: string | null;
   regular_price_sgd?: string | null;
 };
@@ -109,6 +112,7 @@ function toItem(row: ItemRow, obs: ObsRow[]): Item {
     note: observation.note,
     imageHash: observation.image_hash ?? undefined,
     imageBlobUrl: observation.image_blob_url ?? undefined,
+    imageSourceUrl: observation.image_source_url ?? undefined,
     regularPrice: observation.regular_price_sgd == null ? undefined : Number(observation.regular_price_sgd),
   }));
   const last = history.findLast((h) => h.retailer && h.sourceUrl);

@@ -32,6 +32,8 @@ export function catalogPhoto(item: Item, observation: Obs | null | undefined = l
   const hash = observation?.imageHash ?? item.history.findLast((h) => h.sourceUrl === source && h.imageHash)?.imageHash;
   const blob = observation?.imageBlobUrl ?? item.history.findLast((h) => h.imageBlobUrl)?.imageBlobUrl;
   if (blob) return { ...style, src: blob };
+  const hotlink = observation?.imageSourceUrl ?? item.history.findLast((h) => h.imageSourceUrl)?.imageSourceUrl;
+  if (hotlink) return { ...style, src: `/api/photo?u=${encodeURIComponent(hotlink)}` };
   if (hash) return { ...style, src: `/api/product-image/${hash}` };
   return matchesBundle ? { ...style, src: `/catalog/${item.id}.webp` } : null;
 }

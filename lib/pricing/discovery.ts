@@ -2,7 +2,7 @@ import config from "../../data/discovery.json";
 import type { Group } from "../data";
 import { query } from "../db";
 import { checkSource, searchFairPrice, type CheckResult, type SourceConfig } from "./check";
-import { downloadProductImage, productImageUrl } from "./images";
+import { productImageUrl } from "./images";
 import { ExtractError } from "./extract";
 
 const searches = config as { search: string; match: string[]; category: string; group: Group }[];
@@ -28,7 +28,7 @@ type Candidate = {
   category: string;
   group: Group;
   result: Extract<CheckResult, { ok: true }>;
-  image: Awaited<ReturnType<typeof downloadProductImage>> & { url: string };
+  image: { url: string };
 };
 
 /**
@@ -65,13 +65,8 @@ export async function discoverProducts(knownUrls: Iterable<string>, cursor = 0) 
         if (!Number.isFinite(result.price) || result.price <= 0 || result.extracted.currency !== "SGD" || result.excludeFromDrops) continue;
         const imageUrl = result.extracted.imageUrl && productImageUrl(result.url, result.extracted.imageUrl);
         if (!imageUrl) continue;
-        try {
-          const image = { ...await downloadProductImage(imageUrl), url: imageUrl };
-          products.push({ key, category: feed.category, group: feed.group, result, image });
-          break;
-        } catch (error) {
-          failures.push({ search: feed.search, error: error instanceof Error ? error.message : String(error) });
-        }
+        products.push({ key, category: feed.category, group: feed.group, result, image: { url: imageUrl } });
+        break;
       }
     } catch (error) {
       failures.push({ search: feed.search, error: error instanceof Error ? error.message : String(error) });
@@ -98,15 +93,12 @@ export async function saveDiscoveredProduct({ key, category, group, result, imag
      ), item AS (
        INSERT INTO items (id, name, category, unit, grp, switchable)
        SELECT item_id, $4, $5, 'each', $6, 'switchable' FROM source RETURNING id
-     ), photo AS (
-       INSERT INTO product_images (hash, content_type, data)
-       SELECT $7,$8,$9 FROM item ON CONFLICT (hash) DO NOTHING
      )
-     INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, note, image_hash, image_source_url, regular_price_sgd)
-     SELECT id,$10,$11,$2,$3,$12,$13,$7,$14,$15 FROM item
+     INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, note, image_source_url, regular_price_sgd)
+     SELECT id,$7,$8,$2,$3,$9,$10,$11,$12 FROM item
      RETURNING item_id`,
-    [key, result.retailer, result.url, result.extracted.name, category, group, image.hash, image.type,
-      image.data, observedAt.toISOString(), result.price, result.extracted.method, result.note ?? null, image.url, result.regularPrice ?? null],
+    [key, result.retailer, result.url, result.extracted.name, category, group,
+      observedAt.toISOString(), result.price, result.extracted.method, result.note ?? null, image.url, result.regularPrice ?? null],
   );
   return saved?.item_id;
 }
