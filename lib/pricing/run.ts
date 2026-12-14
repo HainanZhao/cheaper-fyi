@@ -104,7 +104,11 @@ export async function runScan(opts: { dry: boolean; onlyItems?: number[]; runner
     const slug = feedSlug(src.url) ?? "";
     const haystack = `${name} ${loose(slug)}`;
     const present = (word: string) => haystack.includes(normaliseName(word)) || haystack.includes(loose(word));
-    const missing = src.match.filter((w) => !present(w));
+    // The feed row is keyed by the source's own product slug, so the SKU already
+    // pins the pack size. Size words (5kg, 24 x 550ml) are frequently absent from
+    // feed titles and slugs, so they are not required to match by name.
+    const required = src.match.filter((w) => !/\d/.test(w));
+    const missing = required.filter((w) => !present(w));
     if (missing.length) return { ok: false, ...base, error: `Feed product "${fp.name}" doesn't match (missing: ${missing.join(", ")})`, kind: "name_mismatch" };
     const banned = (src.exclude ?? []).filter((w) => present(w));
     if (banned.length) return { ok: false, ...base, error: `Feed product "${fp.name}" is the wrong kind (has: ${banned.join(", ")})`, kind: "name_mismatch" };
