@@ -138,7 +138,7 @@ export default async function Home() {
   // FairPrice's "Buy 1 @ $x" shelf promos are the shop's own claim, not a price
   // history drop, so they stay out of the Real price drops board entirely.
   // Only recent drops belong on the board; a price that fell a week ago is old news.
-  const FRESH_DAYS = 5;
+  const FRESH_DAYS = 14;
   const freshDrops = drops.filter((drop) => daysSince(drop.startedAt) <= FRESH_DAYS);
   const dropById = new Map(freshDrops.map((drop) => [drop.item.id, drop]));
   // FairPrice's own "Buy 1 @ $x" shelf promos are the shop's claim, not a price
