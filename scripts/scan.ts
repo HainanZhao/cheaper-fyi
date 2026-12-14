@@ -35,7 +35,7 @@ async function main() {
       : r?.ok
         ? `ok      S$${r.price.toFixed(2)}${r.replacedFrom ? `  stand-in: ${r.url}` : ""}${r.excludeReason ? "  [held]" : ""}`
         : `FAILED  ${r?.kind ?? "no_result"}: ${r?.error ?? "nothing found"}`;
-    const image = o.image && ("hash" in o.image ? "  [image]" : `  [image failed: ${o.image.error}]`);
+    const image = o.image && ("url" in o.image ? "  [image]" : `  [image failed: ${o.image.error}]`);
     console.log(`#${String(o.itemId).padEnd(3)} ${line}${image ?? ""}`);
   }
   console.log(`\n${dry ? "[dry run] " : ""}checked ${summary.checked}, recorded ${summary.recorded} (${summary.replaced} stand-ins), failed ${summary.failed}, paused ${summary.paused}`);
