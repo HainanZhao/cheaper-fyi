@@ -8,9 +8,10 @@
     "next-auth": "^4.24.15",
     "pg": "^8.13.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "sharp": "^0.35.6"
   },
-  "description": "Singapore consumer price tracker \u2014 cheaper.fyi",
+  "description": "Singapore consumer price tracker — cheaper.fyi",
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
