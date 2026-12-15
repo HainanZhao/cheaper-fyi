@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HD_PHOTO_SIZES, PHOTO_SIZES, PREVIEW_SIZES } from "../../lib/photo-sizes";
 
 type Props = {
@@ -11,8 +11,8 @@ type Props = {
   priority?: boolean;
 };
 
-const PREVIEW_WIDTHS = [48, 96, 160, 256];
-const HD_WIDTHS = [256, 384, 640, 960, 1280];
+const PREVIEW_WIDTHS = [64, 128];
+const HD_WIDTHS = [256, 640, 1280];
 
 /** Underlying source for /api/photo: direct URLs/paths, or the `u` inside an existing proxy URL. */
 function sourceOf(src: string): string | null {
@@ -39,8 +39,16 @@ function srcSetFor(source: string, widths: number[]): string {
  */
 export function ProgressivePhoto({ src, width, height, className = "", kind = "list", sizes, priority = false }: Props) {
   const [sharp, setSharp] = useState(false);
+  const hdRef = useRef<HTMLImageElement>(null);
   const detail = kind === "detail";
   const source = sourceOf(src);
+
+  // An image can finish loading before React hydrates; onLoad never fires then and
+  // the card stays blurred. Check `complete` after mount and reveal on error too.
+  useEffect(() => {
+    const img = hdRef.current;
+    if (img?.complete && img.naturalWidth > 0) setSharp(true);
+  }, [source]);
 
   if (!source) {
     return (
@@ -69,12 +77,14 @@ export function ProgressivePhoto({ src, width, height, className = "", kind = "l
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={hdRef}
         className={`${className} photo-hd${sharp ? " is-sharp" : ""}`}
         src={proxyUrl(source, 640)}
         srcSet={srcSetFor(source, HD_WIDTHS)}
         sizes={hdSizes}
         alt="" width={width} height={height}
         onLoad={() => setSharp(true)}
+        onError={() => setSharp(true)}
         loading={loading} decoding="async"
         fetchPriority={priority ? "high" : "auto"}
       />
