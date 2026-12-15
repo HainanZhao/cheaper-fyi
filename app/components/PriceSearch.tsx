@@ -1,22 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-type Product = { id: number; name: string; category: string; price: string };
+type Hit = { id: number; name: string; price: string };
 
-export default function PriceSearch({ products }: { products: Product[] }) {
+export default function PriceSearch() {
   const [query, setQuery] = useState("");
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = terms.length
-    ? products.filter(({ name, category }) => {
-        const searchable = `${name} ${category}`.toLowerCase();
-        return terms.every((term) => searchable.includes(term));
-      })
-    : [];
-  const visible = matches.slice(0, 8);
-  const count = matches.length === 1 ? "1 matching item" : `${matches.length} matching items`;
-  const status = matches.length === 0 ? "No matching items" : matches.length > visible.length ? `Showing ${visible.length} of ${count}` : count;
+  const [result, setResult] = useState<{ hits: Hit[]; total: number } | null>(null);
+  const trimmed = query.trim();
+  const terms = trimmed.length > 0;
+
+  // Suggestions come from the catalogue search API on demand, so the homepage
+  // HTML does not carry every product just for the dropdown.
+  useEffect(() => {
+    if (!trimmed) {
+      setResult(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(trimmed)}`, { signal: controller.signal });
+        if (res.ok) setResult(await res.json());
+      } catch {
+        /* aborted or offline: keep the previous list */
+      }
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed]);
+
+  const hits = result?.hits ?? [];
+  const total = result?.total ?? 0;
+  const status = !result
+    ? "Searching…"
+    : total === 0
+      ? "No matching items"
+      : total === 1
+        ? "1 matching item"
+        : `Showing ${hits.length} of ${total} matching items`;
 
   return (
     <form action="/search" method="get" className="price-search" role="search" aria-label="Find a tracked item">
@@ -33,11 +58,11 @@ export default function PriceSearch({ products }: { products: Product[] }) {
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      <div className={terms.length ? "search-results" : undefined}>
-        <p className="search-count" role="status">{terms.length > 0 ? status : ""}</p>
-        {visible.length > 0 && (
+      <div className={terms ? "search-results" : undefined}>
+        <p className="search-count" role="status">{terms ? status : ""}</p>
+        {hits.length > 0 && (
           <ul>
-            {visible.map(({ id, name, price }) => (
+            {hits.map(({ id, name, price }) => (
               <li key={id}>
                 <Link href={`/item/${id}`} prefetch={false}>
                   <span>{name}</span>
@@ -47,9 +72,9 @@ export default function PriceSearch({ products }: { products: Product[] }) {
             ))}
           </ul>
         )}
-        {matches.length > 0 && (
+        {total > 0 && (
           <p className="search-all">
-            <Link href={`/search?q=${encodeURIComponent(query.trim())}`}>See all {matches.length} {matches.length === 1 ? "result" : "results"} →</Link>
+            <Link href={`/search?q=${encodeURIComponent(trimmed)}`}>See all {total} {total === 1 ? "result" : "results"} →</Link>
           </p>
         )}
       </div>

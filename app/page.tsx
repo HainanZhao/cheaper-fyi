@@ -168,13 +168,7 @@ export default async function Home() {
           <p className="intro-description">
             See the latest price we’ve found and compare it with what the same shop charged over the past 30 days.
           </p>
-          <PriceSearch products={items.flatMap((item) => {
-            const latest = latestValid(item);
-            return latest ? [{
-              id: item.id, name: item.name, category: [item.category, ...tagsFor(item).map((tag) => ALERT_TAGS[tag])].join(" "),
-              price: fmt(latest.price),
-            }] : [];
-          })} />
+          <PriceSearch />
           {latestDate && <p className="last-checked"><span aria-hidden /> Prices checked <time dateTime={latestDate}>{fmtDate(latestDate)}</time></p>}
         </div>
         {featured && <FeaturedDrop drop={featured} />}
