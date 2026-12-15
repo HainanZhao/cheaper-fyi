@@ -251,15 +251,19 @@ export default async function Home() {
         label: BASKETS[group].label,
         description: BASKETS[group].desc,
         monthlyTotal: fmt(totals[group].total),
-        products: items.filter((item) => item.group === group).flatMap((item) => {
-          const latest = latestValid(item);
-          if (!latest) return [];
-          const drop = dropById.get(item.id);
-          return [{
-            id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price,
-            drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} key={item.id} />,
-          }];
-        }),
+        ...(() => {
+          const inGroup = items.filter((item) => item.group === group).flatMap((item) => {
+            const latest = latestValid(item);
+            if (!latest) return [];
+            const drop = dropById.get(item.id);
+            return [{
+              id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price,
+              drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} key={item.id} />,
+            }];
+          });
+          const sorted = inGroup.toSorted((a, b) => b.saving - a.saving || b.drop - a.drop || a.name.localeCompare(b.name));
+          return { total: sorted.length, products: sorted.slice(0, 30) };
+        })(),
       }))} />
       <SubscribeForm />
     </>

@@ -27,6 +27,8 @@ export function ProgressivePhoto({ src, width, height, className = "", kind = "l
         className={`${className}${detail ? "" : " photo-preview"}`}
         src={src} alt="" width={width} height={height} priority={priority}
         sizes={detail ? PHOTO_SIZES : PREVIEW_SIZES}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         unoptimized
       />
       <Image
@@ -34,6 +36,8 @@ export function ProgressivePhoto({ src, width, height, className = "", kind = "l
         src={src} alt="" width={width} height={height} priority={priority}
         sizes={sizes ?? (detail ? HD_PHOTO_SIZES : PHOTO_SIZES)}
         onLoad={() => setSharp(true)}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         unoptimized
       />
     </span>

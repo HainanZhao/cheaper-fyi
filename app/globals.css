@@ -424,3 +424,8 @@ body[data-holiday] .mast .brand-mark { background: var(--holiday-mark, #ef9b7c);
 .search-pager { display: flex; gap: 14px; align-items: center; margin-top: 22px; font-size: 14px; }
 .search-all { margin: 8px 0 0; font-size: 13px; }
 .search-all a { color: var(--ink); font-weight: 700; }
+
+/* Home renders only the top of each basket; offscreen cards skip layout/paint. */
+.product-card { content-visibility: auto; contain-intrinsic-size: 280px 320px; }
+.group-more { margin: 14px 0 0; font-size: 14px; }
+.group-more a { color: var(--ink); font-weight: 700; }

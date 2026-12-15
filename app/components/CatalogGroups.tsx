@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 type Product = { id: number; name: string; price: number; drop: number; saving: number; card: ReactNode };
-type Group = { id: string; label: string; description: string; monthlyTotal: string; products: Product[] };
+type Group = { id: string; label: string; description: string; monthlyTotal: string; products: Product[]; total: number };
 type SortOrder = "saving" | "drops" | "price-asc" | "price-desc" | "name";
 
 const nameOrder = new Intl.Collator("en-SG", { numeric: true, sensitivity: "base" });
@@ -30,7 +31,7 @@ export default function CatalogGroups({ groups }: { groups: Group[] }) {
           <option value="name">Name, A to Z</option>
         </select>
       </label>
-      {groups.map(({ id, label, description, monthlyTotal, products }) => (
+      {groups.map(({ id, label, description, monthlyTotal, products, total }) => (
         <section key={id} id={id}>
           <div className="group-head">
             <h2>{label}</h2>
@@ -38,7 +39,16 @@ export default function CatalogGroups({ groups }: { groups: Group[] }) {
           </div>
           <p className="group-desc">{description}</p>
           {products.length ? (
-            <ul className="product-grid">{products.toSorted(compare[sort]).map(({ card }) => card)}</ul>
+            <>
+              <ul className="product-grid">{products.toSorted(compare[sort]).map(({ card }) => card)}</ul>
+              {total > products.length && (
+                <p className="group-more">
+                  <Link href={`/search?group=${encodeURIComponent(id)}`}>
+                    See all {total.toLocaleString("en-SG")} items in this basket →
+                  </Link>
+                </p>
+              )}
+            </>
           ) : <p className="empty">No items available in this basket.</p>}
         </section>
       ))}

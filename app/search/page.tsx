@@ -1,27 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { daysSinceLatest, fmt, fmtDate } from "../../lib/data";
-import { searchCatalogue } from "../../lib/search";
+import { searchByGroup, searchCatalogue } from "../../lib/search";
 import { ProgressivePhoto } from "../components/ProgressivePhoto";
 
 export const metadata: Metadata = { title: "Search tracked prices — cheaper.fyi" };
 
 const STALE_DAYS = 3;
 
-function pageHref(q: string, page: number) {
+function pageHref(q: string, page: number, group?: string) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
+  if (group) params.set("group", group);
   if (page > 1) params.set("page", String(page));
   const s = params.toString();
   return s ? `/search?${s}` : "/search";
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
-  const { q = "", page } = await searchParams;
-  const result = await searchCatalogue(q, Number(page ?? 1));
-  const searched = result.terms.length > 0;
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; group?: string }> }) {
+  const { q = "", page, group } = await searchParams;
+  const byGroup = group === "core" || group === "durables" || group === "optional" ? group : undefined;
+  const result = byGroup ? await searchByGroup(byGroup, Number(page ?? 1)) : await searchCatalogue(q, Number(page ?? 1));
+  const searched = result.terms.length > 0 || Boolean(byGroup);
 
-  const status = !searched
+  const status = byGroup
+    ? `${result.total.toLocaleString("en-SG")} items in this basket`
+    : !searched
     ? "Search the prices we track — type a product, brand or category."
     : result.total === 0
       ? `No tracked items match “${result.query}”.`
@@ -73,9 +77,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
       {result.pages > 1 && (
         <nav className="search-pager" aria-label="Search result pages">
-          {result.page > 1 && <Link href={pageHref(result.query, result.page - 1)} rel="prev">← Previous</Link>}
+          {result.page > 1 && <Link href={pageHref(result.query, result.page - 1, byGroup)} rel="prev">← Previous</Link>}
           <span>Page {result.page} of {result.pages}</span>
-          {result.page < result.pages && <Link href={pageHref(result.query, result.page + 1)} rel="next">Next →</Link>}
+          {result.page < result.pages && <Link href={pageHref(result.query, result.page + 1, byGroup)} rel="next">Next →</Link>}
         </nav>
       )}
 

@@ -154,3 +154,48 @@ export async function searchCatalogue(rawQuery: string, rawPage = 1): Promise<Se
     perPage: PER_PAGE,
   };
 }
+
+
+/** Every public item in a basket, for the homepage "see all" links. */
+export async function searchByGroup(rawGroup: string, rawPage = 1): Promise<SearchResult> {
+  const group = rawGroup === "durables" || rawGroup === "optional" ? rawGroup : "core";
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  if (!hasDb()) {
+    const all = getItems().filter((item) => item.group === group).map((item) => {
+      const latest = latestValid(item);
+      return {
+        id: item.id, name: item.name, category: item.category, unit: item.unit,
+        price: latest?.price ?? null, retailer: latest?.retailer ?? null,
+        observedAt: latest?.observedAt ?? null, image: catalogPhoto(item, latest)?.src ?? null,
+      } satisfies SearchHit;
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    return { query: "", terms: [], hits: all.slice((page - 1) * PER_PAGE, page * PER_PAGE), total: all.length, page, pages: Math.ceil(all.length / PER_PAGE), perPage: PER_PAGE };
+  }
+  const [countRow] = await query<{ count: string }>("SELECT count(*) AS count FROM items WHERE grp = $1", [group]);
+  const rows = await query<Row>(
+    `SELECT i.id, i.name, i.category, i.unit,
+            o.price_sgd::float8 AS price, o.retailer, o.observed_at, p.blob_url
+       FROM items i
+       LEFT JOIN LATERAL (
+         SELECT price_sgd, retailer, observed_at, image_hash
+           FROM observations
+          WHERE item_id = i.id AND price_sgd > 0 AND NOT exclude_from_drops
+          ORDER BY observed_at DESC LIMIT 1
+       ) o ON TRUE
+       LEFT JOIN product_images p ON p.hash = o.image_hash
+      WHERE i.grp = $1
+      ORDER BY i.name
+      LIMIT $2 OFFSET $3`,
+    [group, PER_PAGE, (page - 1) * PER_PAGE],
+  );
+  const total = Number(countRow?.count ?? 0);
+  return {
+    query: "", terms: [], total, page, pages: Math.ceil(total / PER_PAGE), perPage: PER_PAGE,
+    hits: rows.map((row) => ({
+      id: row.id, name: row.name, category: row.category, unit: row.unit,
+      price: row.price, retailer: row.retailer,
+      observedAt: row.observed_at ? new Date(row.observed_at).toISOString() : null,
+      image: row.blob_url,
+    })),
+  };
+}
