@@ -1,9 +1,5 @@
-/**
- * Keyword search across the tracked catalogue. The catalogue is ~1,300 items, so
- * the database does the filtering (all terms must appear somewhere in the name,
- * category or unit) and ranks name matches above category matches. Without a
- * database it falls back to the bundled/in-memory items so local dev still works.
- */
+import { SearchIndex, type Listing } from "./search-index";
+import type { Group } from "./data";
 import bundledPhotos from "../data/catalog-photos.json";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
 import { getItems, latestValid } from "./data";
@@ -58,26 +54,20 @@ type Row = {
   observed_at: Date | string | null;
   image_source_url: string | null;
   image_hash: string | null;
-  total: string;
+  grp: Group;
   blob_url: string | null;
 };
 
-const escapeRegex = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Apply the photo and price requirements before counting or paging. The same
-// query serves suggestions, full-text results and baskets.
-async function fromDb(terms: string[], page: number, group?: string) {
-  const words = terms.map(term => `\\y${escapeRegex(term)}\\y`);
-  const phrase = `\\y${terms.map(escapeRegex).join("\\s*")}`;
+// Fetch one public listing per product, never the full observation history.
+async function databaseListings(): Promise<Listing[]> {
   const sources = Object.entries(bundledPhotos).flatMap(([id, urls]) =>
     [urls].flat().map(url => ({ id: Number(id), url })));
   const rows = await query<Row>(
     `WITH bundle AS (
        SELECT * FROM jsonb_to_recordset($1::jsonb) AS b(id integer, url text)
      )
-     SELECT i.id, i.name, i.category, i.unit, o.price_sgd::float8 AS price,
-            o.retailer, o.observed_at, p.blob_url, photo.image_hash, photo.image_source_url,
-            count(*) OVER () AS total
+     SELECT i.id, i.name, i.category, i.unit, i.grp, o.price_sgd::float8 AS price,
+            o.retailer, o.observed_at, p.blob_url, photo.image_hash, photo.image_source_url
        FROM items i
        JOIN LATERAL (
          SELECT method, source_url FROM observations
@@ -98,90 +88,72 @@ async function fromDb(terms: string[], page: number, group?: string) {
        LEFT JOIN product_images p ON p.hash = photo.image_hash
       WHERE o.price_sgd > 0 AND o.source_url <> '' AND o.retailer <> ''
         AND (photo.image_hash IS NOT NULL OR photo.image_source_url IS NOT NULL
-             OR EXISTS (SELECT FROM bundle WHERE id = i.id AND url = o.source_url))
-        AND ($2::text IS NULL OR i.grp = $2)
-        AND (i.name || ' ' || i.category || ' ' || i.unit) ILIKE ALL ($3::text[])
-      ORDER BY CASE WHEN $2 IS NOT NULL THEN 0 WHEN i.name ~* $4 THEN 0
-                    WHEN i.name ~* ALL ($5::text[]) THEN 1 ELSE 2 END,
-               CASE WHEN $2 IS NULL THEN length(i.name) END, i.name, i.id
-      LIMIT $6 OFFSET $7`,
-    [JSON.stringify(sources), group ?? null, terms.map(t => `%${t}%`), phrase, words, PER_PAGE, (page - 1) * PER_PAGE],
+             OR EXISTS (SELECT FROM bundle WHERE id = i.id AND url = o.source_url))`,
+    [JSON.stringify(sources)],
   );
-  return {
-    total: Number(rows[0]?.total ?? 0),
-    hits: rows.map(row => ({
-      id: row.id, name: row.name, category: row.category, unit: row.unit,
-      price: row.price, retailer: row.retailer,
-      observedAt: row.observed_at ? new Date(row.observed_at).toISOString() : null,
-      image: row.blob_url || (row.image_source_url ? `/api/photo?u=${encodeURIComponent(row.image_source_url)}`
-        : row.image_hash ? `/api/product-image/${row.image_hash}` : `/catalog/${row.id}.webp`),
-    })),
-  };
+  return rows.map(row => ({
+    group: row.grp,
+    id: row.id, name: row.name, category: row.category, unit: row.unit,
+    price: row.price, retailer: row.retailer,
+    observedAt: row.observed_at ? new Date(row.observed_at).toISOString() : null,
+    image: row.blob_url || (row.image_source_url ? `/api/photo?u=${encodeURIComponent(row.image_source_url)}`
+      : row.image_hash ? `/api/product-image/${row.image_hash}` : `/catalog/${row.id}.webp`),
+  }));
 }
 
-function fromMemory(terms: string[], phrase: string): SearchHit[] {
-  const matching = getItems().filter(isPublicProduct).filter((item) => matchesTerms(`${item.name} ${item.category} ${item.unit}`, terms));
-  const scored = matching.map((item) => {
-    const latest = latestValid(item);
-    const name = item.name.toLowerCase();
-    const score = name.includes(phrase) ? 0 : terms.every((term) => name.includes(term)) ? 1 : 2;
+function snapshotListings(): Listing[] {
+  return getItems().filter(isPublicProduct).map(item => {
+    const latest = latestValid(item)!;
     return {
-      score,
-      hit: {
-        id: item.id,
-        name: item.name,
-        category: item.category,
-        unit: item.unit,
-        price: latest?.price ?? null,
-        retailer: latest?.retailer ?? null,
-        observedAt: latest?.observedAt ?? null,
-        image: catalogPhoto(item, latest)?.src ?? null,
-      } satisfies SearchHit,
+      id: item.id, group: item.group, name: item.name, category: item.category, unit: item.unit,
+      price: latest.price, retailer: latest.retailer ?? null, observedAt: latest.observedAt,
+      image: catalogPhoto(item, latest)?.src ?? null,
     };
   });
-  return scored.sort((a, b) => a.score - b.score || a.hit.name.length - b.hit.name.length || a.hit.name.localeCompare(b.hit.name)).map((entry) => entry.hit);
 }
 
-export async function searchCatalogue(rawQuery: string, rawPage = 1): Promise<SearchResult> {
-  const queryText = rawQuery.trim();
-  const terms = searchTerms(queryText);
-  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-  if (terms.length === 0) return { query: queryText, terms, hits: [], total: 0, page: 1, pages: 0, perPage: PER_PAGE };
+// Each warm process shares one build across concurrent search and suggestion
+// requests. TTL bounds staleness on workers that did not receive revalidation.
+type Snapshot = { index: SearchIndex; expires: number };
+type IndexCache = { snapshot?: Snapshot; loading?: Promise<SearchIndex> };
+const shared = globalThis as typeof globalThis & { cheaperSearchCache?: IndexCache };
+const ttl = 5 * 60_000;
+let bundledIndex: SearchIndex | undefined;
 
-  const phrase = terms.join(" ");
-  if (hasDb()) {
-    const { hits, total } = await fromDb(terms, page);
-    return { query: queryText, terms, hits, total, page, pages: Math.ceil(total / PER_PAGE), perPage: PER_PAGE };
-  }
-  const all = fromMemory(terms, phrase);
-  const total = all.length;
-  return {
-    query: queryText,
-    terms,
-    hits: all.slice((page - 1) * PER_PAGE, page * PER_PAGE),
-    total,
-    page,
-    pages: Math.ceil(total / PER_PAGE),
-    perPage: PER_PAGE,
-  };
+export function invalidateSearchIndex() {
+  // Detach in-flight loads too, so an old scan can't overwrite the next one.
+  shared.cheaperSearchCache = {};
 }
 
-
-/** Every public item in a basket, for the homepage "see all" links. */
-export async function searchByGroup(rawGroup: string, rawPage = 1): Promise<SearchResult> {
-  const group = rawGroup === "durables" || rawGroup === "optional" ? rawGroup : "core";
-  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-  if (!hasDb()) {
-    const all = getItems().filter(isPublicProduct).filter((item) => item.group === group).map((item) => {
-      const latest = latestValid(item);
-      return {
-        id: item.id, name: item.name, category: item.category, unit: item.unit,
-        price: latest?.price ?? null, retailer: latest?.retailer ?? null,
-        observedAt: latest?.observedAt ?? null, image: catalogPhoto(item, latest)?.src ?? null,
-      } satisfies SearchHit;
-    }).sort((a, b) => a.name.localeCompare(b.name));
-    return { query: "", terms: [], hits: all.slice((page - 1) * PER_PAGE, page * PER_PAGE), total: all.length, page, pages: Math.ceil(all.length / PER_PAGE), perPage: PER_PAGE };
+async function currentIndex(): Promise<SearchIndex> {
+  if (!hasDb()) return bundledIndex ??= new SearchIndex(snapshotListings());
+  const cache: IndexCache = shared.cheaperSearchCache ??= {};
+  const previous = cache.snapshot;
+  if (previous && Date.now() < previous.expires) return previous.index;
+  if (!cache.loading) {
+    cache.loading = databaseListings().then(rows => {
+      const index = new SearchIndex(rows);
+      cache.snapshot = { index, expires: Date.now() + ttl };
+      return index;
+    }).finally(() => { cache.loading = undefined; });
   }
-  const { hits, total } = await fromDb([], page, group);
-  return { query: "", terms: [], hits, total, page, pages: Math.ceil(total / PER_PAGE), perPage: PER_PAGE };
+  return cache.loading;
+}
+
+async function results(query: string, rawPage: number, group?: Group): Promise<SearchResult> {
+  const terms = searchTerms(query);
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  if (!group && !terms.length) return { query, terms, hits: [], total: 0, page: 1, pages: 0, perPage: PER_PAGE };
+  const index = await currentIndex();
+  const offset = (page - 1) * PER_PAGE;
+  const { hits, total } = group ? index.basket(group, offset, PER_PAGE) : index.search(terms, offset, PER_PAGE);
+  return { query, terms, hits, total, page, pages: Math.ceil(total / PER_PAGE), perPage: PER_PAGE };
+}
+
+export function searchCatalogue(rawQuery: string, rawPage = 1): Promise<SearchResult> {
+  return results(rawQuery.trim(), rawPage);
+}
+
+export function searchByGroup(rawGroup: string, rawPage = 1): Promise<SearchResult> {
+  return results("", rawPage, rawGroup === "durables" || rawGroup === "optional" ? rawGroup : "core");
 }

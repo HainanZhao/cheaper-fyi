@@ -18,6 +18,24 @@ Live site: `cheaper.fyi` (custom domain pending — see below) · Vercel project
   with a fresh major drop matching an item or category they follow.
 
 
+## Search performance
+
+Search, suggestions and basket pages share a read-only catalogue in each warm
+server process. The first search fetches one row per public listing from
+PostgreSQL. Concurrent requests wait for the same build. Without a database,
+the index uses the bundled snapshot.
+
+The index maps one-, two- and three-character sequences to products. Each
+query starts with the shortest matching list, checks every full term, then
+ranks name matches ahead of category and unit matches. The 256 most recently
+used result pages are cached in memory. No external search service is required.
+
+The scan revalidation endpoint clears the index in the process handling the
+request. Other processes rebuild on the first search after five minutes.
+Suggestion responses can also stay in the CDN cache for five minutes. When
+checking capacity, measure the first request separately from warm traffic,
+and include unique queries, short prefixes and full search pages.
+
 ## The false-drop rule (built into the data)
 
 A drop only counts for the **same model at the same retailer, at a current price**.
