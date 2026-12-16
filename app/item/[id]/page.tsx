@@ -1,3 +1,5 @@
+import { formatSaving } from "../../../lib/item-preview";
+import ItemPrice from "../../components/ItemPrice";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { siteUrl } from "../../../lib/email";
@@ -118,15 +120,9 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           </div>
           {latest ? (
             <>
-              <div className="hero-price">
-                <span className="now price">{fmt(latest.price)}</span>
-                <span className="per">{latest.retailer ? `at ${latest.retailer}` : ""}</span>
-              </div>
-              <p className="price-checked">
-                Price checked <time dateTime={latest.observedAt}>{fmtDate(latest.observedAt)}</time>{age > 0 ? ` · ${age}d ago` : ""}
-              </p>
-              {usage && <p className="item-usage detail-usage">{usage}</p>}
-              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% · {fmt(high! - latest.price)} below the adjusted 30-day high</span>}
+              <ItemPrice price={fmt(latest.price)} retailer={latest.retailer} observedAt={latest.observedAt} age={age} usage={usage}
+                saving={item.switchable !== "fixed" && source?.official && high && pct !== null && pct >= 1
+                  ? formatSaving(pct, high - latest.price) : undefined} />
               {source?.official && (
                 <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">Check current price at {latest.retailer ?? "the shop"} <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a></div>
               )}

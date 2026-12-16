@@ -213,22 +213,27 @@ describe("product navigation", () => {
     expect(screen.getByRole("status").textContent).toContain("Loading price history");
     expect(screen.getByRole("heading", { name: "Fresh milk" })).toBeTruthy();
     expect(document.querySelector(".item-pending .skeleton-chart")).toBeTruthy();
+    expect(document.querySelector(".item-pending .skeleton-price")).toBeTruthy();
     navigation.pending = false;
     view.rerender(link());
     expect(document.querySelector(".item-pending")).toBeNull();
   });
 
-  it("reserves the detail controls, optional content and stale warning until prices arrive", () => {
+  it("shows the last checked price and estimate while history and actions load", () => {
     navigation.pending = true;
     render(createElement(ItemLink, {
       itemName: "Fresh milk", href: "/item/2",
-      preview: { price: "S$3.20", retailer: "Shop", age: 4, usage: "Weekly purchase", saving: true },
+      preview: { price: "S$3.20", retailer: "Shop", observedAt: "2026-12-12T00:00:00Z", age: 4, usage: "Weekly purchase", saving: "↓ 20% · S$0.80 below the adjusted 30-day high", high: 4 },
     }, "Open milk"));
     const page = document.querySelector(".item-pending")!;
     expect(page.querySelectorAll(".fact")).toHaveLength(3);
-    expect(page.querySelector(".facts")?.getAttribute("aria-hidden")).toBe("true");
+    expect(page.querySelectorAll(".fact[aria-hidden=true]")).toHaveLength(1);
+    for (const text of ["S$3.20", "at Shop", "Weekly purchase", "Not confirmed for 4 days", "S$4.00", /↓ 20% · S\$0.80/]) {
+      expect(screen.getByText(text).closest(".skeleton, [aria-hidden=true]")).toBeNull();
+    }
+    expect(page.querySelector(".price-checked time")?.textContent).toBe("12 Dec 2026");
     expect(page.querySelector(".fact .warn")?.textContent).toContain("4 days");
-    for (const selector of [".detail-usage", ".save-chip", ".cta", ".item-alert-link"]) {
+    for (const selector of [".cta", ".item-alert-link"]) {
       expect(page.querySelector(selector)?.classList.contains("skeleton")).toBe(true);
     }
   });

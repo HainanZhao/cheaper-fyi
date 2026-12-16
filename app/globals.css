@@ -479,12 +479,12 @@ body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; backgro
 .skeleton-title { width: 95%; height: clamp(80px, 10vw, 130px); }
 .item-loading .skeleton:not(.product-photo-frame) { color: transparent; border-color: transparent; background-color: var(--tint); cursor: default; user-select: none; }
 .hero-item .cta, .hero-item .save-chip, .hero-item .item-alert-link { vertical-align: top; }
-.item-loading .price-checked { width: fit-content; min-width: 60%; }
-.item-loading .fact > * { visibility: hidden; }
+.item-loading .price-checked.skeleton { width: fit-content; min-width: 60%; }
+.item-loading .fact[aria-hidden] > * { visibility: hidden; }
 .item-loading .fact { position: relative; overflow: hidden; }
 .skeleton-chart { height: 260px; }
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton:not(:has(img))::after, .item-loading .fact::after {
+  .skeleton:not(:has(img))::after, .item-loading .fact[aria-hidden]::after {
     content: ""; position: absolute; inset: 0;
     background: linear-gradient(105deg, transparent 20%, #ffffff87 50%, transparent 80%);
     animation: item-shimmer 1.45s ease-in-out infinite;
