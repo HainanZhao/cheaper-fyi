@@ -15,7 +15,7 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
@@ -477,13 +477,14 @@ main > section.more-reversals { margin-top: 28px; }
 body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; background: var(--bg); }
 .skeleton { background-color: var(--tint); border-radius: 8px; position: relative; overflow: hidden; }
 .skeleton-title { width: 95%; height: clamp(80px, 10vw, 130px); }
-.skeleton-price { width: 42%; height: 44px; margin-top: 20px; }
-.skeleton-line { width: 62%; height: 14px; margin-top: 12px; }
-.skeleton-action { width: 85%; height: 48px; margin-top: 23px; border-radius: 24px; }
-.skeleton-fact { height: 88px; }
+.item-loading .skeleton:not(.product-photo-frame) { color: transparent; border-color: transparent; background-color: var(--tint); cursor: default; user-select: none; }
+.hero-item .cta, .hero-item .save-chip, .hero-item .item-alert-link { vertical-align: top; }
+.item-loading .price-checked { width: fit-content; min-width: 60%; }
+.item-loading .fact > * { visibility: hidden; }
+.item-loading .fact { position: relative; overflow: hidden; }
 .skeleton-chart { height: 260px; }
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton:not(:has(img))::after {
+  .skeleton:not(:has(img))::after, .item-loading .fact::after {
     content: ""; position: absolute; inset: 0;
     background: linear-gradient(105deg, transparent 20%, #ffffff87 50%, transparent 80%);
     animation: item-shimmer 1.45s ease-in-out infinite;

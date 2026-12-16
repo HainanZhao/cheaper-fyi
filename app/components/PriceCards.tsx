@@ -1,3 +1,4 @@
+import type { ItemPreview } from "./ItemSkeleton";
 import ItemLink from "./ItemLink";
 import { fmt, fmtDate } from "../../lib/format";
 import { ProgressivePhoto } from "./ProgressivePhoto";
@@ -5,13 +6,13 @@ import { ProgressivePhoto } from "./ProgressivePhoto";
 export type ProductTileData = {
   id: number; src: string; title: string; variant?: string; retailer: string;
   price: string; high?: string; pct?: number; saving?: string;
-  fixed: boolean; warning?: string; age?: number; usage?: string;
+  preview?: ItemPreview; fixed: boolean; warning?: string; age?: number; usage?: string;
 };
 
 export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: string }) {
   return (
     <li>
-      <ItemLink itemName={card.title} href={`/item/${card.id}`} className="product-card" prefetch={false}>
+      <ItemLink itemName={card.title} preview={card.preview} href={`/item/${card.id}`} className="product-card" prefetch={false}>
         <span className="product-card-photo">
           <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} />
         </span>
@@ -41,7 +42,7 @@ type Reversal = {
 };
 
 export type ReversalTileData = {
-  id: number; title: string; src?: string; retailer?: string | null; count: number; events: Reversal[];
+  id: number; title: string; src?: string; retailer?: string | null; count: number; events: Reversal[]; preview?: ItemPreview;
 };
 
 export function ReversalTrace({ event }: { event: Reversal }) {
@@ -60,10 +61,10 @@ export function ReversalTrace({ event }: { event: Reversal }) {
   );
 }
 
-export function ReversalTile({ card: { id, title, src, events, retailer, count }, archived = false }: { card: ReversalTileData; archived?: boolean }) {
+export function ReversalTile({ card: { id, title, src, events, retailer, count, preview }, archived = false }: { card: ReversalTileData; archived?: boolean }) {
   const [latest, ...earlier] = events;
   return (
-    <ItemLink itemName={title} className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
+    <ItemLink itemName={title} preview={preview} className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
       <div className="reversal-product">
         {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" />}
         <div>

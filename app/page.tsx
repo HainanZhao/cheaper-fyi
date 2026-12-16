@@ -1,3 +1,4 @@
+import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/email";
 import Link from "next/link";
@@ -43,6 +44,7 @@ function productTile(item: Item, drop?: Drop, shopPromo = false): ProductTileDat
   const status = shopPromo ? " · shop promo" : days && days >= 1 ? ` · dropped ${days}d ago` : drop ? " · dropped today" : "";
   const saving = drop && monthlySaving(drop);
   return {
+    preview: itemPreview(item, drop !== undefined),
     id: item.id, src: photo.src, title: photo.title ?? item.name,
     variant: photo.variant ?? (item.unit !== "each" ? item.unit : undefined),
     retailer: (latest.retailer ?? "") + status, price: fmt(drop?.latest ?? latest.price),
@@ -66,7 +68,7 @@ function CatchCard({ c, sizes }: { c: Catch; sizes?: string }) {
   if (!photo) return null;
   return (
     <li>
-      <ItemLink itemName={c.item.name} href={`/item/${c.item.id}`} className="product-card catch-card">
+      <ItemLink itemName={photo.title ?? c.item.name} preview={itemPreview(c.item, c.realIsSaving)} href={`/item/${c.item.id}`} className="product-card catch-card">
         <span className="product-card-photo">
           <ProgressivePhoto src={photo.src} width={256} height={152} sizes={sizes} />
         </span>
@@ -88,7 +90,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
   const photo = catalogPhoto(drop.item);
   if (!photo) return null;
   return (
-    <ItemLink itemName={photo.title ?? drop.item.name} href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
+    <ItemLink itemName={photo.title ?? drop.item.name} preview={itemPreview(drop.item, true)} href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
       <div className="featured-photo">
         <ProgressivePhoto src={photo.src} width={160} height={160} sizes="(max-width: 520px) 92px, 160px" />
       </div>

@@ -1,3 +1,4 @@
+import { itemPreview } from "../../lib/item-preview";
 import { archivedReversal, type ReversalGroup } from "../../lib/reversals";
 import { catalogPhoto } from "../../lib/catalog-photos";
 import ExpandCards from "./ExpandCards";
@@ -6,6 +7,7 @@ import { ReversalTile, type ReversalTileData } from "./PriceCards";
 function reversalTile({ item, events }: ReversalGroup): ReversalTileData {
   const photo = catalogPhoto(item);
   return {
+    preview: itemPreview(item),
     id: item.id, src: photo?.src, title: photo?.title ?? item.name,
     retailer: events[0].before.retailer, count: events.length,
     events: events.slice(0, 3).map(({ before, peak, after, days }) => ({

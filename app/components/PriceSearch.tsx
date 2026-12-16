@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { ItemPreview } from "./ItemSkeleton";
 import ItemLink from "./ItemLink";
 import { useEffect, useState } from "react";
 
-type Hit = { id: number; name: string; price: string };
+type Hit = ItemPreview & { id: number; name: string; price: string };
 type Result = { hits: Hit[]; total: number };
 type SearchState = "idle" | "loading" | "ready" | "error";
 
@@ -127,9 +128,9 @@ export default function PriceSearch() {
         <p className="search-count" role="status">{terms ? status : ""}</p>
         {terms && (
           <ul id="price-search-options" role="listbox" aria-label="Matching products">
-            {hits.map(({ id, name, price }, index) => (
+            {hits.map(({ id, name, price, ...preview }, index) => (
               <li key={id} role="presentation">
-                <ItemLink itemName={name}
+                <ItemLink itemName={name} preview={{ ...preview, price }}
                   id={`price-search-option-${id}`}
                   role="option"
                   aria-selected={activeIndex === index}

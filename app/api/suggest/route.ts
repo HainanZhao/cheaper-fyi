@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fmt } from "../../../lib/data";
+import { searchPreview } from "../../../lib/item-preview";
 import { searchCatalogue } from "../../../lib/search";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +11,9 @@ export async function GET(req: Request) {
   const result = await searchCatalogue(q, 1);
   return NextResponse.json({
     total: result.total,
-    hits: result.hits.slice(0, 8).map((hit) => ({ id: hit.id, name: hit.name, price: hit.price === null ? "No price yet" : fmt(hit.price) })),
+    hits: result.hits.slice(0, 8).map(hit => {
+      const preview = searchPreview(hit);
+      return { id: hit.id, name: hit.name, ...preview, price: preview.price ?? "No price yet" };
+    }),
   }, { headers: { "Cache-Control": "public, max-age=30, s-maxage=300, stale-while-revalidate=60" } });
 }

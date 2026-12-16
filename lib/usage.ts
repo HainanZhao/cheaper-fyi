@@ -1,3 +1,4 @@
+import { fmt } from "./format";
 import usage from "../data/usage.json";
 
 type Usage = { perMonth?: number; lastsYears?: number; qty?: number; label?: string };
@@ -26,4 +27,11 @@ export function usageLabel(itemId: number, unit: string): string {
   if (/per month/.test(unit) && n === 1) return "monthly bill";
   if (n >= 1) return `${n} a month`;
   return `one every ${Math.round(1 / n)} months`;
+}
+
+export function detailUsage(id: number, unit: string, price: number | null): string | undefined {
+  const usage = usageLabel(id, unit);
+  const frequency = perMonth(id);
+  if (!usage || price === null || frequency <= 0 || frequency === 1) return;
+  return `${usage[0].toUpperCase() + usage.slice(1)} — about ${fmt(price * frequency)} a month for ${HOUSEHOLD}`;
 }

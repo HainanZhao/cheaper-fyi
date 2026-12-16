@@ -1,3 +1,4 @@
+import { searchPreview } from "../../lib/item-preview";
 import ItemLink from "../components/ItemLink";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,10 +53,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {result.hits.length > 0 && (
         <ul className="search-grid">
           {result.hits.map((hit) => {
-            const age = hit.observedAt ? Math.floor((Date.now() - new Date(hit.observedAt).getTime()) / 86_400_000) : null;
+            const preview = searchPreview(hit);
             return (
               <li key={hit.id}>
-                <ItemLink itemName={hit.name} href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
+                <ItemLink itemName={hit.name} preview={preview} href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
                   <span className="search-hit-photo">
                     {hit.image
                       ? <ProgressivePhoto src={hit.image} width={168} height={120} sizes="84px" />
@@ -68,7 +69,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                       {hit.price !== null ? <span className="price">{fmt(hit.price)}</span> : <span className="item-meta">No price yet</span>}
                       {hit.retailer && <span className="item-meta">{hit.retailer}</span>}
                     </span>
-                    {hit.observedAt && <span className="item-meta">Checked {fmtDate(hit.observedAt)}{age !== null && age >= STALE_DAYS ? ` · ${age} days old` : ""}</span>}
+                    {hit.observedAt && <span className="item-meta">Checked {fmtDate(hit.observedAt)}{preview.age >= STALE_DAYS ? ` · ${preview.age} days old` : ""}</span>}
                   </span>
                 </ItemLink>
               </li>

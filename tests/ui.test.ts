@@ -218,6 +218,21 @@ describe("product navigation", () => {
     expect(document.querySelector(".item-pending")).toBeNull();
   });
 
+  it("reserves the detail controls, optional content and stale warning until prices arrive", () => {
+    navigation.pending = true;
+    render(createElement(ItemLink, {
+      itemName: "Fresh milk", href: "/item/2",
+      preview: { price: "S$3.20", retailer: "Shop", age: 4, usage: "Weekly purchase", saving: true },
+    }, "Open milk"));
+    const page = document.querySelector(".item-pending")!;
+    expect(page.querySelectorAll(".fact")).toHaveLength(3);
+    expect(page.querySelector(".facts")?.getAttribute("aria-hidden")).toBe("true");
+    expect(page.querySelector(".fact .warn")?.textContent).toContain("4 days");
+    for (const selector of [".detail-usage", ".save-chip", ".cta", ".item-alert-link"]) {
+      expect(page.querySelector(selector)?.classList.contains("skeleton")).toBe(true);
+    }
+  });
+
   it("waits for deliberate focus and cancels brief visits", () => {
     render(link());
     const anchor = screen.getByRole("link");

@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, priceReview, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
-import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
+import ItemFacts from "../../components/ItemFacts";
+import { detailUsage } from "../../../lib/usage";
 import { catalogPhoto, isPublicProduct } from "../../../lib/catalog-photos";
 import { ProgressivePhoto } from "../../components/ProgressivePhoto";
 import SubscribeForm from "../../components/SubscribeForm";
@@ -92,7 +93,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   if (!item.latest || !latest || !photo || !isPublicProduct(item)) notFound();
   const { high, reversals } = priceReview(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
-  const usage = usageLabel(item.id, item.unit);
+  const usage = detailUsage(item.id, item.unit, latest.price);
   const source = describeSource(latest?.retailer, latest?.sourceUrl);
   const pct = latest && high && latest.price < high ? ((high - latest.price) / high) * 100 : null;
   const lowest = hist.filter((h) => !h.excludeFromDrops).reduce<number | null>((m, h) => (m === null || h.price < m ? h.price : m), null);
@@ -124,11 +125,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               <p className="price-checked">
                 Price checked <time dateTime={latest.observedAt}>{fmtDate(latest.observedAt)}</time>{age > 0 ? ` · ${age}d ago` : ""}
               </p>
-              {usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
-                <p className="item-usage detail-usage">
-                  {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
-                </p>
-              )}
+              {usage && <p className="item-usage detail-usage">{usage}</p>}
               {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% · {fmt(high! - latest.price)} below the adjusted 30-day high</span>}
               {source?.official && (
                 <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">Check current price at {latest.retailer ?? "the shop"} <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a></div>
@@ -147,17 +144,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
 
-      {latest && (
-        <dl className="facts">
-          <div className="fact"><dt>Adjusted 30-day high</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
-          <div className="fact"><dt>Lowest in shown history</dt><dd className="price">{lowest !== null ? fmt(lowest) : "—"}</dd></div>
-          <div className="fact">
-            <dt>Last trusted check</dt>
-            <dd><time dateTime={latest.observedAt}>{fmtDate(latest.observedAt)}</time></dd>
-            {age >= 3 && <span className="badge warn">Not confirmed for {age} days</span>}
-          </div>
-        </dl>
-      )}
+      <ItemFacts values={{ high, lowest }} observedAt={latest.observedAt} age={age} />
 
       {hist.length > 0 && (
         <section className="history">
