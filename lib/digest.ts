@@ -1,7 +1,7 @@
 import { comparableHistory, latestValid, loadItems, majorDrops, type Drop, type Item } from "./data";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
 import { hasDb, query } from "./db";
-import { mailConfigured, sendEmail } from "./email";
+import { isValidEmail, sendEmail } from "./email";
 import { digestEmail } from "./email-templates";
 import { ensureSubscriberSchema } from "./subscribers";
 import { matchesAlertSubscription, type AlertTag } from "./tags";
@@ -30,13 +30,29 @@ export function digestMessage(drops: Drop[], unsubscribeToken: string) {
   });
 }
 
-export async function sendDailyDigest() {
-  if (!mailConfigured()) return { skipped: "Sender.net is not configured", sent: 0, failed: 0 };
+function checkConfiguration() {
+  if (!process.env.SENDER_API_KEY?.trim()) throw new Error("SENDER_API_KEY is missing");
+  if (!isValidEmail(process.env.SENDER_FROM_EMAIL)) throw new Error("SENDER_FROM_EMAIL must be a complete sender address");
   if (!hasDb()) throw new Error("DATABASE_URL is not set");
+}
 
+async function today() {
+  checkConfiguration();
   const date = singaporeDate.format(new Date());
   const drops = dailyDrops((await loadItems()).filter(isPublicProduct), date);
-  const result = { sent: 0, failed: 0 };
+  return { date, drops };
+}
+
+/** Read-only workflow check. Never fetch subscriber addresses, claim a send or call Sender. */
+export async function checkDailyDigest() {
+  const { date, drops } = await today();
+  await query("SELECT tags, item_ids, confirmed_at, last_digest_on, unsub_token FROM subscribers LIMIT 0");
+  return { date, eligibleDrops: drops.length, checkOnly: true };
+}
+
+export async function sendDailyDigest() {
+  const { date, drops } = await today();
+  const result = { eligibleDrops: drops.length, sent: 0, failed: 0 };
   if (drops.length === 0) return result;
 
   await ensureSubscriberSchema();

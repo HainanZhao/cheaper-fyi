@@ -150,6 +150,12 @@ fails. Item pages render on demand so new products can appear after a scan witho
    transactional API (`POST https://api.sender.net/v2/message/send`). Never put the key
    in chat, code, or git.
 
+   The digest runs once after both scan shards succeed. GitHub Actions also
+   accepts the legacy `SENDGRID_FROM_EMAIL` secret as a fallback for the sender
+   address. To validate the configuration, database schema and qualifying drops
+   without sending email, run `gh workflow run scan.yml -f check_alerts_only=true`.
+   This check does not verify provider acceptance or inbox delivery.
+
    Email signups are double opt-in: the address gets one "Confirm your email" message (at
    most one per hour) and receives alerts only after the owner taps confirm. Every alert has an
    Unsubscribe button using a random per-subscriber token (never the address) plus

@@ -10,6 +10,10 @@ on:
         description: "Dry run (check pages, save nothing)"
         type: boolean
         default: false
+      check_alerts_only:
+        description: "Check alert configuration and eligible prices without scanning or sending email"
+        type: boolean
+        default: false
       send_alerts:
         description: "Send price-drop alerts after a manual scan"
         type: boolean
@@ -19,6 +23,9 @@ concurrency: price-scan
 
 jobs:
   scan:
+    if: ${{ !inputs.check_alerts_only }}
+    outputs:
+      scan_result: ${{ steps.prices.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -44,17 +51,34 @@ jobs:
       # Reader tests use saved shop pages; if they fail, the scan would record bad prices.
       - run: npm test
         if: ${{ steps.guard.outputs.should_run != 'false' }}
-      - run: npm run scan -- ${{ inputs.dry && '--dry' || '' }} --shard=${{ matrix.shard }}/2 --feed
+      - id: prices
+        run: npm run scan -- ${{ inputs.dry && '--dry' || '' }} --shard=${{ matrix.shard }}/2 --feed
         if: ${{ steps.guard.outputs.should_run != 'false' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: https://www.cheaper.fyi
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
-      - name: Send price-drop alerts
-        if: ${{ matrix.shard == 0 && steps.guard.outputs.should_run != 'false' && !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts) }}
-        run: npm run digest
+
+  digest:
+    needs: scan
+    if: >-
+      ${{ !cancelled() && (inputs.check_alerts_only ||
+          (needs.scan.result == 'success' && needs.scan.outputs.scan_result == 'success' &&
+           !inputs.dry && (github.event_name == 'schedule' || inputs.send_alerts))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check or send price-drop alerts
+        run: npm run digest -- ${{ inputs.check_alerts_only && '--check' || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SENDER_API_KEY: ${{ secrets.SENDER_API_KEY }}
-          SENDER_FROM_EMAIL: ${{ secrets.SENDER_FROM_EMAIL }}
+          # Existing installations may still use the old sender-address name.
+          SENDER_FROM_EMAIL: ${{ secrets.SENDER_FROM_EMAIL || secrets.SENDGRID_FROM_EMAIL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
