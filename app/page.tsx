@@ -5,6 +5,8 @@ import { hasDb } from "../lib/db";
 import { groupReversals } from "../lib/reversals";
 import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
+import ExpandCards from "./components/ExpandCards";
+import { ProductTile, type ProductTileData } from "./components/PriceCards";
 import PriceSearch from "./components/PriceSearch";
 import SubscribeForm from "./components/SubscribeForm";
 import CatalogGroups from "./components/CatalogGroups";
@@ -27,57 +29,35 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 const STALE_DAYS = 3;
 const SPARSE_CARD_SIZES = "(max-width: 700px) min(260px, calc(100vw - 34px)), 280px";
 
-function ProductCard({ item, drop, shopPromo = false, prefetch = false, sizes }: { item: Item; drop?: Drop; shopPromo?: boolean; prefetch?: boolean; sizes?: string }) {
+// Send only display fields for collapsed cards, never whole product histories.
+function productTile(item: Item, drop?: Drop, shopPromo = false): ProductTileData {
   const last = item.history.at(-1);
-  const latest = latestValid(item);
-  const photo = catalogPhoto(item, latest);
-  if (!photo || !latest) return null;
+  const latest = latestValid(item)!;
+  const photo = catalogPhoto(item, latest)!;
   const monthly = monthlyCost(item);
   const usage = usageLabel(item.id, item.unit);
   const age = daysSinceLatest(item) ?? 0;
-  const price = drop?.latest ?? latest.price;
-  const pct = drop?.pct;
-  return (
-    <li>
-      <Link href={`/item/${item.id}`} className="product-card" prefetch={prefetch}>
-        <span className="product-card-photo">
-          <ProgressivePhoto src={photo.src} width={256} height={152} sizes={sizes} />
-        </span>
-        <div className="product-card-body">
-          <span className="item-name">{photo.title ?? item.name}</span>
-          {(photo.variant || (item.unit && item.unit !== "each")) && <span className="item-meta">{photo.variant ?? item.unit}</span>}
-          <span className="item-meta">
-            {latest.retailer}
-            {shopPromo ? " · shop promo" : drop && daysSince(drop.startedAt) >= 1 ? ` · dropped ${daysSince(drop.startedAt)}d ago` : drop ? " · dropped today" : ""}
-          </span>
-          <div className="product-card-prices">
-            <span className="price">{fmt(price)}</span>
-            {drop && <del>{fmt(drop.high)}</del>}
-            {pct !== undefined && pct >= 1 && <span className="down">↓ {pct.toFixed(0)}%</span>}
-          </div>
-          {drop && <SavingLine drop={drop} />}
-          {item.switchable === "fixed" && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
-          {last?.excludeFromDrops && <span className="badge warn" title={last.excludeReason}>Double-check</span>}
-          {age >= STALE_DAYS && <span className="badge warn" title="We couldn’t confirm this price recently">{age} days old</span>}
-          {monthly !== null && usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
-            <span className="item-usage">{usage} · costs ~{fmt(monthly)}/month</span>
-          )}
-        </div>
-      </Link>
-    </li>
-  );
+  const frequency = perMonth(item.id);
+  const days = drop && daysSince(drop.startedAt);
+  const status = shopPromo ? " · shop promo" : days && days >= 1 ? ` · dropped ${days}d ago` : drop ? " · dropped today" : "";
+  const saving = drop && monthlySaving(drop);
+  return {
+    id: item.id, src: photo.src, title: photo.title ?? item.name,
+    variant: photo.variant ?? (item.unit !== "each" ? item.unit : undefined),
+    retailer: (latest.retailer ?? "") + status, price: fmt(drop?.latest ?? latest.price),
+    high: drop && fmt(drop.high), pct: drop?.pct,
+    saving: drop && saving && saving >= 0.01
+      ? frequency < 1 ? `${fmt(drop.saving)} below the adjusted 30-day high` : `~${fmt(saving)}/month less vs the adjusted 30-day high`
+      : undefined,
+    fixed: item.switchable === "fixed",
+    warning: last?.excludeFromDrops ? last.excludeReason ?? "Double-check" : undefined,
+    age: age >= STALE_DAYS ? age : undefined,
+    usage: monthly !== null && usage && frequency > 0 && frequency !== 1 ? `${usage} · costs ~${fmt(monthly)}/month` : undefined,
+  };
 }
 
-// One-off purchases are spread over their lifespan, so a big discount can be a small monthly saving.
-function SavingLine({ drop }: { drop: Drop }) {
-  const monthly = monthlySaving(drop);
-  if (monthly < 0.01) return null;
-  const perMonthCount = perMonth(drop.item.id);
-  return (
-    <span className="monthly-saving">
-      {perMonthCount < 1 ? `${fmt(drop.saving)} below the adjusted 30-day high` : `~${fmt(monthly)}/month less vs the adjusted 30-day high`}
-    </span>
-  );
+function ProductCard({ item, drop, shopPromo, sizes }: { item: Item; drop?: Drop; shopPromo?: boolean; sizes?: string }) {
+  return <ProductTile card={productTile(item, drop, shopPromo)} sizes={sizes} />;
 }
 
 function CatchCard({ c, sizes }: { c: Catch; sizes?: string }) {
@@ -181,7 +161,7 @@ export default async function Home() {
           <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 5l8 8 4-4 8 9m-9 0h9V9" /></svg>Real Price Drops</h2>
           {featured && <FeaturedDrop drop={featured} />}
           {!featured && <p className="empty">No verified drops in the past 14 days. <Link href="#alerts">Get alerts →</Link></p>}
-          {otherDrops.length > 0 && <p className="empty"><a href="#other-drops">See {otherDrops.length} more ↓</a></p>}
+          {otherDrops.length > 0 && <p className="empty"><a href="#other-drops">Browse more real drops ↓</a></p>}
           <details>
             <summary>What counts as a real drop?</summary>
             We compare prices recorded at the same shop over 30 days. We exclude short spikes and compare feed prices separately from product page prices. Shop promos appear separately.
@@ -209,14 +189,7 @@ export default async function Home() {
             ))}
           </ul>
           {listedDrops.length > 12 && (
-            <details className="pending">
-              <summary>See {listedDrops.length - 12} more</summary>
-              {listedDrops.slice(12).map(drop => (
-                <Link className="item" key={drop.item.id} href={`/item/${drop.item.id}`} prefetch={false}>
-                  {drop.item.name} · {fmt(drop.latest)} {isShopPromo(drop) ? "· Shop promo" : ""}
-                </Link>
-              ))}
-            </details>
+            <ExpandCards kind="products" cards={listedDrops.slice(12).map(drop => productTile(drop.item, drop, isShopPromo(drop)))} />
           )}
         </section>
       ))}

@@ -160,3 +160,38 @@ it("keeps archived prices out of the current reversal count", async () => {
   expect(screen.getByText(/Archived case/)).toBeTruthy();
   expect(screen.queryByText(/across 1 product/)).toBeNull();
 });
+
+describe("expanded card grids", () => {
+  it("renders all 129 extra deal cards on demand and collapses them again", async () => {
+    vi.useRealTimers();
+    const { default: ExpandCards } = await import("../app/components/ExpandCards");
+    const cards = Array.from({ length: 129 }, (_, index) => ({
+      id: index + 1, src: "/catalog/1.webp", title: `Product ${index + 1}`, retailer: "Shop",
+      price: "S$8.00", high: "S$10.00", pct: 20, fixed: false,
+    }));
+    const { container } = render(createElement(ExpandCards, { kind: "products", cards }));
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    fireEvent.click(screen.getByText("See 129 more"));
+    await screen.findByText("Product 129");
+    expect(container.querySelectorAll(".product-grid .product-card img")).toHaveLength(129);
+    expect(container.querySelector(".product-card del")?.textContent).toBe("S$10.00");
+    fireEvent.click(screen.getByText("Show fewer"));
+    await screen.findByText("See 129 more");
+    expect(container.querySelectorAll(".product-card")).toHaveLength(0);
+  });
+
+  it("keeps the product photo and price trace on expanded reversals", async () => {
+    vi.useRealTimers();
+    const { MoreReversals } = await import("../app/components/ReversalPanel");
+    const { archivedReversal } = await import("../lib/reversals");
+    const group = archivedReversal();
+    const groups = Array.from({ length: 6 }, (_, id) => ({
+      ...group, item: { ...group.item, id, name: `Water ${id}` },
+    }));
+    const { container } = render(createElement(MoreReversals, { groups }));
+    fireEvent.click(screen.getByText("See 2 more products"));
+    await screen.findByText(/Water 5/);
+    expect(container.querySelectorAll(".pending .reversal-grid .trace-card .trace")).toHaveLength(2);
+    expect(container.querySelectorAll(".pending .reversal-product img")).toHaveLength(2);
+  });
+});

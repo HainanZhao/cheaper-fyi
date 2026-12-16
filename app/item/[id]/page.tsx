@@ -1,7 +1,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { siteUrl } from "../../../lib/email";
-import { ReversalTrace } from "../../components/ReversalPanel";
+import { ReversalTrace } from "../../components/PriceCards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, priceReview, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";

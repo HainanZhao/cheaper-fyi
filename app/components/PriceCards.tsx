@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { fmt, fmtDate } from "../../lib/format";
+import { ProgressivePhoto } from "./ProgressivePhoto";
+
+export type ProductTileData = {
+  id: number; src: string; title: string; variant?: string; retailer: string;
+  price: string; high?: string; pct?: number; saving?: string;
+  fixed: boolean; warning?: string; age?: number; usage?: string;
+};
+
+export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: string }) {
+  return (
+    <li>
+      <Link href={`/item/${card.id}`} className="product-card" prefetch={false}>
+        <span className="product-card-photo">
+          <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} />
+        </span>
+        <div className="product-card-body">
+          <span className="item-name">{card.title}</span>
+          {card.variant && <span className="item-meta">{card.variant}</span>}
+          <span className="item-meta">{card.retailer}</span>
+          <div className="product-card-prices">
+            <span className="price">{card.price}</span>
+            {card.high && <del>{card.high}</del>}
+            {card.pct !== undefined && card.pct >= 1 && <span className="down">↓ {card.pct.toFixed(0)}%</span>}
+          </div>
+          {card.saving && <span className="monthly-saving">{card.saving}</span>}
+          {card.fixed && <span className="badge" title="You can’t shop around for this one">Fixed</span>}
+          {card.warning && <span className="badge warn" title={card.warning}>Double-check</span>}
+          {card.age !== undefined && <span className="badge warn" title="We couldn’t confirm this price recently">{card.age} days old</span>}
+          {card.usage && <span className="item-usage">{card.usage}</span>}
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+type Reversal = {
+  before: { price: number }; peak: { price: number };
+  after: { price: number; observedAt: string }; days: number;
+};
+
+export type ReversalTileData = {
+  id: number; title: string; src?: string; retailer?: string | null; count: number; events: Reversal[];
+};
+
+export function ReversalTrace({ event }: { event: Reversal }) {
+  const { before: { price: before }, peak: { price: peak }, after: { price: after }, days } = event;
+  return (
+    <>
+      <div className="trace">
+        <span>Before<strong>{fmt(before)}</strong></span>
+        <svg aria-hidden viewBox="0 0 60 30"><path d="M1 28H19L40 3H59" /></svg>
+        <span>Peak<strong>{fmt(peak)}</strong></span>
+        <svg aria-hidden viewBox="0 0 60 30"><path d="M1 3H19L40 28H59" /></svg>
+        <span>{days ? `After ${days}d` : "Same day"}<strong>{fmt(after)}</strong></span>
+      </div>
+      <p>{Math.round((1 - after / peak) * 100)}% off the peak. {after === before ? <strong>Back to the original price. No savings.</strong> : `${fmt(Math.abs(before - after))} ${after < before ? "below" : "above"} the original price.`}</p>
+    </>
+  );
+}
+
+export function ReversalTile({ card: { id, title, src, events, retailer, count }, archived = false }: { card: ReversalTileData; archived?: boolean }) {
+  const [latest, ...earlier] = events;
+  return (
+    <Link className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
+      <div className="reversal-product">
+        {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" />}
+        <div>
+          <strong>{title} ↗</strong>
+          <small>{retailer} · {fmtDate(latest.after.observedAt)}</small>
+        </div>
+      </div>
+      <ReversalTrace event={latest} />
+      {earlier.slice(0, 2).map(event => (
+        <div className="prior-reversal" key={event.after.observedAt}>
+          <small>{fmtDate(event.after.observedAt)}</small>
+          <strong>{fmt(event.before.price)} → {fmt(event.peak.price)} → {fmt(event.after.price)}</strong>
+        </div>
+      ))}
+      {count > 3 && <small>View all {count} reversals in price history →</small>}
+    </Link>
+  );
+}
