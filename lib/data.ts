@@ -156,7 +156,7 @@ export function priceReview(item: Item, asOf = asOfNow()) {
   // Include the lead-in even when the spike straddles the window boundary.
   const series = comparableHistory(item).filter(h => Date.parse(h.observedAt) >= cutoff - 5 * dayMs && Date.parse(h.observedAt) <= asOf.getTime());
   const spikes = new Set<Obs>();
-  let reversal: Reversal | undefined;
+  const reversals: Reversal[] = [];
   const latest = series.at(-1);
   for (let i = 1; i < series.length - 1; i++) {
     const before = series[i - 1];
@@ -172,15 +172,22 @@ export function priceReview(item: Item, asOf = asOfNow()) {
           obs.sourceUrl !== before.sourceUrl || obs.retailer !== before.retailer) break;
       if (obs.price > peak.price) peak = obs;
       if (obs.price > before.price * 1.01) continue;
-      if (days >= 1 && Date.parse(obs.observedAt) >= cutoff) {
+      if (Date.parse(obs.observedAt) > Date.parse(first.observedAt) && Date.parse(obs.observedAt) >= cutoff) {
         for (let k = i; k < j; k++) spikes.add(series[k]);
-        reversal = { before, peak, after: obs, days };
+        reversals.push({ before, peak, after: obs, days });
         i = j;
       }
       break;
     }
   }
-  const valid = series.filter(h => !h.excludeFromDrops && !spikes.has(h) && Date.parse(h.observedAt) >= cutoff);
+  const reversal = reversals.at(-1);
+  // Feed and product-page prices can differ even for the same SKU. Display
+  // both in history, but use only like-for-like checks to measure savings.
+  const trusted = series.findLast(h => !h.excludeFromDrops);
+  const valid = series.filter(h => !h.excludeFromDrops && !spikes.has(h) && Date.parse(h.observedAt) >= cutoff &&
+    (h.method === "feed") === (trusted?.method === "feed") &&
+    (!h.retailer || !trusted?.retailer || h.retailer === trusted.retailer) &&
+    (!h.sourceUrl || !trusted?.sourceUrl || h.sourceUrl === trusted.sourceUrl));
   let high = valid.length ? Math.max(...valid.map(h => h.price)) : null;
   // An older, higher price must not turn a return to normal into a new deal.
   if (reversal && high !== null) {
@@ -190,7 +197,7 @@ export function priceReview(item: Item, asOf = asOfNow()) {
       high = Math.min(high, baseline);
     }
   }
-  return { high, reversal };
+  return { high, reversal, reversals };
 }
 
 export function high30(item: Item, asOf = asOfNow()): number | null {

@@ -127,3 +127,17 @@ it("matches a feed title that omits the pack size, using the product slug", asyn
   const { outcomes } = await runScan({ dry: false, onlyItems: [fpSrc.itemId], runner: "test", feed: true });
   expect(outcomes[0].result).toMatchObject({ ok: true, price: 4.2 });
 });
+
+it("persists the hold on a large feed price change", async () => {
+  const fp = SOURCES.find(s => s.retailer === "FairPrice" && s.url && s.match.length)!;
+  vi.mocked(query).mockImplementation(async sql => {
+    if (sql.includes("DISTINCT ON (item_id, source_url)")) return [{ item_id: fp.itemId, source_url: fp.url, price_sgd: "1", exclude_from_drops: false }];
+    return sql.includes("INSERT INTO scan_runs") ? [{ id: 1 }] : [];
+  });
+  const xml = `<item><g:title>${fp.match.join(" ")}</g:title><g:availability>in stock</g:availability><g:price>2.60 SGD</g:price><g:link>${fp.url}</g:link></item>`;
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(xml)));
+  await runScan({ dry: false, onlyItems: [fp.itemId], runner: "test", feed: true });
+  const insert = vi.mocked(query).mock.calls.find(([sql]) => sql.includes("INSERT INTO observations"))!;
+  expect(insert[0]).toContain("exclude_from_drops, exclude_reason");
+  expect(JSON.parse(String(insert[1]![0]))[0]).toMatchObject({ exclude_from_drops: true, exclude_reason: expect.stringContaining("held") });
+});

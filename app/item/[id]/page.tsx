@@ -25,6 +25,10 @@ export async function generateStaticParams() {
   return items.filter(isPublicProduct).slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
 }
 
+const checkTime = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "Asia/Singapore", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
 const W = 480, H = 200, PL = 92, PR = 12, PT = 16, PB = 30;
 
 function Chart({ hist: all }: { hist: Obs[] }) {
@@ -86,7 +90,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
   if (!item.latest || !latest || !photo || !isPublicProduct(item)) notFound();
-  const { high, reversal } = priceReview(item);
+  const { high, reversals } = priceReview(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const usage = usageLabel(item.id, item.unit);
   const source = describeSource(latest?.retailer, latest?.sourceUrl);
@@ -158,12 +162,16 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       {hist.length > 0 && (
         <section className="history">
           <h2>Price history</h2>
-          {reversal && (
+          {reversals.length > 0 && (
             <div className="trace-card">
-              <strong>Price reversal at {reversal.before.retailer}</strong>
-              <small>{fmtDate(reversal.before.observedAt)} – {fmtDate(reversal.after.observedAt)}</small>
-              <ReversalTrace event={reversal} />
-              <small>We excluded this brief increase when calculating savings. The chart still shows every trusted check.</small>
+              <strong>{reversals.length === 1 ? "Price reversal" : `${reversals.length} price reversals`} in 30 days</strong>
+              <small>We exclude brief spikes from savings. Feed and product page prices can differ.</small>
+              {reversals.slice().reverse().map(event => (
+                <div key={event.after.observedAt}>
+                  <small>{event.before.retailer} · {fmtDate(event.peak.observedAt)}</small>
+                  <ReversalTrace event={event} />
+                </div>
+              ))}
             </div>
           )}
           <Chart hist={hist} />
@@ -171,7 +179,8 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             {[...hist].reverse().map((h, i) => (
               <li className="item" key={`${h.observedAt}-${i}`}>
                 <span className="item-text">
-                  <span className="item-name">{fmtDate(h.observedAt)}</span>
+                  <span className="item-name">{fmtDate(h.observedAt)} · {checkTime.format(new Date(h.observedAt))} SGT</span>
+                  {h.method && <span className="item-meta">{h.method === "feed" ? "Retailer feed" : "Product page"}</span>}
                   {h.excludeFromDrops && <span className="item-meta">{h.excludeReason}</span>}
                 </span>
                 <span className={`item-price price${h.excludeFromDrops ? " bad" : ""}`}>{fmt(h.price)}</span>

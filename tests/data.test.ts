@@ -157,3 +157,27 @@ describe("brief price increases", () => {
     expect(priceReview(product([10, 10.4, 10])).reversal).toBeUndefined();
   });
 });
+
+it("excludes both same-day spikes on item 14781 from badges and alerts", () => {
+  const sourceUrl = "https://www.fairprice.com.sg/product/bcrs-life-pure-distilled-drinking-bottle-water-1-5l-13280984";
+  const times = ["14T15:58:40", "14T16:18:45", "14T16:39:31", "14T17:06:11", "15T13:14:19", "15T17:06:05", "16T07:55:14"];
+  const history = times.map((time, i) => ({
+    observedAt: `2026-12-${time}Z`, price: [1, 1, 1, 3, 1, 2.6, 1][i],
+    retailer: "FairPrice", sourceUrl, method: "fairprice",
+  }));
+  const item = { ...base, id: 14781, history, latest: history.at(-1)! };
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+  vi.spyOn(db, "hasDb").mockReturnValue(true);
+  try {
+    expect(priceReview(item).reversals.map(r => r.peak.price)).toEqual([3, 2.6]);
+    expect(priceReview(item).high).toBe(1);
+    expect(priceDrop(item)).toBeNull();
+    expect(dailyDrops([item], "2026-12-16")).toEqual([]);
+    history[5].method = "feed";
+    expect(priceReview({ ...item, history: history.slice(-2) }).high).toBe(1);
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});

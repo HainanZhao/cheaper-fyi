@@ -1,8 +1,9 @@
 import { siteUrl } from "../lib/email";
 import Link from "next/link";
-import { priceReview, type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
-import ReversalPanel from "./components/ReversalPanel";
+import { groupReversals } from "../lib/reversals";
+import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
 import PriceSearch from "./components/PriceSearch";
 import SubscribeForm from "./components/SubscribeForm";
@@ -128,10 +129,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
 export default async function Home() {
   const items = (await loadItems()).filter(isPublicProduct);
   const totals = groupTotals(items);
-  const reversals = items.flatMap(item => {
-    const event = priceReview(item).reversal;
-    return event ? [{ item, event }] : [];
-  }).sort((a, b) => b.event.after.observedAt.localeCompare(a.event.after.observedAt));
+  const reversals = groupReversals(items);
   const caught = caughtThisWeek(items);
   const caughtIds = new Set(caught.map(({ item }) => item.id));
   const confirmed = items.filter(({ id, history }) => !caughtIds.has(id) && !history.at(-1)?.excludeFromDrops);
@@ -159,11 +157,8 @@ export default async function Home() {
   };
   const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
   const promoDrops = freshDrops.filter(isShopPromo);
-  // Show both, but real history drops first; promos are labelled on the card and
-  // never win the featured slot.
-  const boardDrops = [...genuineDrops, ...promoDrops];
-  const featured = latestDate ? topDropOn(genuineDrops, latestDate) : undefined;
-  const listedDrops = featured ? boardDrops.filter((drop) => drop.item.id !== featured.item.id) : boardDrops;
+  const featured = (latestDate && topDropOn(genuineDrops, latestDate)) || genuineDrops[0];
+  const otherDrops = genuineDrops.filter(drop => drop !== featured);
 
   const latestAge = latestDate ? Math.max(0, daysSince(latestDate, new Date())) : null;
 
@@ -183,10 +178,14 @@ export default async function Home() {
 
       <div className="highlights">
         <section id="deals" className="watch">
-          <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 5l8 8 4-4 8 9m-9 0h9V9" /></svg>Price drops</h2>
+          <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 5l8 8 4-4 8 9m-9 0h9V9" /></svg>Real Price Drops</h2>
           {featured && <FeaturedDrop drop={featured} />}
-          {!featured && !listedDrops.length && <p className="empty">No recent drops. <Link href="#baskets">Browse baskets →</Link></p>}
-          {!featured && listedDrops.length > 0 && <p className="empty"><a href="#other-drops">See recent drops and shop promos ↓</a></p>}
+          {!featured && <p className="empty">No verified drops in the past 14 days. <Link href="#alerts">Get alerts →</Link></p>}
+          {otherDrops.length > 0 && <p className="empty"><a href="#other-drops">See {otherDrops.length} more ↓</a></p>}
+          <details>
+            <summary>What counts as a real drop?</summary>
+            We compare prices recorded at the same shop over 30 days. We exclude short spikes and compare feed prices separately from product page prices. Shop promos appear separately.
+          </details>
           {latestDate && (
             <p className={`last-checked${latestAge !== null && latestAge >= STALE_DAYS ? " stale" : ""}`}>
               <span aria-hidden /> Last updated <time dateTime={latestDate}>{fmtDate(latestDate)}</time>
@@ -194,12 +193,16 @@ export default async function Home() {
             </p>
           )}
         </section>
-        <ReversalPanel events={reversals} />
+        <ReversalPanel groups={reversals} />
       </div>
-      {listedDrops.length > 0 && (
-        <section id="other-drops" className="deal-panel">
-          <h2>{featured ? "More drops & shop promos" : "Drops & shop promos"}</h2>
-          <p className="panel-note">Shop promos show the retailer’s claim.</p>
+      <MoreReversals groups={reversals} />
+      {[
+        { id: "other-drops", title: "More real price drops", listedDrops: otherDrops },
+        { id: "shop-promos", title: "Shop promos", listedDrops: promoDrops },
+      ].map(({ id, title, listedDrops }) => listedDrops.length > 0 && (
+        <section key={id} id={id} className="deal-panel">
+          <h2>{title}</h2>
+          {id === "shop-promos" && <p className="panel-note">These discounts are advertised by the retailer.</p>}
           <ul className="product-grid">
             {listedDrops.slice(0, 12).map(drop => (
               <ProductCard item={drop.item} drop={drop} shopPromo={isShopPromo(drop)} key={drop.item.id} sizes={listedDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />
@@ -216,7 +219,7 @@ export default async function Home() {
             </details>
           )}
         </section>
-      )}
+      ))}
 
       {caught.length > 0 && (
         <section className="deal-panel catch-panel" aria-labelledby="catches-title">

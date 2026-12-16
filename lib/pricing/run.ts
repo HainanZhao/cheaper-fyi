@@ -225,12 +225,12 @@ async function persist(outcomes: SourceOutcome[], health: Map<string, Health>, s
     const obsRows = feedOk.map((o) => {
       const r = o.result as Extract<CheckResult, { ok: true }>;
       const image = o.image && "url" in o.image ? o.image : null;
-      return { item_id: o.itemId, price: r.price, retailer: r.retailer, source_url: r.url, image_source_url: image?.url ?? null, regular_price: r.regularPrice ?? null };
+      return { item_id: o.itemId, price: r.price, retailer: r.retailer, source_url: r.url, image_source_url: image?.url ?? null, regular_price: r.regularPrice ?? null, exclude_from_drops: r.excludeFromDrops, exclude_reason: r.excludeReason ?? null };
     });
     await query(
-      `INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, image_source_url, regular_price_sgd)
-       SELECT item_id, $2::timestamptz, price, retailer, source_url, 'feed', image_source_url, regular_price
-         FROM jsonb_to_recordset($1::jsonb) AS t(item_id int, price numeric, retailer text, source_url text, image_source_url text, regular_price numeric)
+      `INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, image_source_url, regular_price_sgd, exclude_from_drops, exclude_reason)
+       SELECT item_id, $2::timestamptz, price, retailer, source_url, 'feed', image_source_url, regular_price, exclude_from_drops, exclude_reason
+         FROM jsonb_to_recordset($1::jsonb) AS t(item_id int, price numeric, retailer text, source_url text, image_source_url text, regular_price numeric, exclude_from_drops boolean, exclude_reason text)
        ON CONFLICT (item_id, observed_at, price_sgd) DO NOTHING`,
       [JSON.stringify(obsRows), observedAt],
     );

@@ -127,9 +127,9 @@ describe("price reversals", () => {
       observedAt: `2026-12-0${day}T04:00:00Z`, price, retailer: "Test shop",
     });
     const event = { before: observation(1, 8), peak: observation(2, 12), after: observation(4, 8), days: 2 };
-    render(createElement(ReversalPanel, { events: [{
+    render(createElement(ReversalPanel, { groups: [{
       item: { id: 42, name: "Test rice", category: "Food", unit: "kg", group: "core", switchable: "switchable", history: [] },
-      event,
+      events: [event],
     }] }));
     expect(screen.queryByText("Example")).toBeNull();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/item/42");
@@ -137,4 +137,26 @@ describe("price reversals", () => {
     expect(screen.getByText("S$12.00")).toBeTruthy();
     expect(screen.getByText("After 2d")).toBeTruthy();
   });
+});
+
+it("counts repeat spikes, shows both price paths and keeps other products visible", async () => {
+  const { default: ReversalPanel, MoreReversals } = await import("../app/components/ReversalPanel");
+  const { archivedReversal, groupReversals } = await import("../lib/reversals");
+  const { item } = archivedReversal();
+  const other = { ...item, id: 42, name: "Test water", history: item.history.slice(-3) };
+  const groups = groupReversals([other, item], new Date("2026-12-16T12:00:00Z"));
+  render(createElement(ReversalPanel, { groups }));
+  render(createElement(MoreReversals, { groups }));
+  expect(screen.getByText("3 reversals across 2 products in 30 days")).toBeTruthy();
+  expect(screen.getAllByText("S$2.60")).toHaveLength(2);
+  expect(screen.getByText("S$1.00 → S$3.00 → S$1.00")).toBeTruthy();
+  expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/item/14781", "/item/42"]);
+  expect(screen.queryByText(/Archived case/)).toBeNull();
+});
+
+it("keeps archived prices out of the current reversal count", async () => {
+  const { default: ReversalPanel } = await import("../app/components/ReversalPanel");
+  render(createElement(ReversalPanel, { groups: [] }));
+  expect(screen.getByText(/Archived case/)).toBeTruthy();
+  expect(screen.queryByText(/across 1 product/)).toBeNull();
 });
