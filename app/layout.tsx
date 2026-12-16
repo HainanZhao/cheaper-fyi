@@ -17,6 +17,7 @@ export const metadata = {
 const display = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
+  style: ["normal", "italic"],
   variable: "--font-display",
 });
 
@@ -37,9 +38,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             <nav className="site-nav" aria-label="Main navigation">
               <Link href="/#deals">Price drops</Link>
+              <Link href="/#reversals">Price reversals</Link>
               <Link href="/#baskets">Baskets</Link>
               <AccountLink />
-              <Link href="/#alerts" className="nav-alerts">Get alerts <span aria-hidden>↓</span></Link>
+              <Link href="/#alerts" className="nav-alerts"><svg width="17" height="17" aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 3q7 0 7 9l2 5H3l2-5q0-9 7-9M9 20q3 4 6 0"/></svg> Get alerts</Link>
             </nav>
           </div>
         </header>
@@ -53,7 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <p>
               Prices come from retailer websites and can differ in store, so check the current price
               and availability before you buy. Drops compare the same product at the same shop with
-              its 30-day high. Shop promos repeat the retailer’s claim. Expired and conditional offers don’t count as drops.
+              its 30-day high, adjusted for brief spikes. Shop promos repeat the retailer’s claim. Expired and conditional offers don’t count as drops.
             </p>
           </div>
         </footer>

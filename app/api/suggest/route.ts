@@ -12,5 +12,5 @@ export async function GET(req: Request) {
   return NextResponse.json({
     total: result.total,
     hits: result.hits.slice(0, 8).map((hit) => ({ id: hit.id, name: hit.name, price: hit.price === null ? "No price yet" : fmt(hit.price) })),
-  });
+  }, { headers: { "Cache-Control": "public, max-age=30, s-maxage=300, stale-while-revalidate=60" } });
 }

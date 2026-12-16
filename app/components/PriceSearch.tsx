@@ -15,7 +15,8 @@ export default function PriceSearch() {
   const [searchState, setSearchState] = useState<SearchState>("idle");
   const [activeIndex, setActiveIndex] = useState(-1);
   const trimmed = query.trim();
-  const terms = trimmed.length > 0;
+  const [dismissed, setDismissed] = useState(false);
+  const terms = !dismissed && trimmed.length > 0;
 
   // Suggestions come from the catalogue search API on demand, so the homepage
   // HTML does not carry every product just for the dropdown.
@@ -77,6 +78,13 @@ export default function PriceSearch() {
             : `Showing ${hits.length} of ${total} matching items`;
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape" && terms) {
+      event.preventDefault();
+      setActiveIndex(-1);
+      setDismissed(true);
+      return;
+    }
+    if (event.key.startsWith("Arrow")) setDismissed(false);
     if (!hits.length) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -91,8 +99,8 @@ export default function PriceSearch() {
   }
 
   return (
-    <form action="/search" method="get" className="price-search" role="search" aria-label="Find a tracked item">
-      <label htmlFor="price-search">Find a product</label>
+    <form onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) { setDismissed(true); setActiveIndex(-1); } }} action="/search" method="get" className="price-search" role="search" aria-label="Find a tracked item">
+      <label className="sr-only" htmlFor="price-search">Find a product</label>
       <div className="search-controls">
         <div className="search-field">
           <span className="search-icon" aria-hidden />
@@ -102,12 +110,13 @@ export default function PriceSearch() {
             type="search"
             role="combobox"
             autoComplete="off"
-            placeholder="Try rice, milk or a brand"
+            placeholder="Find a product"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setDismissed(false); setQuery(event.target.value); }}
+            onFocus={() => setDismissed(false)}
             onKeyDown={onKeyDown}
             aria-autocomplete="list"
-            aria-controls="price-search-options"
+            aria-controls={terms ? "price-search-options" : undefined}
             aria-expanded={terms}
             aria-activedescendant={activeIndex >= 0 ? `price-search-option-${hits[activeIndex]?.id}` : undefined}
             aria-busy={searchState === "loading"}
@@ -138,7 +147,7 @@ export default function PriceSearch() {
             ))}
           </ul>
         )}
-        {total > 0 && (
+        {terms && total > 0 && (
           <p className="search-all">
             <Link href={`/search?q=${encodeURIComponent(trimmed)}`}>See all {total} {total === 1 ? "result" : "results"} →</Link>
           </p>

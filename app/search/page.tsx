@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { daysSinceLatest, fmt, fmtDate } from "../../lib/data";
+import { fmt, fmtDate } from "../../lib/data";
 import { searchByGroup, searchCatalogue } from "../../lib/search";
 import { ProgressivePhoto } from "../components/ProgressivePhoto";
 
-export const metadata: Metadata = { title: "Search tracked prices — cheaper.fyi" };
+export const metadata: Metadata = { robots: { index: false, follow: true }, title: "Search tracked prices — cheaper.fyi" };
 
 const STALE_DAYS = 3;
 
@@ -18,7 +18,8 @@ function pageHref(q: string, page: number, group?: string) {
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; group?: string }> }) {
-  const { q = "", page, group } = await searchParams;
+  const { q: raw, page, group } = await searchParams;
+  const q = typeof raw === "string" ? raw : "";
   const byGroup = group === "core" || group === "durables" || group === "optional" ? group : undefined;
   const result = byGroup ? await searchByGroup(byGroup, Number(page ?? 1)) : await searchCatalogue(q, Number(page ?? 1));
   const searched = result.terms.length > 0 || Boolean(byGroup);

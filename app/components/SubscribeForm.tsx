@@ -75,7 +75,7 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
       });
       if (!res.ok) throw new Error();
       setState("done");
-      setMessage(`You’ll get an email when ${item.name} drops at least 15% below its 30-day high.`);
+      setMessage(`You’ll get an email when ${item.name} drops at least 15% below its adjusted 30-day high.`);
     } catch {
       setState("error");
       setMessage(RETRY_MESSAGE);
@@ -108,7 +108,7 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
     <section className="subscribe" id="alerts" aria-labelledby="alerts-title">
       <div className="subscribe-copy">
         <h2 id="alerts-title">Get price-drop alerts</h2>
-        <p className="muted">One email when a product or category you follow drops at least 15% below its 30-day high. Never more than one a day.</p>
+        <p className="muted">One email when a product or category you follow drops at least 15% below its adjusted 30-day high. Never more than one a day.</p>
       </div>
       <div className="subscribe-fields">
         {state === "done" ? (

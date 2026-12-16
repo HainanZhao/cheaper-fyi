@@ -1,7 +1,8 @@
+import { siteUrl } from "../lib/email";
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { priceReview, type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
-import { ALERT_TAGS, tagsFor } from "../lib/tags";
+import ReversalPanel from "./components/ReversalPanel";
 import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
 import PriceSearch from "./components/PriceSearch";
 import SubscribeForm from "./components/SubscribeForm";
@@ -10,6 +11,7 @@ import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 import { ProgressivePhoto } from "./components/ProgressivePhoto";
 
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
+export const metadata = { alternates: { canonical: siteUrl() } };
 export const revalidate = 86400;
 
 // Shopper-facing names; GROUP_META keeps the internal/data labels.
@@ -72,7 +74,7 @@ function SavingLine({ drop }: { drop: Drop }) {
   const perMonthCount = perMonth(drop.item.id);
   return (
     <span className="monthly-saving">
-      {perMonthCount < 1 ? `${fmt(drop.saving)} below the 30-day high` : `~${fmt(monthly)}/month less vs the 30-day high`}
+      {perMonthCount < 1 ? `${fmt(drop.saving)} below the adjusted 30-day high` : `~${fmt(monthly)}/month less vs the adjusted 30-day high`}
     </span>
   );
 }
@@ -106,17 +108,17 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
   return (
     <Link href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
       <div className="featured-photo">
-        <ProgressivePhoto src={photo.src} width={544} height={328} sizes="(max-width: 700px) 110px, (max-width: 1200px) 46vw, 552px" priority />
+        <ProgressivePhoto src={photo.src} width={160} height={160} sizes="(max-width: 520px) 92px, 160px" />
       </div>
       <div className="featured-price">
-        <p className="section-label">Top price drop</p>
-        <h2>{photo.title ?? drop.item.name}</h2>
-        <p className="item-meta">{latestValid(drop.item)?.retailer}</p>
+        <p className="section-label">↓ {drop.pct.toFixed(0)}% off</p>
+        <h3>{photo.title ?? drop.item.name}</h3>
+        <p className="item-meta">Checked {fmtDate(latestValid(drop.item)!.observedAt)}</p>
         <div className="featured-prices">
           <span className="price">{fmt(drop.latest)}</span>
           <del>{fmt(drop.high)}</del>
         </div>
-        <span className="save-chip">↓ {drop.pct.toFixed(0)}% · Save {fmt(drop.saving)} against the 30-day high</span>
+        <span className="save-chip">Save {fmt(drop.saving)}</span>
         <span className="preview-arrow" aria-hidden>→</span>
       </div>
     </Link>
@@ -126,6 +128,10 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
 export default async function Home() {
   const items = (await loadItems()).filter(isPublicProduct);
   const totals = groupTotals(items);
+  const reversals = items.flatMap(item => {
+    const event = priceReview(item).reversal;
+    return event ? [{ item, event }] : [];
+  }).sort((a, b) => b.event.after.observedAt.localeCompare(a.event.after.observedAt));
   const caught = caughtThisWeek(items);
   const caughtIds = new Set(caught.map(({ item }) => item.id));
   const confirmed = items.filter(({ id, history }) => !caughtIds.has(id) && !history.at(-1)?.excludeFromDrops);
@@ -155,76 +161,81 @@ export default async function Home() {
   const promoDrops = freshDrops.filter(isShopPromo);
   // Show both, but real history drops first; promos are labelled on the card and
   // never win the featured slot.
-  const boardDrops = [...genuineDrops, ...promoDrops].sort(byMonthlySaving);
-  dropById.clear();
-  for (const drop of boardDrops) dropById.set(drop.item.id, drop);
-  // No fallback to shop promos: if the only "drops" today are the shop's own
-  // shelf discounts, the hero stays without a featured product.
+  const boardDrops = [...genuineDrops, ...promoDrops];
   const featured = latestDate ? topDropOn(genuineDrops, latestDate) : undefined;
   const listedDrops = featured ? boardDrops.filter((drop) => drop.item.id !== featured.item.id) : boardDrops;
-  const showDropPanel = !featured || listedDrops.length > 0;
+
   const latestAge = latestDate ? Math.max(0, daysSince(latestDate, new Date())) : null;
 
   return (
     <>
-      <section className={`intro${featured ? " intro-with-gallery" : ""}`} id={!showDropPanel ? "deals" : undefined} aria-labelledby="home-title">
+      <section className="intro intro-with-gallery" aria-labelledby="home-title">
         <div className="hero-copy">
-          <p className="section-label hero-label">Singapore price tracker</p>
+          <p className="section-label hero-label"><span aria-hidden>🇸🇬</span> Singapore price tracker</p>
           <h1 id="home-title">Check the price <span>before you buy.</span></h1>
-          <p className="intro-description">
-            See the latest price we’ve found and compare it with what the same shop charged over the past 30 days.
-          </p>
+          <p className="intro-description">Search Singapore prices, check 30-day price history and spot discounts that only look like deals.</p>
           <PriceSearch />
+          <div className="quick-links">Try {["Rice", "Milk", "Eggs", "Coffee"].map(q => <Link key={q} prefetch={false} href={`/search?q=${q}`}>{q}</Link>)}</div>
+        </div>
+        <img className="basket-art" alt="" src="/basket.webp" width="1080" height="720" fetchPriority="high"
+          srcSet="/basket-small.webp 600w, /basket.webp 1080w" sizes="(max-width: 760px) min(80vw, 340px), min(47vw, 552px)" />
+      </section>
+
+      <div className="highlights">
+        <section id="deals" className="watch">
+          <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 5l8 8 4-4 8 9m-9 0h9V9" /></svg>Price drops</h2>
+          {featured && <FeaturedDrop drop={featured} />}
+          {!featured && !listedDrops.length && <p className="empty">No recent drops. <Link href="#baskets">Browse baskets →</Link></p>}
+          {!featured && listedDrops.length > 0 && <p className="empty"><a href="#other-drops">See recent drops and shop promos ↓</a></p>}
           {latestDate && (
             <p className={`last-checked${latestAge !== null && latestAge >= STALE_DAYS ? " stale" : ""}`}>
-              <span aria-hidden /> Newest trusted price <time dateTime={latestDate}>{fmtDate(latestDate)}</time>
+              <span aria-hidden /> Last updated <time dateTime={latestDate}>{fmtDate(latestDate)}</time>
               {latestAge !== null && latestAge > 0 ? ` · ${latestAge}d ago` : ""}
             </p>
           )}
-        </div>
-        {featured && <FeaturedDrop drop={featured} />}
-      </section>
-
-      {showDropPanel && <div id="deals" className="deal-anchor" />}
-      {(showDropPanel || caught.length > 0) && (
-        <div className={`deal-board${!showDropPanel || caught.length === 0 ? " deal-board-single" : ""}`}>
-          {showDropPanel && (
-            <section className="deal-panel" aria-labelledby="deals-title">
-              <div className="panel-heading">
-                <span className="panel-mark" aria-hidden>↘</span>
-                <h2 id="deals-title">{featured ? "More price drops & shop promos" : "Price drops & shop promos"}</h2>
-              </div>
-              <p className="panel-note">Drops use 30-day price history. Shop promos repeat the retailer’s claim.</p>
-              {listedDrops.length ? (
-                <ul className="product-grid">
-                  {listedDrops.map((drop, index) => (
-                    <ProductCard item={drop.item} drop={drop} shopPromo={isShopPromo(drop)} key={drop.item.id} prefetch={index < 3 ? true : undefined} sizes={listedDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />
-                  ))}
-                </ul>
-              ) : <p className="empty">No price drops or shop promos right now. <Link href="/search">Browse all tracked prices →</Link></p>}
-            </section>
+        </section>
+        <ReversalPanel events={reversals} />
+      </div>
+      {listedDrops.length > 0 && (
+        <section id="other-drops" className="deal-panel">
+          <h2>{featured ? "More drops & shop promos" : "Drops & shop promos"}</h2>
+          <p className="panel-note">Shop promos show the retailer’s claim.</p>
+          <ul className="product-grid">
+            {listedDrops.slice(0, 12).map(drop => (
+              <ProductCard item={drop.item} drop={drop} shopPromo={isShopPromo(drop)} key={drop.item.id} sizes={listedDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />
+            ))}
+          </ul>
+          {listedDrops.length > 12 && (
+            <details className="pending">
+              <summary>See {listedDrops.length - 12} more</summary>
+              {listedDrops.slice(12).map(drop => (
+                <Link className="item" key={drop.item.id} href={`/item/${drop.item.id}`} prefetch={false}>
+                  {drop.item.name} · {fmt(drop.latest)} {isShopPromo(drop) ? "· Shop promo" : ""}
+                </Link>
+              ))}
+            </details>
           )}
+        </section>
+      )}
 
-          {caught.length > 0 && (
-            <section className="deal-panel catch-panel" aria-labelledby="catches-title">
-              <div className="panel-heading">
-                <span className="panel-mark" aria-hidden>!</span>
-                <h2 id="catches-title">Deals to double-check</h2>
-              </div>
+      {caught.length > 0 && (
+        <section className="deal-panel catch-panel" aria-labelledby="catches-title">
+          <div className="panel-heading">
+            <span className="panel-mark" aria-hidden>!</span>
+            <h2 id="catches-title">Deals to double-check</h2>
+          </div>
+          <ul className="product-grid">
+            {caught.slice(0, 3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
+          </ul>
+          {caught.length > 3 && (
+            <details className="pending">
+              <summary>{caught.length - 3} more</summary>
               <ul className="product-grid">
-                {caught.slice(0, 3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
+                {caught.slice(3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 4 ? SPARSE_CARD_SIZES : undefined} />)}
               </ul>
-              {caught.length > 3 && (
-                <details className="pending">
-                  <summary>{caught.length - 3} more</summary>
-                  <ul className="product-grid">
-                    {caught.slice(3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 4 ? SPARSE_CARD_SIZES : undefined} />)}
-                  </ul>
-                </details>
-              )}
-            </section>
+            </details>
           )}
-        </div>
+        </section>
       )}
 
       {moreProducts.length > 0 && (
@@ -268,7 +279,7 @@ export default async function Home() {
             const drop = dropById.get(item.id);
             return [{
               id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price,
-              drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} key={item.id} />,
+              drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} shopPromo={drop && isShopPromo(drop)} key={item.id} />,
             }];
           });
           const sorted = inGroup.toSorted((a, b) => b.saving - a.saving || b.drop - a.drop || a.name.localeCompare(b.name));

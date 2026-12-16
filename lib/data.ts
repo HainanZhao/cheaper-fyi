@@ -145,11 +145,56 @@ export function latestValid(item: Item): Obs | null {
   return valid.length ? valid[valid.length - 1] : null;
 }
 
-/** 30-day high from valid observations only. */
+export type Reversal = { before: Obs; peak: Obs; after: Obs; days: number };
+
+const dayMs = 86_400_000;
+const sgDay = (obs: Obs) => Math.floor((Date.parse(obs.observedAt) + 8 * 3600_000) / dayMs);
+
+/** Keep the full chart, but never use a brief, reversed increase as the savings baseline. */
+export function priceReview(item: Item, asOf = asOfNow()) {
+  const cutoff = asOf.getTime() - 30 * dayMs;
+  // Include the lead-in even when the spike straddles the window boundary.
+  const series = comparableHistory(item).filter(h => Date.parse(h.observedAt) >= cutoff - 5 * dayMs && Date.parse(h.observedAt) <= asOf.getTime());
+  const spikes = new Set<Obs>();
+  let reversal: Reversal | undefined;
+  const latest = series.at(-1);
+  for (let i = 1; i < series.length - 1; i++) {
+    const before = series[i - 1];
+    const first = series[i];
+    if (!before.sourceUrl || !before.retailer || before.excludeFromDrops || before.price <= 0 ||
+        before.sourceUrl !== latest?.sourceUrl || before.retailer !== latest.retailer ||
+        Math.round(first.price * 100) * 100 < Math.round(before.price * 100) * 105) continue;
+    let peak = first;
+    for (let j = i; j < series.length; j++) {
+      const obs = series[j];
+      const days = sgDay(obs) - sgDay(first);
+      if (days > 3 || sgDay(obs) - sgDay(series[j - 1]) > 1 || obs.excludeFromDrops || obs.price <= 0 ||
+          obs.sourceUrl !== before.sourceUrl || obs.retailer !== before.retailer) break;
+      if (obs.price > peak.price) peak = obs;
+      if (obs.price > before.price * 1.01) continue;
+      if (days >= 1 && Date.parse(obs.observedAt) >= cutoff) {
+        for (let k = i; k < j; k++) spikes.add(series[k]);
+        reversal = { before, peak, after: obs, days };
+        i = j;
+      }
+      break;
+    }
+  }
+  const valid = series.filter(h => !h.excludeFromDrops && !spikes.has(h) && Date.parse(h.observedAt) >= cutoff);
+  let high = valid.length ? Math.max(...valid.map(h => h.price)) : null;
+  // An older, higher price must not turn a return to normal into a new deal.
+  if (reversal && high !== null) {
+    const baseline = reversal.before.price;
+    const since = series.slice(series.indexOf(reversal.after));
+    if (since.every(h => h.excludeFromDrops || h.price <= baseline * 1.01)) {
+      high = Math.min(high, baseline);
+    }
+  }
+  return { high, reversal };
+}
+
 export function high30(item: Item, asOf = asOfNow()): number | null {
-  const cutoff = asOf.getTime() - 30 * 24 * 3600 * 1000;
-  const valid = comparableHistory(item).filter((h) => !h.excludeFromDrops && new Date(h.observedAt).getTime() >= cutoff);
-  return valid.length ? Math.max(...valid.map((h) => h.price)) : null;
+  return priceReview(item, asOf).high;
 }
 
 /** Price was read from the named retailer's own website, not a blog or deal aggregator. */
@@ -207,6 +252,8 @@ export function shelfPriceDrop(item: Item, asOf = asOfNow()): Drop | null {
   if (latest.method !== "fairprice" || latest.sourceUrl !== item.latest?.sourceUrl ||
       !/^Buy 1\s+.+\s@\s*\$[\d.]+/i.test(latest.note ?? "") ||
       !(Date.parse(latest.observedAt) >= asOf.getTime() - 86_400_000)) return null;
+  const review = priceReview(item, asOf);
+  if (review.reversal && review.high !== null && (latest.regularPrice ?? 0) > review.high) return null;
   const high = latest.regularPrice;
   if (high === undefined || !Number.isFinite(high) || high <= latest.price || latest.price <= 0) return null;
   const saving = high - latest.price;
@@ -318,7 +365,7 @@ export function caughtThisWeek(items: Item[], asOf = asOfNow()): Catch[] {
         const realPct = high && latest.price < high ? pctChange(high, latest.price) : 0;
         out.push({
           item,
-          title: "Fake “was” price",
+          title: "Unreliable “was” price",
           looked: { from: flagged.price, to: latest.price },
           real: realPct <= -1 ? `Really −${Math.abs(realPct).toFixed(0)}%, save ${fmt(high! - latest.price)}` : "Really: no drop",
           realIsSaving: realPct <= -1,

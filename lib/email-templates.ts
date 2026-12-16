@@ -65,7 +65,7 @@ export function digestEmail({ drops, unsubscribeToken }: { drops: DigestDrop[]; 
         <div style="color:${C.muted};font-size:13px;margin:2px 0 8px">at ${esc(d.retailer)}</div>
         <div><span style="font-size:22px;font-weight:800">${money(d.price)}</span>
           &nbsp;<del style="color:${C.muted};font-size:14px">${money(d.high)}</del></div>
-        <div style="margin:8px 0 10px"><span style="display:inline-block;background:${C.saveBg};color:${C.save};border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700">${d.pct.toFixed(0)}% below its 30-day high</span></div>
+        <div style="margin:8px 0 10px"><span style="display:inline-block;background:${C.saveBg};color:${C.save};border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700">${d.pct.toFixed(0)}% below its adjusted 30-day high</span></div>
         ${button(url, `See it at ${d.retailer}`)}
       </td></tr></table>
     </td></tr></table>`;
@@ -83,7 +83,7 @@ export function digestEmail({ drops, unsubscribeToken }: { drops: DigestDrop[]; 
     }),
     text: [
       n === 1 ? "A price you follow dropped" : "Prices you follow dropped",
-      ...drops.map((d) => `${d.name} at ${d.retailer}\n${money(d.price)} (was ${money(d.high)}) · ${d.pct.toFixed(0)}% below its 30-day high\n${siteUrl()}/item/${d.id}`),
+      ...drops.map((d) => `${d.name} at ${d.retailer}\n${money(d.price)} (was ${money(d.high)}) · ${d.pct.toFixed(0)}% below its adjusted 30-day high\n${siteUrl()}/item/${d.id}`),
       `Change my alerts: ${siteUrl()}/account`,
       `Unsubscribe: ${unsubscribeUrl(unsubscribeToken)}`,
     ].join("\n\n"),

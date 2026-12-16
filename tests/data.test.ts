@@ -1,5 +1,6 @@
+import { dailyDrops } from "../lib/digest";
 import { describe, expect, it, vi } from "vitest";
-import { comparableHistory, daysSinceLatest, groupTotals, latestValid, loadItem, loadItems, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
+import { priceReview, comparableHistory, daysSinceLatest, groupTotals, latestValid, loadItem, loadItems, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
 import * as db from "../lib/db";
 import { perMonth } from "../lib/usage";
 
@@ -121,5 +122,38 @@ describe("price level start", () => {
       ],
     };
     expect(priceLevelStart(item)).toBe("2026-12-10T00:00:00Z");
+  });
+});
+
+describe("brief price increases", () => {
+  const shop = { retailer: "FairPrice", sourceUrl: "https://www.fairprice.com.sg/product/a", method: "fairprice" };
+  function product(prices: number[]): Item {
+    const history = prices.map((price, i) => ({ ...obs(i + 1, price), ...shop }));
+    return { ...base, id: 1, history, latest: history.at(-1)! };
+  }
+
+  it("rejects a two-day bump even when an older high remains", () => {
+    const item = product([14, 10, 13, 13, 10, 10]);
+    expect(priceReview(item).reversal).toMatchObject({ days: 2, before: { price: 10 }, peak: { price: 13 }, after: { price: 10 } });
+    expect(priceDrop(item)).toBeNull();
+    expect(majorDrops([item])).toEqual([]);
+    expect(dailyDrops([product([10, 13, 13, 10])], "2026-12-04")).toEqual([]);
+  });
+
+  it("only credits savings below the original price", () => {
+    expect(priceDrop(product([10, 15, 14, 9]))).toMatchObject({ high: 10, saving: 1 });
+  });
+
+  it("requires continuous comparable observations", () => {
+    for (const change of [{ excludeFromDrops: true }, { sourceUrl: "other" }, { retailer: "other" }]) {
+      const item = product([10, 13, 10]);
+      Object.assign(item.history[1], change);
+      expect(priceReview(item).reversal).toBeUndefined();
+    }
+    const missing = product([10, 13, 13, 10]);
+    missing.history.splice(2, 1);
+    expect(priceReview(missing).reversal).toBeUndefined();
+    expect(priceReview(product([10, 13, 13, 13, 13, 10])).reversal).toBeUndefined();
+    expect(priceReview(product([10, 10.4, 10])).reversal).toBeUndefined();
   });
 });

@@ -1,6 +1,10 @@
+import { cache } from "react";
+import type { Metadata } from "next";
+import { siteUrl } from "../../../lib/email";
+import { ReversalTrace } from "../../components/ReversalPanel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, high30, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, priceReview, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import { HOUSEHOLD, perMonth, usageLabel } from "../../../lib/usage";
@@ -18,7 +22,7 @@ const PREBUILD_PAGES = 400;
 
 export async function generateStaticParams() {
   const items = await loadItems().catch(() => getItems());
-  return items.slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
+  return items.filter(isPublicProduct).slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
 }
 
 const W = 480, H = 200, PL = 92, PR = 12, PT = 16, PB = 30;
@@ -61,15 +65,28 @@ function Chart({ hist: all }: { hist: Obs[] }) {
   );
 }
 
+const readProduct = cache(loadItem);
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const item = await readProduct(Number((await params).id));
+  if (!item || !isPublicProduct(item)) return { robots: { index: false } };
+  const latest = latestValid(item)!;
+  const name = catalogPhoto(item, latest)?.title ?? item.name;
+  const title = `${name} price history in Singapore | cheaper.fyi`;
+  const description = `Last checked at ${fmt(latest.price)} on ${fmtDate(latest.observedAt)}. Compare past prices for ${name} and get price-drop alerts.`;
+  const url = `${siteUrl()}/item/${item.id}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
+}
+
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const item = await loadItem(Number(id));
+  const item = await readProduct(Number(id));
   if (!item) notFound();
   const tags = tagsFor(item);
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
   if (!item.latest || !latest || !photo || !isPublicProduct(item)) notFound();
-  const high = high30(item);
+  const { high, reversal } = priceReview(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const usage = usageLabel(item.id, item.unit);
   const source = describeSource(latest?.retailer, latest?.sourceUrl);
@@ -108,7 +125,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                   {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
                 </p>
               )}
-              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% · {fmt(high! - latest.price)} below the 30-day high</span>}
+              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% · {fmt(high! - latest.price)} below the adjusted 30-day high</span>}
               {source?.official && (
                 <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">Check current price at {latest.retailer ?? "the shop"} <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a></div>
               )}
@@ -128,7 +145,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
 
       {latest && (
         <dl className="facts">
-          <div className="fact"><dt>Highest in past 30 days</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
+          <div className="fact"><dt>Adjusted 30-day high</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
           <div className="fact"><dt>Lowest in shown history</dt><dd className="price">{lowest !== null ? fmt(lowest) : "—"}</dd></div>
           <div className="fact">
             <dt>Last trusted check</dt>
@@ -141,6 +158,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       {hist.length > 0 && (
         <section className="history">
           <h2>Price history</h2>
+          {reversal && (
+            <div className="trace-card">
+              <strong>Price reversal at {reversal.before.retailer}</strong>
+              <small>{fmtDate(reversal.before.observedAt)} – {fmtDate(reversal.after.observedAt)}</small>
+              <ReversalTrace event={reversal} />
+              <small>We excluded this brief increase when calculating savings. The chart still shows every trusted check.</small>
+            </div>
+          )}
           <Chart hist={hist} />
           <ul className="list hist">
             {[...hist].reverse().map((h, i) => (

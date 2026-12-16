@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS product_images (
   content_type TEXT NOT NULL,
   data BYTEA NOT NULL
 );
+ALTER TABLE product_images ADD COLUMN IF NOT EXISTS blob_url TEXT;
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_hash TEXT REFERENCES product_images(hash);
 ALTER TABLE observations ADD COLUMN IF NOT EXISTS image_source_url TEXT;
 CREATE SEQUENCE IF NOT EXISTS discovered_item_id_seq START WITH 10000;

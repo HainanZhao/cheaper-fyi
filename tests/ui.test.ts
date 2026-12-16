@@ -119,3 +119,22 @@ describe("account alert settings", () => {
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
 });
+
+describe("price reversals", () => {
+  it("shows the evidence and links to the product instead of showing the example", async () => {
+    const { default: ReversalPanel } = await import("../app/components/ReversalPanel");
+    const observation = (day: number, price: number) => ({
+      observedAt: `2026-12-0${day}T04:00:00Z`, price, retailer: "Test shop",
+    });
+    const event = { before: observation(1, 8), peak: observation(2, 12), after: observation(4, 8), days: 2 };
+    render(createElement(ReversalPanel, { events: [{
+      item: { id: 42, name: "Test rice", category: "Food", unit: "kg", group: "core", switchable: "switchable", history: [] },
+      event,
+    }] }));
+    expect(screen.queryByText("Example")).toBeNull();
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/item/42");
+    expect(screen.getByText(/Back to the original price/)).toBeTruthy();
+    expect(screen.getByText("S$12.00")).toBeTruthy();
+    expect(screen.getByText("After 2d")).toBeTruthy();
+  });
+});
