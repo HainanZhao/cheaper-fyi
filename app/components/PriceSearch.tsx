@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import ItemLink from "./ItemLink";
 import { useEffect, useState } from "react";
 
 type Hit = { id: number; name: string; price: string };
@@ -9,7 +9,6 @@ type Result = { hits: Hit[]; total: number };
 type SearchState = "idle" | "loading" | "ready" | "error";
 
 export default function PriceSearch() {
-  const router = useRouter();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [searchState, setSearchState] = useState<SearchState>("idle");
@@ -94,7 +93,7 @@ export default function PriceSearch() {
       });
     } else if (event.key === "Enter" && activeIndex >= 0) {
       event.preventDefault();
-      router.push(`/item/${hits[activeIndex].id}`);
+      document.getElementById(`price-search-option-${hits[activeIndex].id}`)?.click();
     }
   }
 
@@ -130,7 +129,7 @@ export default function PriceSearch() {
           <ul id="price-search-options" role="listbox" aria-label="Matching products">
             {hits.map(({ id, name, price }, index) => (
               <li key={id} role="presentation">
-                <Link
+                <ItemLink itemName={name}
                   id={`price-search-option-${id}`}
                   role="option"
                   aria-selected={activeIndex === index}
@@ -142,7 +141,7 @@ export default function PriceSearch() {
                 >
                   <span>{name}</span>
                   <span className="price">{price}</span>
-                </Link>
+                </ItemLink>
               </li>
             ))}
           </ul>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ItemLink from "./ItemLink";
 import { fmt, fmtDate } from "../../lib/format";
 import { ProgressivePhoto } from "./ProgressivePhoto";
 
@@ -11,7 +11,7 @@ export type ProductTileData = {
 export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: string }) {
   return (
     <li>
-      <Link href={`/item/${card.id}`} className="product-card" prefetch={false}>
+      <ItemLink itemName={card.title} href={`/item/${card.id}`} className="product-card" prefetch={false}>
         <span className="product-card-photo">
           <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} />
         </span>
@@ -30,7 +30,7 @@ export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: st
           {card.age !== undefined && <span className="badge warn" title="We couldn’t confirm this price recently">{card.age} days old</span>}
           {card.usage && <span className="item-usage">{card.usage}</span>}
         </div>
-      </Link>
+      </ItemLink>
     </li>
   );
 }
@@ -63,7 +63,7 @@ export function ReversalTrace({ event }: { event: Reversal }) {
 export function ReversalTile({ card: { id, title, src, events, retailer, count }, archived = false }: { card: ReversalTileData; archived?: boolean }) {
   const [latest, ...earlier] = events;
   return (
-    <Link className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
+    <ItemLink itemName={title} className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
       <div className="reversal-product">
         {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" />}
         <div>
@@ -79,6 +79,6 @@ export function ReversalTile({ card: { id, title, src, events, retailer, count }
         </div>
       ))}
       {count > 3 && <small>View all {count} reversals in price history →</small>}
-    </Link>
+    </ItemLink>
   );
 }

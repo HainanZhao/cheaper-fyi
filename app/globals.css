@@ -48,7 +48,7 @@ h2 { font-size: clamp(31px, 4vw, 51px); }
 .nav-alerts { display: flex; align-items: center; gap: 10px; padding: 8px 19px; background: var(--pine); color: white; border-radius: 30px; }
 .subscribe :focus-visible { outline-color: #ffb395; }
 
-main.wrap { padding-block: 40px 76px; }
+main.wrap, .item-pending > .wrap { padding-block: 40px 76px; }
 main > section:not(:first-child) { margin-top: clamp(36px, 5.5vw, 68px); }
 .intro { padding-block: 12px 48px; border-bottom: 1px solid var(--line); }
 .intro-with-gallery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr); align-items: center; gap: 3%; }
@@ -247,7 +247,7 @@ a.item:hover .item-name { text-decoration: underline; text-underline-offset: 3px
 .cta { display: inline-block; margin-top: 15px; }
 .source-note { margin: 13px 0 0; padding: 9px 12px; border-radius: 5px; background: var(--warn-bg); font-size: 14px; }
 .source-note a { color: var(--warn); font-weight: 650; text-decoration: underline; overflow-wrap: anywhere; }
-.item-loading { display: grid; min-height: 480px; place-items: center; color: var(--muted); }
+
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 14px 0 0; }
 .fact { padding: clamp(9px, 2vw, 17px); border: 1px solid var(--line); border-radius: 8px; background: #eeeade; }
 .fact dt { color: var(--muted); font-size: 13px; }
@@ -276,7 +276,7 @@ footer p { margin: 0; max-width: 73ch; }
 
 @media (max-width: 700px) {
   .wrap { width: calc(100% - 32px); }
-  main.wrap { padding-block: 27px 44px; }
+  main.wrap, .item-pending > .wrap { padding-block: 27px 44px; }
   .intro-with-gallery { grid-template-columns: 1fr; gap: 20px; }
   .intro h1 { font-size: clamp(61px, 11vw, 77px); }
   .intro-description { margin: 14px 0 16px; }
@@ -317,7 +317,7 @@ footer p { margin: 0; max-width: 73ch; }
   /* The page gutter and the panel padding stack, so on a phone they are the whole
      margin around the cards. 8 + 6 leaves the two columns 8px wider each. */
   .wrap { width: calc(100% - 16px); }
-  main.wrap { padding-block: 18px 36px; }
+  main.wrap, .item-pending > .wrap { padding-block: 18px 36px; }
   .deal-panel { padding: 10px 6px; border-radius: 5px; }
   .panel-heading { margin-bottom: 8px; padding-inline: 4px; }
   .product-grid, .deal-panel .product-grid { gap: 6px; }
@@ -426,9 +426,6 @@ footer p { margin: 0; max-width: 73ch; }
   .price-search input, .subscribe-email input, .catalog-sort select, .search-page-field input { font-size: 16px; }
   .deal-panel .product-grid:has(> li:only-child) { grid-template-columns: minmax(0, 260px); }
 }
-@media (max-width: 440px) {
-  .item-loading { min-height: 650px; }
-}
 
 
 .catch-panel .product-grid:has(> li:only-child) { grid-template-columns: 1fr; }
@@ -473,3 +470,26 @@ footer p { margin: 0; max-width: 73ch; }
 .trace svg { flex: 1 1 0; }
 main > section.more-reversals { margin-top: 28px; }
 .more-reversals h2 { font-size: 32px; }
+
+/* Show the next item immediately, keeping the original grid mounted for Back. */
+[data-item-link] { -webkit-tap-highlight-color: transparent; }
+.item-pending { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow: hidden; touch-action: none; }
+body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; background: var(--bg); }
+.skeleton { background-color: var(--tint); border-radius: 8px; position: relative; overflow: hidden; }
+.skeleton-title { width: 95%; height: clamp(80px, 10vw, 130px); }
+.skeleton-price { width: 42%; height: 44px; margin-top: 20px; }
+.skeleton-line { width: 62%; height: 14px; margin-top: 12px; }
+.skeleton-action { width: 85%; height: 48px; margin-top: 23px; border-radius: 24px; }
+.skeleton-fact { height: 88px; }
+.skeleton-chart { height: 260px; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton:not(:has(img))::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg, transparent 20%, #ffffff87 50%, transparent 80%);
+    animation: item-shimmer 1.45s ease-in-out infinite;
+  }
+}
+@keyframes item-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}

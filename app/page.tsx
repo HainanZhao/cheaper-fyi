@@ -1,3 +1,4 @@
+import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/email";
 import Link from "next/link";
 import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
@@ -65,7 +66,7 @@ function CatchCard({ c, sizes }: { c: Catch; sizes?: string }) {
   if (!photo) return null;
   return (
     <li>
-      <Link href={`/item/${c.item.id}`} className="product-card catch-card">
+      <ItemLink itemName={c.item.name} href={`/item/${c.item.id}`} className="product-card catch-card">
         <span className="product-card-photo">
           <ProgressivePhoto src={photo.src} width={256} height={152} sizes={sizes} />
         </span>
@@ -78,7 +79,7 @@ function CatchCard({ c, sizes }: { c: Catch; sizes?: string }) {
             <span className="item-meta">{c.real}</span>
           </span>
         </div>
-      </Link>
+      </ItemLink>
     </li>
   );
 }
@@ -87,7 +88,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
   const photo = catalogPhoto(drop.item);
   if (!photo) return null;
   return (
-    <Link href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
+    <ItemLink itemName={photo.title ?? drop.item.name} href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
       <div className="featured-photo">
         <ProgressivePhoto src={photo.src} width={160} height={160} sizes="(max-width: 520px) 92px, 160px" />
       </div>
@@ -102,7 +103,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
         <span className="save-chip">Save {fmt(drop.saving)}</span>
         <span className="preview-arrow" aria-hidden>→</span>
       </div>
-    </Link>
+    </ItemLink>
   );
 }
 

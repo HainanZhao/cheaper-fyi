@@ -3,18 +3,22 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ItemLink from "../app/components/ItemLink";
 import PriceSearch from "../app/components/PriceSearch";
 import { AlertSettingsForm } from "../app/components/AccountControls";
 
 
+const navigation = vi.hoisted(() => ({ pending: false, prefetch: vi.fn() }));
+
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: navigation.pending }),
   default: function MockLink({ href, children, ...props }: { href: string; children: React.ReactNode; prefetch?: boolean }) {
     const { prefetch: _prefetch, ...anchorProps } = props;
     return createElement("a", { href, ...anchorProps }, children);
   },
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch: navigation.prefetch }) }));
 
 const milkHits = [{ id: 1, name: "UHT milk 6x1L", price: "S$12.43" }];
 
@@ -35,6 +39,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  navigation.pending = false;
+  navigation.prefetch.mockClear();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -193,5 +199,34 @@ describe("expanded card grids", () => {
     await screen.findByText(/Water 5/);
     expect(container.querySelectorAll(".pending .reversal-grid .trace-card .trace")).toHaveLength(2);
     expect(container.querySelectorAll(".pending .reversal-product img")).toHaveLength(2);
+  });
+});
+
+describe("product navigation", () => {
+  const link = () => createElement(ItemLink, { itemName: "Fresh milk", href: "/item/2" }, "Open milk");
+
+  it("only shows the selected product skeleton during navigation", () => {
+    const view = render(link());
+    expect(screen.queryByRole("status")).toBeNull();
+    navigation.pending = true;
+    view.rerender(link());
+    expect(screen.getByRole("status").textContent).toContain("Loading price history");
+    expect(screen.getByRole("heading", { name: "Fresh milk" })).toBeTruthy();
+    expect(document.querySelector(".item-pending .skeleton-chart")).toBeTruthy();
+    navigation.pending = false;
+    view.rerender(link());
+    expect(document.querySelector(".item-pending")).toBeNull();
+  });
+
+  it("waits for deliberate focus and cancels brief visits", () => {
+    render(link());
+    const anchor = screen.getByRole("link");
+    fireEvent.focus(anchor);
+    fireEvent.blur(anchor);
+    vi.advanceTimersByTime(100);
+    expect(navigation.prefetch).not.toHaveBeenCalled();
+    fireEvent.focus(anchor);
+    vi.advanceTimersByTime(100);
+    expect(navigation.prefetch).toHaveBeenCalledWith("/item/2");
   });
 });

@@ -1,3 +1,4 @@
+import ItemLink from "../components/ItemLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fmt, fmtDate } from "../../lib/data";
@@ -54,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             const age = hit.observedAt ? Math.floor((Date.now() - new Date(hit.observedAt).getTime()) / 86_400_000) : null;
             return (
               <li key={hit.id}>
-                <Link href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
+                <ItemLink itemName={hit.name} href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
                   <span className="search-hit-photo">
                     {hit.image
                       ? <ProgressivePhoto src={hit.image} width={168} height={120} sizes="84px" />
@@ -69,7 +70,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     </span>
                     {hit.observedAt && <span className="item-meta">Checked {fmtDate(hit.observedAt)}{age !== null && age >= STALE_DAYS ? ` · ${age} days old` : ""}</span>}
                   </span>
-                </Link>
+                </ItemLink>
               </li>
             );
           })}
