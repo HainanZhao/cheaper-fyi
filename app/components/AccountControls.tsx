@@ -53,6 +53,7 @@ export function AlertSettingsForm({ initial, allTags }: { initial: AlertSettings
   const [state, setState] = useState<"idle" | "busy" | "saved" | "error">("idle");
 
   async function save(next: AlertSettings) {
+    const previous = settings;
     setSettings(next);
     setState("busy");
     try {
@@ -66,6 +67,7 @@ export function AlertSettingsForm({ initial, allTags }: { initial: AlertSettings
       setSettings({ subscribed: data.subscribed, tags: data.tags, items: data.items });
       setState("saved");
     } catch {
+      setSettings(previous);
       setState("error");
     }
   }

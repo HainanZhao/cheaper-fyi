@@ -41,7 +41,7 @@ function Chart({ hist: all }: { hist: Obs[] }) {
 
   return (
     <figure className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Price from ${fmt(lo)} to ${fmt(hi)}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${hist.length} prices from ${fmtDate(hist[0].observedAt)} to ${fmtDate(hist[hist.length - 1].observedAt)}, ranging from ${fmt(lo)} to ${fmt(hi)}`}>
         {levels.map((v) => (
           <g key={v}>
             <line x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth="2" />
@@ -72,9 +72,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const high = high30(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const usage = usageLabel(item.id, item.unit);
-  const source = describeSource(item.latest?.retailer, item.latest?.sourceUrl);
+  const source = describeSource(latest?.retailer, latest?.sourceUrl);
   const pct = latest && high && latest.price < high ? ((high - latest.price) / high) * 100 : null;
   const lowest = hist.filter((h) => !h.excludeFromDrops).reduce<number | null>((m, h) => (m === null || h.price < m ? h.price : m), null);
+  const age = daysSinceLatest(item) ?? 0;
 
   return (
     <article className="item-page">
@@ -97,21 +98,24 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
             <>
               <div className="hero-price">
                 <span className="now price">{fmt(latest.price)}</span>
-                <span className="per">{item.latest?.retailer ? `at ${item.latest.retailer}` : ""}</span>
+                <span className="per">{latest.retailer ? `at ${latest.retailer}` : ""}</span>
               </div>
+              <p className="price-checked">
+                Price checked <time dateTime={latest.observedAt}>{fmtDate(latest.observedAt)}</time>{age > 0 ? ` · ${age}d ago` : ""}
+              </p>
               {usage && perMonth(item.id) > 0 && perMonth(item.id) !== 1 && (
                 <p className="item-usage detail-usage">
                   {usage[0].toUpperCase() + usage.slice(1)} — about {fmt(latest.price * perMonth(item.id))} a month for {HOUSEHOLD}
                 </p>
               )}
-              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% — save {fmt(high! - latest.price)}</span>}
+              {item.switchable !== "fixed" && source?.official && pct !== null && pct >= 1 && <span className="save-chip">↓ {pct.toFixed(0)}% · {fmt(high! - latest.price)} below the 30-day high</span>}
               {source?.official && (
-                <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">See it at {item.latest?.retailer ?? "the shop"} <span aria-hidden>↗</span></a></div>
+                <div><a className="button button-primary cta" href={source.url} target="_blank" rel="noopener noreferrer">Check current price at {latest.retailer ?? "the shop"} <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a></div>
               )}
               {source && !source.official && (
                 <p className="source-note">
-                  We found this price on <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">{source.host}</a>,
-                  not on {item.latest?.retailer ?? "the shop"}’s own website. Check with the shop before you buy.
+                  We found this price on <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">{source.host}<span className="sr-only"> (opens in a new tab)</span></a>,
+                  not on {latest.retailer ?? "the shop"}’s own website. Check with the shop before you buy.
                 </p>
               )}
             </>
@@ -124,12 +128,12 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
 
       {latest && (
         <dl className="facts">
-          <div className="fact"><dt>Highest this month</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
-          <div className="fact"><dt>Lowest seen</dt><dd className="price">{lowest !== null ? fmt(lowest) : "—"}</dd></div>
+          <div className="fact"><dt>Highest in past 30 days</dt><dd className="price">{high !== null ? fmt(high) : "—"}</dd></div>
+          <div className="fact"><dt>Lowest in shown history</dt><dd className="price">{lowest !== null ? fmt(lowest) : "—"}</dd></div>
           <div className="fact">
-            <dt>Last checked</dt>
-            <dd>{fmtDate(hist[hist.length - 1].observedAt)}</dd>
-            {(daysSinceLatest(item) ?? 0) >= 3 && <span className="badge warn">Not confirmed for {daysSinceLatest(item)} days</span>}
+            <dt>Last trusted check</dt>
+            <dd><time dateTime={latest.observedAt}>{fmtDate(latest.observedAt)}</time></dd>
+            {age >= 3 && <span className="badge warn">Not confirmed for {age} days</span>}
           </div>
         </dl>
       )}

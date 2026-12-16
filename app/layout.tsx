@@ -28,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-SG" className={display.variable}>
       <body data-holiday={holiday?.id}>
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
@@ -38,11 +39,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/#deals">Price drops</Link>
               <Link href="/#baskets">Baskets</Link>
               <AccountLink />
-              <Link href="/#alerts" className="nav-alerts">Get alerts <span aria-hidden>↗</span></Link>
+              <Link href="/#alerts" className="nav-alerts">Get alerts <span aria-hidden>↓</span></Link>
             </nav>
           </div>
         </header>
-        <main className="wrap">{children}</main>
+        <main className="wrap" id="main-content">{children}</main>
         <footer>
           <div className="wrap footer-inner">
             <Link href="/" className="brand">
@@ -50,9 +51,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <span>cheaper<span className="brand-domain">.fyi</span></span>
             </Link>
             <p>
-              Prices come from retailer websites and can differ in store, so tap through to check
-              before you buy. We only call it a deal when it’s the same product at the same shop, at
-              a price you can get today. Expired promos and purchase-with-purchase offers don’t count.
+              Prices come from retailer websites and can differ in store, so check the current price
+              and availability before you buy. Drops compare the same product at the same shop with
+              its 30-day high. Shop promos repeat the retailer’s claim. Expired and conditional offers don’t count as drops.
             </p>
           </div>
         </footer>

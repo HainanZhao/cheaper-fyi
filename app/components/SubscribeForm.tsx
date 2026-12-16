@@ -75,7 +75,7 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
       });
       if (!res.ok) throw new Error();
       setState("done");
-      setMessage(`You’ll get an email when ${item.name} really drops in price.`);
+      setMessage(`You’ll get an email when ${item.name} drops at least 15% below its 30-day high.`);
     } catch {
       setState("error");
       setMessage(RETRY_MESSAGE);
@@ -108,7 +108,7 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
     <section className="subscribe" id="alerts" aria-labelledby="alerts-title">
       <div className="subscribe-copy">
         <h2 id="alerts-title">Get price-drop alerts</h2>
-        <p className="muted">One email on days with a major price drop for a product or category you follow. Unsubscribe any time.</p>
+        <p className="muted">One email when a product or category you follow drops at least 15% below its 30-day high. Never more than one a day.</p>
       </div>
       <div className="subscribe-fields">
         {state === "done" ? (
@@ -142,7 +142,9 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
             <div className="subscribe-email">
               <input
                 id="subscribe-email"
+                name="email"
                 type="email"
+                spellCheck={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -150,9 +152,10 @@ export default function SubscribeForm({ item }: { item?: { id: number; name: str
                 readOnly={busy}
               />
               <button type="submit" disabled={busy}>
-                {busy ? "Subscribing…" : "Subscribe"}
+                {busy ? "Subscribing…" : "Get price alerts"}
               </button>
             </div>
+            <p className="form-note muted">We’ll email a confirmation link and store this address for your selected alerts. Unsubscribe any time.</p>
           </form>
         )}
         {signInEnabled && state !== "done" && signedInEmail === null && (

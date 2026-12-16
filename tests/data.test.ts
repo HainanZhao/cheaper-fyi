@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { comparableHistory, groupTotals, latestValid, loadItem, loadItems, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
+import { comparableHistory, daysSinceLatest, groupTotals, latestValid, loadItem, loadItems, majorDrops, priceDrop, shelfPriceDrop, topDropOn, type Item } from "../lib/data";
 import * as db from "../lib/db";
 import { perMonth } from "../lib/usage";
 
@@ -22,6 +22,21 @@ describe("comparableHistory", () => {
     const item: Item = { ...base, id: 4, history: [obs(3, 7.95), obs(4, 11.8, { excludeFromDrops: true })] };
     expect(latestValid(item)?.price).toBe(7.95);
   });
+});
+
+it("ages the trusted price from today, not a newer rejected observation or the seed export", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+  vi.spyOn(db, "hasDb").mockReturnValue(false);
+  try {
+    const trusted = { observedAt: "2026-12-10T12:00:00Z", price: 8, retailer: "FairPrice", sourceUrl: "https://www.fairprice.com.sg/product/milk" };
+    const rejected = { observedAt: "2026-12-14T12:00:00Z", price: 2, retailer: "Other shop", sourceUrl: "https://example.com/milk", excludeFromDrops: true };
+    const item: Item = { ...base, id: 1, history: [trusted, rejected], latest: rejected };
+    expect(daysSinceLatest(item)).toBe(6);
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
 });
 
 describe("monthly basket totals", () => {

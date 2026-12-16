@@ -1,5 +1,3 @@
-"use client";
-
 import { HD_PHOTO_SIZES, PHOTO_SIZES } from "../../lib/photo-sizes";
 
 type Props = {
@@ -10,7 +8,7 @@ type Props = {
   priority?: boolean;
 };
 
-const CARD_WIDTHS = [256, 640, 1280];
+const CARD_WIDTHS = [48, 96, 160, 256, 384, 640, 960, 1280];
 
 /** Underlying source for /api/photo: direct URLs/paths, or the `u` inside an existing proxy URL. */
 function sourceOf(src: string): string | null {

@@ -40,7 +40,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <label htmlFor="q">Find a tracked product or service</label>
         <div className="search-page-field">
           <span className="search-icon" aria-hidden />
-          <input id="q" name="q" type="search" defaultValue={q} placeholder="Try rice, milk, pizza, shampoo or a brand" autoComplete="off" autoFocus />
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="Try rice, milk, pizza, shampoo or a brand" autoComplete="off" />
           <button type="submit">Search</button>
         </div>
       </form>
@@ -56,7 +56,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <Link href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
                   <span className="search-hit-photo">
                     {hit.image
-                      ? <ProgressivePhoto src={hit.image} width={168} height={120} />
+                      ? <ProgressivePhoto src={hit.image} width={168} height={120} sizes="84px" />
                       : <span className="search-hit-placeholder" aria-hidden />}
                   </span>
                   <span className="search-hit-body">

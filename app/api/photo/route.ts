@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import sharp from "sharp";
 
 /**
  * Image proxy for retailer photos we do not want to copy into storage.
@@ -80,6 +79,8 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Sharp 0.35 must resolve through its exports, not Next 15's legacy lib/index.js alias.
+    const { default: sharp } = await import(/* webpackIgnore: true */ "sharp");
     const original = Buffer.from(await upstream.arrayBuffer());
     const resized = await sharp(original)
       .rotate()
