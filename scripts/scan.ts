@@ -3,7 +3,7 @@
  * Writes observations, scan_runs, scan_results and source_health to Postgres.
  * `npm run scan -- --dry` checks pages without writing.
  */
-import { hasDb, query } from "../lib/db";
+import { hasDb } from "../lib/db";
 import { runScan } from "../lib/pricing/run";
 
 async function main() {
@@ -71,9 +71,10 @@ async function refreshSite(): Promise<boolean> {
 // Rebuild pages now so visitors don't wait on a cold render after the cache is cleared.
 async function warmPages(site: string) {
   // Warming every item page is wasteful at 10k items; pages render on demand.
-  const ids = await query<{ id: number }>("SELECT id FROM items ORDER BY id LIMIT 300").catch(() => []);
-  const paths = ["/", ...ids.map(({ id }) => `/item/${id}`)];
+  // The sitemap lists the most popular first.
   const get = (path: string) => fetch(new URL(path, site), { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  const sitemap = await (await get("/sitemap.xml"))?.text().catch(() => "") ?? "";
+  const paths = ["/", ...[...sitemap.matchAll(/<loc>[^<]*(\/item\/\d+)<\/loc>/g)].slice(0, 300).map(([, path]) => path)];
   let ok = 0;
   for (let i = 0; i < paths.length; i += 6) {
     const results = await Promise.all(paths.slice(i, i + 6).map(async (path) => Boolean((await get(path))?.ok)));

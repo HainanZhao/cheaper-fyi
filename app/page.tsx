@@ -1,9 +1,10 @@
 import { pageItems } from "../lib/page-data";
+import { byPopularity, dealScore, itemPopularity } from "../lib/popularity";
 import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/email";
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { groupReversals } from "../lib/reversals";
 import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
@@ -34,6 +35,7 @@ const GROUPS = Object.keys(BASKETS) as Group[];
 
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
+const byDeal = (a: Drop, b: Drop) => dealScore(b) - dealScore(a) || b.pct - a.pct;
 const SPARSE_CARD_SIZES = "(max-width: 700px) min(260px, calc(100vw - 34px)), 280px";
 
 // Send only display fields for collapsed cards, never whole product histories.
@@ -128,7 +130,7 @@ export default async function Home() {
   const drops = confirmed.flatMap((item) => {
     const drop = priceDrop(item);
     return drop && drop.pct >= 1 ? [drop] : [];
-  }).sort(byMonthlySaving);
+  }).sort(byDeal);
   // FairPrice's "Buy 1 @ $x" shelf promos are the shop's own claim, not a price
   // history drop, so they stay out of the Real price drops board entirely.
   // Only recent drops belong on the board; a price that fell a week ago is old news.
@@ -144,7 +146,7 @@ export default async function Home() {
   };
   const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
   const promoDrops = freshDrops.filter(isShopPromo);
-  const featured = (latestDate && topDropOn(genuineDrops, latestDate)) || genuineDrops[0];
+  const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
   const otherDrops = genuineDrops.filter(drop => drop !== featured);
 
   const latestAge = latestDate ? Math.max(0, daysSince(latestDate, new Date())) : null;
@@ -258,17 +260,18 @@ export default async function Home() {
         description: BASKETS[group].desc,
         monthlyTotal: fmt(totals[group].total),
         ...(() => {
-          const inGroup = items.filter((item) => item.group === group).flatMap((item) => {
-            const latest = latestValid(item);
-            if (!latest) return [];
-            const drop = dropById.get(item.id);
-            return [{
-              id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price,
-              drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} shopPromo={drop && isShopPromo(drop)} key={item.id} />,
-            }];
-          });
-          const sorted = inGroup.toSorted((a, b) => b.saving - a.saving || b.drop - a.drop || a.name.localeCompare(b.name));
-          return { total: sorted.length, products: sorted.slice(0, 30) };
+          const inGroup = items.filter((item) => item.group === group);
+          return {
+            total: inGroup.length,
+            products: byPopularity(inGroup).slice(0, 30).map((item) => {
+              const latest = latestValid(item)!;
+              const drop = dropById.get(item.id);
+              return {
+                id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price, popularity: itemPopularity(item),
+                drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} shopPromo={drop && isShopPromo(drop)} key={item.id} />,
+              };
+            }),
+          };
         })(),
       }))} />
       <SubscribeForm />

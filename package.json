@@ -34,6 +34,7 @@
     "scan": "tsx scripts/scan.ts",
     "digest": "tsx scripts/digest.ts",
     "scanned-today": "tsx scripts/scanned-today.ts",
+    "popularity": "tsx scripts/popularity.ts",
     "harvest": "tsx scripts/harvest.ts",
     "harvest:categories": "tsx scripts/harvest-categories.ts",
     "harvest:feed": "python3 scripts/harvest-feed.py",

@@ -1,5 +1,6 @@
 import { SearchIndex, type Listing } from "./search-index";
 import type { Group } from "./data";
+import { itemPopularity, popularity } from "./popularity";
 import { publishedCatalogue } from "./catalogue";
 import bundledPhotos from "../data/catalog-photos.json";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
@@ -57,6 +58,7 @@ type Row = {
   image_hash: string | null;
   grp: Group;
   blob_url: string | null;
+  source_url: string | null;
 };
 
 // Fallback until the first catalogue is published: one row per product, not the full history.
@@ -68,7 +70,7 @@ async function databaseListings(): Promise<Listing[]> {
        SELECT * FROM jsonb_to_recordset($1::jsonb) AS b(id integer, url text)
      )
      SELECT i.id, i.name, i.category, i.unit, i.grp, o.price_sgd::float8 AS price,
-            o.retailer, o.observed_at, p.blob_url, photo.image_hash, photo.image_source_url
+            o.retailer, o.observed_at, o.source_url, p.blob_url, photo.image_hash, photo.image_source_url
        FROM items i
        JOIN LATERAL (
          SELECT method, source_url FROM observations
@@ -93,7 +95,7 @@ async function databaseListings(): Promise<Listing[]> {
     [JSON.stringify(sources)],
   );
   return rows.map(row => ({
-    group: row.grp,
+    group: row.grp, popularity: popularity(row.id, row.source_url),
     id: row.id, name: row.name, category: row.category, unit: row.unit,
     price: row.price, retailer: row.retailer,
     observedAt: row.observed_at ? new Date(row.observed_at).toISOString() : null,
@@ -106,7 +108,7 @@ function itemListings(items: Item[]): Listing[] {
   return items.filter(isPublicProduct).map(item => {
     const latest = latestValid(item)!;
     return {
-      id: item.id, group: item.group, name: item.name, category: item.category, unit: item.unit,
+      id: item.id, group: item.group, popularity: itemPopularity(item), name: item.name, category: item.category, unit: item.unit,
       price: latest.price, retailer: latest.retailer ?? null, observedAt: latest.observedAt,
       image: catalogPhoto(item, latest)?.src ?? null,
     };

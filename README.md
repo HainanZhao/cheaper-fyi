@@ -56,6 +56,19 @@ Suggestion responses can also stay in the CDN cache for five minutes. When
 checking capacity, measure the first request separately from warm traffic,
 and include unique queries, short prefixes and full search pages.
 
+## Popularity ranking
+
+`lib/popularity.ts` scores each item from 0 to 1. It decides the order of baskets, search
+results, deals and the sitemap, and which pages are prebuilt and warmed.
+
+- 75% is the FairPrice review count, on a log scale. It stands in for sales.
+- 25% is the best position on a FairPrice category page, which the shop sorts by popularity.
+- Hand-picked items (IDs below 100) score at least 0.6, and drinks the bubble tea shops call
+  bestsellers at least 0.5. Anything else without FairPrice data scores 0 and lists last.
+
+Deals are ordered by discount × (0.3 + popularity). Every item can still be found by search.
+Run `npm run popularity` about once a month to refresh `data/popularity.json`, then commit it.
+
 ## Bubble tea
 
 Medium-cup prices from the shops' own websites:

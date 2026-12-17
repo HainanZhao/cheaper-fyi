@@ -1,3 +1,4 @@
+import { byPopularity } from "../../../lib/popularity";
 import { pageItem, pageItems } from "../../../lib/page-data";
 import { formatSaving } from "../../../lib/item-preview";
 import ItemPrice from "../../components/ItemPrice";
@@ -19,13 +20,13 @@ import SubscribeForm from "../../components/SubscribeForm";
 export const revalidate = 86400;
 
 // Prebuilding every product page does not scale past a few thousand items: a
-// 10k catalogue made deploys take ~20 minutes. Prebuild the first 400 and let the
+// 10k catalogue made deploys take ~20 minutes. Prebuild the 400 most popular and let the
 // rest render on demand — revalidate still caches them after the first visit.
 const PREBUILD_PAGES = 400;
 
 export async function generateStaticParams() {
   const items = await pageItems();
-  return items.filter(isPublicProduct).slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
+  return byPopularity(items.filter(isPublicProduct)).slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
 }
 
 const checkTime = new Intl.DateTimeFormat("en-SG", {

@@ -322,12 +322,12 @@ export function monthlySaving(drop: Drop): number {
 /** Biggest monthly saving first; percentage breaks ties (e.g. items with no usage assumption). */
 export const byMonthlySaving = (a: Drop, b: Drop) => monthlySaving(b) - monthlySaving(a) || b.pct - a.pct;
 
-export function topDropOn(drops: Drop[], date: string): Drop | undefined {
+export function topDropOn(drops: Drop[], date: string, order = byMonthlySaving): Drop | undefined {
   const day = fmtDate(date);
   return drops.filter(({ item }) => {
     const checked = latestValid(item)?.observedAt;
     return checked && checked === item.history.at(-1)?.observedAt && fmtDate(checked) === day;
-  }).sort(byMonthlySaving)[0];
+  }).sort(order)[0];
 }
 
 /**
