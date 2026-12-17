@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   }
   const items = await query<{ n: string }>("SELECT COUNT(*)::text AS n FROM items");
   const obs = await query<{ n: string }>("SELECT COUNT(*)::text AS n FROM observations");
-  refreshSite();
+  await refreshSite({ full: true });
   return NextResponse.json({
     ok: true,
     items: Number(items[0].n),

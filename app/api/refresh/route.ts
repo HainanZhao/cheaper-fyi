@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   });
   if (!scan) return NextResponse.json({ ok: false, error: "Each item must be a configured item ID" }, { status: 400 });
   const { startedAt, summary, outcomes } = scan;
-  if (!dry && (summary.recorded > 0 || summary.discovered > 0)) refreshSite();
+  if (!dry && (summary.recorded > 0 || summary.discovered > 0)) await refreshSite();
   return NextResponse.json({
     ok: true,
     dryRun: dry,

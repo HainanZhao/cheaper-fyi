@@ -1,4 +1,4 @@
-import { comparableHistory, latestValid, loadItems, majorDrops, type Drop, type Item } from "./data";
+import { comparableHistory, latestValid, loadChangedItems, majorDrops, type Drop, type Item } from "./data";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
 import { hasDb, query } from "./db";
 import { isValidEmail, sendEmail } from "./email";
@@ -39,7 +39,7 @@ function checkConfiguration() {
 async function today() {
   checkConfiguration();
   const date = singaporeDate.format(new Date());
-  const drops = dailyDrops((await loadItems()).filter(isPublicProduct), date);
+  const drops = dailyDrops((await loadChangedItems()).filter(isPublicProduct), date);
   return { date, drops };
 }
 

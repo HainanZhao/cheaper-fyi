@@ -18,34 +18,40 @@ Live site: `cheaper.fyi` (custom domain pending — see below) · Vercel project
   with a fresh major drop matching an item or category they follow.
 
 
-## Production builds
+## Published catalogue
 
-Run `npm run build` to prepare one public catalogue for the homepage, sitemap
-and prebuilt product pages. The build stores a compressed copy in
-`.next/cache/cheaper`, keyed by deployment environment and database connection.
-If PostgreSQL reports an exhausted quota or a temporary connection failure,
-the build can reuse a matching snapshot up to 24 hours old. With no usable
-snapshot, the build fails so the previous production deployment stays live.
-The first successful database-backed build must populate the cache.
+After each scan, `/api/revalidate` writes the whole catalogue to one compressed
+file in object storage (`lib/catalogue.ts`). Builds, product pages, the homepage,
+sitemap and search read that file. Each publish reads only the observations added
+since the last one, then merges them.
 
-The build snapshot does not power the live search, daily scanner, subscriber
-workflows or on-demand page regeneration. These still require database access.
-After restoring database access, redeploy with the build cache enabled.
+PostgreSQL is still used by the scan, alerts, subscriber accounts and older photos
+that have not moved to Blob. It is also the fallback for builds and pages until
+the first catalogue is published. A build with neither source fails, so the
+previous deployment stays live.
+
+After editing existing prices or photos in the database, rebuild the whole file:
+`curl -X POST -H "Authorization: Bearer $REVALIDATE_SECRET" "$SITE_URL/api/revalidate?full=1"`
+
+Storage is chosen in `lib/object-store.ts`: `CATALOGUE_DIR` uses a directory on
+disk, otherwise Vercel Blob is used when configured. To move hosts, add another
+`ObjectStore` there. With several servers, also give Next.js a shared cache handler
+so clearing the cache reaches all of them.
 
 ## Search performance
 
 Search, suggestions and basket pages share a read-only catalogue in each warm
-server process. The first search fetches one row per public listing from
-PostgreSQL. Concurrent requests wait for the same build. Without a database,
-the index uses the bundled snapshot.
+server process, built from the published catalogue. Concurrent requests wait for
+the same build. Before the first publish it reads one row per listing from
+PostgreSQL; without a database it uses the bundled snapshot.
 
 The index maps one-, two- and three-character sequences to products. Each
 query starts with the shortest matching list, checks every full term, then
 ranks name matches ahead of category and unit matches. The 256 most recently
 used result pages are cached in memory. No external search service is required.
 
-The scan revalidation endpoint clears the index in the process handling the
-request. Other processes rebuild on the first search after five minutes.
+Every process rebuilds its index on the first search after a new catalogue is
+published.
 Suggestion responses can also stay in the CDN cache for five minutes. When
 checking capacity, measure the first request separately from warm traffic,
 and include unique queries, short prefixes and full search pages.

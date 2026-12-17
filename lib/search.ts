@@ -1,8 +1,9 @@
 import { SearchIndex, type Listing } from "./search-index";
 import type { Group } from "./data";
+import { publishedCatalogue } from "./catalogue";
 import bundledPhotos from "../data/catalog-photos.json";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
-import { getItems, latestValid } from "./data";
+import { getItems, latestValid, type Item } from "./data";
 import { hasDb, query } from "./db";
 
 export type SearchHit = {
@@ -58,7 +59,7 @@ type Row = {
   blob_url: string | null;
 };
 
-// Fetch one public listing per product, never the full observation history.
+// Fallback until the first catalogue is published: one row per product, not the full history.
 async function databaseListings(): Promise<Listing[]> {
   const sources = Object.entries(bundledPhotos).flatMap(([id, urls]) =>
     [urls].flat().map(url => ({ id: Number(id), url })));
@@ -101,8 +102,8 @@ async function databaseListings(): Promise<Listing[]> {
   }));
 }
 
-function snapshotListings(): Listing[] {
-  return getItems().filter(isPublicProduct).map(item => {
+function itemListings(items: Item[]): Listing[] {
+  return items.filter(isPublicProduct).map(item => {
     const latest = latestValid(item)!;
     return {
       id: item.id, group: item.group, name: item.name, category: item.category, unit: item.unit,
@@ -119,6 +120,7 @@ type IndexCache = { snapshot?: Snapshot; loading?: Promise<SearchIndex> };
 const shared = globalThis as typeof globalThis & { cheaperSearchCache?: IndexCache };
 const ttl = 5 * 60_000;
 let bundledIndex: SearchIndex | undefined;
+let published: { items: Item[]; index: SearchIndex } | undefined;
 
 export function invalidateSearchIndex() {
   // Detach in-flight loads too, so an old scan can't overwrite the next one.
@@ -126,7 +128,21 @@ export function invalidateSearchIndex() {
 }
 
 async function currentIndex(): Promise<SearchIndex> {
-  if (!hasDb()) return bundledIndex ??= new SearchIndex(snapshotListings());
+  try {
+    const catalogue = await publishedCatalogue();
+    if (catalogue) {
+      if (published?.items !== catalogue.items) {
+        published = { items: catalogue.items, index: new SearchIndex(itemListings(catalogue.items)) };
+      }
+      return published.index;
+    }
+  } catch (error) {
+    // Slightly old results beat an error page while storage is unreachable.
+    if (!published) throw error;
+    console.error("Published catalogue unavailable, searching the previous one:", error);
+    return published.index;
+  }
+  if (!hasDb()) return bundledIndex ??= new SearchIndex(itemListings(getItems()));
   const cache: IndexCache = shared.cheaperSearchCache ??= {};
   const previous = cache.snapshot;
   if (previous && Date.now() < previous.expires) return previous.index;

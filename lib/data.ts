@@ -69,41 +69,83 @@ type ObsRow = {
   regular_price_sgd?: string | null;
 };
 
+const ITEMS = "SELECT id, name, category, unit, grp, switchable FROM items";
+const OBSERVATIONS = "SELECT o.*, p.blob_url AS image_blob_url FROM observations o LEFT JOIN product_images p ON p.hash = o.image_hash";
+const DAY = 86_400_000;
+
 /** Items with history from Postgres when connected, else the bundled snapshot. */
 export async function loadItems(): Promise<Item[]> {
-  if (!hasDb()) return getItems();
+  return hasDb() ? withSeedItems(await loadLiveItems()) : getItems();
+}
+
+/**
+ * Database items only. With `previous`, reads just the newer observations and
+ * keeps the rest of its history. Rows carry their scan's start time but are
+ * saved when it ends, so re-read a day of overlap.
+ */
+export async function loadLiveItems(previous?: { savedAt: number; items: Item[] }): Promise<Item[]> {
+  const since = previous ? new Date(previous.savedAt - DAY).toISOString() : null;
   const [rows, obs] = await Promise.all([
-    query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items ORDER BY id"),
-    query<ObsRow>("SELECT o.*, p.blob_url AS image_blob_url FROM observations o LEFT JOIN product_images p ON p.hash = o.image_hash ORDER BY o.observed_at"),
+    query<ItemRow>(`${ITEMS} ORDER BY id`),
+    since
+      ? query<ObsRow>(`${OBSERVATIONS} WHERE o.observed_at >= $1 ORDER BY o.observed_at`, [since])
+      : query<ObsRow>(`${OBSERVATIONS} ORDER BY o.observed_at`),
   ]);
-  const byItem = new Map<number, ObsRow[]>();
+  const older = new Map(previous?.items.map((item) => [item.id, item.history.filter((h) => h.observedAt < since!)]));
+  return groupItems(rows, obs, older);
+}
+
+/** Only items whose price moved in the 30-day drop window (plus its lead-in): all that alerts can use. */
+export async function loadChangedItems(): Promise<Item[]> {
+  if (!hasDb()) return getItems();
+  const ids = (await query<{ item_id: number }>(
+    `SELECT item_id FROM observations WHERE observed_at >= NOW() - INTERVAL '36 days'
+      GROUP BY item_id HAVING MIN(price_sgd) < MAX(price_sgd)`,
+  )).map((row) => row.item_id);
+  if (!ids.length) return [];
+  const [rows, obs] = await Promise.all([
+    query<ItemRow>(`${ITEMS} WHERE id = ANY($1::integer[]) ORDER BY id`, [ids]),
+    query<ObsRow>(`${OBSERVATIONS} WHERE o.item_id = ANY($1::integer[]) ORDER BY o.observed_at`, [ids]),
+  ]);
+  return groupItems(rows, obs);
+}
+
+function groupItems(rows: ItemRow[], obs: ObsRow[], older?: Map<number, Obs[]>): Item[] {
+  const byItem = new Map<number, Obs[]>();
   for (const row of obs) {
     const history = byItem.get(row.item_id);
-    if (history) history.push(row);
-    else byItem.set(row.item_id, [row]);
+    if (history) history.push(toObs(row));
+    else byItem.set(row.item_id, [toObs(row)]);
   }
-  const live = rows.map((row) => fromLiveItem(row, byItem.get(row.id) ?? []));
+  return rows.map((row) => toItem(row, [...older?.get(row.id) ?? [], ...byItem.get(row.id) ?? []]));
+}
+
+/** Use bundled prices for items the scan has not recorded yet. */
+export function withSeedItems(live: Item[]): Item[] {
   const liveIds = new Set(live.map((item) => item.id));
-  return [...live, ...scannedSnapshotItems.filter((item) => !liveIds.has(item.id))].sort((a, b) => a.id - b.id);
+  return [
+    ...live.map(withSeedHistory),
+    ...scannedSnapshotItems.filter((item) => !liveIds.has(item.id)),
+  ].sort((a, b) => a.id - b.id);
+}
+
+// A scan can register a catalog item before it records the first observation.
+function withSeedHistory(item: Item): Item {
+  return (!item.history.length && scannedSnapshotById.get(item.id)) || item;
 }
 
 export async function loadItem(id: number): Promise<Item | undefined> {
   if (!Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return undefined;
   if (!hasDb()) return getItems().find((item) => item.id === id);
   const [[row], obs] = await Promise.all([
-    query<ItemRow>("SELECT id, name, category, unit, grp, switchable FROM items WHERE id = $1", [id]),
-    query<ObsRow>("SELECT o.*, p.blob_url AS image_blob_url FROM observations o LEFT JOIN product_images p ON p.hash = o.image_hash WHERE o.item_id = $1 ORDER BY o.observed_at", [id]),
+    query<ItemRow>(`${ITEMS} WHERE id = $1`, [id]),
+    query<ObsRow>(`${OBSERVATIONS} WHERE o.item_id = $1 ORDER BY o.observed_at`, [id]),
   ]);
-  return row ? fromLiveItem(row, obs) : scannedSnapshotById.get(id);
+  return row ? withSeedHistory(toItem(row, obs.map(toObs))) : scannedSnapshotById.get(id);
 }
 
-function fromLiveItem(row: ItemRow, obs: ObsRow[]): Item {
-  // A scan can register a catalog item before it records the first observation.
-  return (!obs.length && scannedSnapshotById.get(row.id)) || toItem(row, obs);
-}
-
-function toItem(row: ItemRow, obs: ObsRow[]): Item {
-  const history: Obs[] = obs.map((observation) => ({
+function toObs(observation: ObsRow): Obs {
+  return {
     observedAt: new Date(observation.observed_at).toISOString(),
     price: Number(observation.price_sgd),
     retailer: observation.retailer,
@@ -116,7 +158,10 @@ function toItem(row: ItemRow, obs: ObsRow[]): Item {
     imageBlobUrl: observation.image_blob_url ?? undefined,
     imageSourceUrl: observation.image_source_url ?? undefined,
     regularPrice: observation.regular_price_sgd == null ? undefined : Number(observation.regular_price_sgd),
-  }));
+  };
+}
+
+function toItem(row: ItemRow, history: Obs[]): Item {
   const last = history.findLast((h) => h.retailer && h.sourceUrl);
   return {
     id: row.id, name: row.name, category: row.category, unit: row.unit, group: row.grp, switchable: row.switchable,

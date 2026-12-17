@@ -1,26 +1,22 @@
 import { readFileSync } from "node:fs";
-import { decodeCatalogue } from "./build-catalogue";
-import { loadItem, loadItems, type Item } from "./data";
+import { decodeSnapshot, indexItems, publishedCatalogue } from "./catalogue";
+import { loadItem, loadItems } from "./data";
 
-let catalogue: { items: Item[]; byId: Map<number, Item> } | undefined;
+let build: ReturnType<typeof indexItems> | undefined;
 
-// Next runs multiple prerender workers. Decode once per worker, without
-// connecting to Postgres for each product, the home page and sitemap.
+// Next runs multiple prerender workers. Each decodes the build's file once.
 function buildCatalogue() {
   const file = process.env.BUILD_CATALOGUE_FILE;
   if (!file) return;
-  if (!catalogue) {
-    const { items } = decodeCatalogue(readFileSync(/* webpackIgnore: true */ file));
-    catalogue = { items, byId: new Map(items.map(item => [item.id, item])) };
-  }
-  return catalogue;
+  return build ??= indexItems(decodeSnapshot(readFileSync(/* webpackIgnore: true */ file)));
 }
 
 export async function pageItems() {
-  return buildCatalogue()?.items ?? loadItems();
+  const catalogue = buildCatalogue() ?? await publishedCatalogue();
+  return catalogue?.items ?? loadItems();
 }
 
 export async function pageItem(id: number) {
-  const build = buildCatalogue();
-  return build ? build.byId.get(id) : loadItem(id);
+  const catalogue = buildCatalogue() ?? await publishedCatalogue();
+  return catalogue ? catalogue.byId.get(id) : loadItem(id);
 }

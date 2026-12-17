@@ -1,8 +1,11 @@
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CATALOGUE_TAG, publishCatalogue } from "./catalogue";
 import { invalidateSearchIndex } from "./search";
-import { revalidatePath } from "next/cache";
 
-// Every page reads the same price data, so drop the whole cached site at once.
-export function refreshSite() {
+// Publish first: pages rebuilt after the cache is cleared must see the new prices.
+export async function refreshSite(options?: { full?: boolean }) {
+  await publishCatalogue(options);
   invalidateSearchIndex();
+  revalidateTag(CATALOGUE_TAG);
   revalidatePath("/", "layout");
 }
