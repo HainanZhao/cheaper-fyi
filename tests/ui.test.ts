@@ -145,7 +145,7 @@ describe("price reversals", () => {
   });
 });
 
-it("counts repeat spikes, shows both price paths and keeps other products visible", async () => {
+it("counts repeat spikes and shows only the most recent price path per product", async () => {
   const { default: ReversalPanel, MoreReversals } = await import("../app/components/ReversalPanel");
   const { archivedReversal, groupReversals } = await import("../lib/reversals");
   const { item } = archivedReversal();
@@ -155,7 +155,8 @@ it("counts repeat spikes, shows both price paths and keeps other products visibl
   render(createElement(MoreReversals, { groups }));
   expect(screen.getByText("3 reversals across 2 products in 30 days")).toBeTruthy();
   expect(screen.getAllByText("S$2.60")).toHaveLength(2);
-  expect(screen.getByText("S$1.00 → S$3.00 → S$1.00")).toBeTruthy();
+  expect(screen.getByText(/View all 2 reversals/)).toBeTruthy();
+  expect(screen.queryByText(/S\$3.00/)).toBeNull();
   expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/item/14781", "/item/42"]);
   expect(screen.queryByText(/Archived case/)).toBeNull();
 });
@@ -175,7 +176,7 @@ describe("expanded card grids", () => {
       id: index + 1, src: "/catalog/1.webp", title: `Product ${index + 1}`, retailer: "Shop",
       price: "S$8.00", high: "S$10.00", pct: 20, fixed: false,
     }));
-    const { container } = render(createElement(ExpandCards, { kind: "products", cards }));
+    const { container } = render(createElement(ExpandCards, { cards }));
     expect(container.querySelectorAll("img")).toHaveLength(0);
     fireEvent.click(screen.getByText("See 129 more"));
     await screen.findByText("Product 129");
@@ -195,11 +196,35 @@ describe("expanded card grids", () => {
       ...group, item: { ...group.item, id, name: `Water ${id}` },
     }));
     const { container } = render(createElement(MoreReversals, { groups }));
-    fireEvent.click(screen.getByText("See 2 more products"));
+    fireEvent.click(screen.getByText("See 2 more"));
     await screen.findByText(/Water 5/);
-    expect(container.querySelectorAll(".pending .reversal-grid .trace-card .trace")).toHaveLength(2);
-    expect(container.querySelectorAll(".pending .reversal-product img")).toHaveLength(2);
+    expect(container.querySelectorAll(".reversal-grid .reversal-prices")).toHaveLength(5);
+    expect(container.querySelectorAll(".reversal-grid .reversal-product img")).toHaveLength(5);
   });
+});
+
+it("keeps large reversal grids bounded and allows direct page selection and collapse", async () => {
+  const { MoreReversals } = await import("../app/components/ReversalPanel");
+  const { archivedReversal } = await import("../lib/reversals");
+  const group = archivedReversal();
+  const groups = Array.from({ length: 170 }, (_, id) => ({
+    ...group, item: { ...group.item, id, name: `Water ${id}` },
+  }));
+  const { container } = render(createElement(MoreReversals, { groups }));
+  const visible = () => Array.from(container.querySelectorAll("a"), a => a.getAttribute("href"));
+  expect(visible()).toHaveLength(3);
+  fireEvent.click(screen.getByText("Browse all 169 products"));
+  expect(visible()).toHaveLength(6);
+  expect(screen.getByText("Previous").hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByText("Next"));
+  expect(visible()[0]).toBe("/item/7");
+  fireEvent.change(screen.getByLabelText("Reversal page"), { target: { value: "28" } });
+  expect(visible()).toEqual(["/item/169"]);
+  expect(screen.getByText("Next").hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByText("Previous"));
+  expect(visible()).toHaveLength(6);
+  fireEvent.click(screen.getByText("Show fewer"));
+  expect(visible()).toEqual(["/item/1", "/item/2", "/item/3"]);
 });
 
 describe("product navigation", () => {

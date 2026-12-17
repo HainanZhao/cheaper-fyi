@@ -42,7 +42,7 @@ type Reversal = {
 };
 
 export type ReversalTileData = {
-  id: number; title: string; src?: string; retailer?: string | null; count: number; events: Reversal[]; preview?: ItemPreview;
+  id: number; title: string; src?: string; retailer?: string | null; count: number; latest: Reversal; preview?: ItemPreview;
 };
 
 export function ReversalTrace({ event }: { event: Reversal }) {
@@ -61,25 +61,39 @@ export function ReversalTrace({ event }: { event: Reversal }) {
   );
 }
 
-export function ReversalTile({ card: { id, title, src, events, retailer, count, preview }, archived = false }: { card: ReversalTileData; archived?: boolean }) {
-  const [latest, ...earlier] = events;
+export function ReversalTile({ card, archived = false, featured = false }: {
+  card: ReversalTileData; archived?: boolean; featured?: boolean;
+}) {
+  const { id, title, src, latest, retailer, count, preview } = card;
+  const change = Math.round(latest.after.price * 100) - Math.round(latest.before.price * 100);
   return (
-    <ItemLink itemName={title} preview={preview} className="trace-card" href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
+    <ItemLink itemName={title} preview={preview} className={featured ? "trace-card" : "reversal-tile"}
+      href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
       <div className="reversal-product">
         {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" />}
         <div>
-          <strong>{title} ↗</strong>
+          <strong title={title}>{title}</strong>
           <small>{retailer} · {fmtDate(latest.after.observedAt)}</small>
         </div>
       </div>
-      <ReversalTrace event={latest} />
-      {earlier.slice(0, 2).map(event => (
-        <div className="prior-reversal" key={event.after.observedAt}>
-          <small>{fmtDate(event.after.observedAt)}</small>
-          <strong>{fmt(event.before.price)} → {fmt(event.peak.price)} → {fmt(event.after.price)}</strong>
-        </div>
-      ))}
-      {count > 3 && <small>View all {count} reversals in price history →</small>}
+      {featured ? (
+        <>
+          <ReversalTrace event={latest} />
+          {count > 1 && <small>View all {count} reversals in price history →</small>}
+        </>
+      ) : (
+        <>
+          <dl className="reversal-prices">
+            <div><dt>Before</dt><dd>{fmt(latest.before.price)}</dd></div>
+            <div><dt>Peak</dt><dd>{fmt(latest.peak.price)}</dd></div>
+            <div><dt>{latest.days ? `After ${latest.days}d` : "Same day"}</dt><dd>{fmt(latest.after.price)}</dd></div>
+          </dl>
+          <div className="reversal-outcome">
+            <strong>{change === 0 ? "No savings" : `${fmt(Math.abs(change) / 100)} ${change < 0 ? "less" : "more"} than before`}</strong>
+            <span>{count} {count === 1 ? "reversal" : "reversals"} <span aria-hidden>→</span></span>
+          </div>
+        </>
+      )}
     </ItemLink>
   );
 }

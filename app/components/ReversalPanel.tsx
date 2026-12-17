@@ -1,19 +1,20 @@
 import { itemPreview } from "../../lib/item-preview";
 import { archivedReversal, type ReversalGroup } from "../../lib/reversals";
 import { catalogPhoto } from "../../lib/catalog-photos";
-import ExpandCards from "./ExpandCards";
+import ReversalGrid from "./ReversalGrid";
 import { ReversalTile, type ReversalTileData } from "./PriceCards";
 
 function reversalTile({ item, events }: ReversalGroup): ReversalTileData {
   const photo = catalogPhoto(item);
+  const { before, peak, after, days } = events[0];
   return {
     preview: itemPreview(item),
     id: item.id, src: photo?.src, title: photo?.title ?? item.name,
-    retailer: events[0].before.retailer, count: events.length,
-    events: events.slice(0, 3).map(({ before, peak, after, days }) => ({
+    retailer: before.retailer, count: events.length,
+    latest: {
       before: { price: before.price }, peak: { price: peak.price },
       after: { price: after.price, observedAt: after.observedAt }, days,
-    })),
+    },
   };
 }
 
@@ -25,12 +26,12 @@ export default function ReversalPanel({ groups }: { groups: ReversalGroup[] }) {
       {count ? (
         <>
           <p className="reversal-count">{count} {count === 1 ? "reversal" : "reversals"} across {groups.length} {groups.length === 1 ? "product" : "products"} in 30 days</p>
-          <ReversalTile card={reversalTile(groups[0])} />
+          <ReversalTile featured card={reversalTile(groups[0])} />
         </>
       ) : (
         <>
           <p className="reversal-count">No matches in 30 days · Archived case from December 2026</p>
-          <ReversalTile card={reversalTile(archivedReversal())} archived />
+          <ReversalTile featured card={reversalTile(archivedReversal())} archived />
         </>
       )}
       <details>
@@ -43,15 +44,5 @@ export default function ReversalPanel({ groups }: { groups: ReversalGroup[] }) {
 
 export function MoreReversals({ groups }: { groups: ReversalGroup[] }) {
   if (groups.length < 2) return null;
-  return (
-    <section className="more-reversals">
-      <h2>More price reversals</h2>
-      <div className="reversal-grid">
-        {groups.slice(1, 4).map(group => <ReversalTile key={group.item.id} card={reversalTile(group)} />)}
-      </div>
-      {groups.length > 4 && (
-        <ExpandCards kind="reversals" cards={groups.slice(4).map(reversalTile)} />
-      )}
-    </section>
-  );
+  return <ReversalGrid cards={groups.slice(1).map(reversalTile)} />;
 }

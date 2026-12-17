@@ -192,7 +192,7 @@ export default async function Home() {
             ))}
           </ul>
           {listedDrops.length > 12 && (
-            <ExpandCards kind="products" cards={listedDrops.slice(12).map(drop => productTile(drop.item, drop, isShopPromo(drop)))} />
+            <ExpandCards cards={listedDrops.slice(12).map(drop => productTile(drop.item, drop, isShopPromo(drop)))} />
           )}
         </section>
       ))}
