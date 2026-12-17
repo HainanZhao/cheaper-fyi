@@ -1,4 +1,5 @@
 import type { AlertTag } from "./tags";
+import { brandName, siteUrl, type Brand } from "./brand";
 import { welcomeEmail } from "./email-templates";
 
 /**
@@ -17,15 +18,6 @@ export function normaliseEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
-/**
- * Canonical public origin for links in emails and previews. Vercel sets
- * NEXT_PUBLIC_SITE_URL; the fallback keeps local and stray deployments pointing
- * at the real site rather than a preview alias.
- */
-export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://www.cheaper.fyi").replace(/\/$/, "");
-}
-
 type SendResult = { sent: true } | { sent: false; reason: string; rejected: boolean };
 export type EmailMessage = { subject: string; text: string; html: string };
 
@@ -34,18 +26,18 @@ export function mailConfigured() {
 }
 
 /** Each subscriber has a random token, so links don't expose the address and can't be guessed. */
-export function unsubscribeUrl(token: string) {
-  return `${siteUrl()}/unsubscribe?t=${encodeURIComponent(token)}`;
+export function unsubscribeUrl(token: string, brand: Brand = "cheaper") {
+  return `${siteUrl(brand)}/unsubscribe?t=${encodeURIComponent(token)}`;
 }
 
-export async function sendEmail(to: string, message: EmailMessage, opts: { unsubscribeToken?: string } = {}): Promise<SendResult> {
+export async function sendEmail(to: string, message: EmailMessage, opts: { unsubscribeToken?: string; brand?: Brand } = {}): Promise<SendResult> {
   const key = process.env.SENDER_API_KEY;
   const from = process.env.SENDER_FROM_EMAIL;
   if (!key || !from) return { sent: false, reason: "Sender.net is not configured", rejected: true };
   // RFC 8058 one-click unsubscribe: Gmail and Yahoo show their own Unsubscribe button for these.
   const headers = opts.unsubscribeToken
     ? {
-        "List-Unsubscribe": `<${siteUrl()}/api/unsubscribe?t=${encodeURIComponent(opts.unsubscribeToken)}>`,
+        "List-Unsubscribe": `<${siteUrl(opts.brand)}/api/unsubscribe?t=${encodeURIComponent(opts.unsubscribeToken)}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       }
     : undefined;
@@ -55,7 +47,7 @@ export async function sendEmail(to: string, message: EmailMessage, opts: { unsub
       signal: AbortSignal.timeout(12_000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        from: { email: from, name: "cheaper.fyi" },
+        from: { email: from, name: brandName(opts.brand ?? "cheaper") },
         to: { email: to },
         subject: message.subject,
         text: message.text,
@@ -82,6 +74,6 @@ export async function sendEmail(to: string, message: EmailMessage, opts: { unsub
   }
 }
 
-export function sendWelcomeEmail(to: string, unsubscribeToken: string, tags: readonly AlertTag[], items: { id: number; name: string }[]) {
-  return sendEmail(to, welcomeEmail({ unsubscribeToken, tags, items }), { unsubscribeToken });
+export function sendWelcomeEmail(to: string, unsubscribeToken: string, tags: readonly AlertTag[], items: { id: number; name: string }[], brand: Brand) {
+  return sendEmail(to, welcomeEmail({ unsubscribeToken, tags, items, brand }), { unsubscribeToken, brand });
 }

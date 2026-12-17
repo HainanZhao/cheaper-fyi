@@ -2,7 +2,7 @@ import { pageItems } from "../lib/page-data";
 import { byPopularity, dealScore, itemPopularity } from "../lib/popularity";
 import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
-import { siteUrl } from "../lib/email";
+import { siteUrl } from "../lib/brand";
 import Link from "next/link";
 import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";

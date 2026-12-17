@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendEmail, siteUrl } from "../lib/email";
-import { confirmSignupEmail, digestEmail, welcomeEmail } from "../lib/email-templates";
+import { requestBrand, siteUrl } from "../lib/brand";
+import { sendEmail } from "../lib/email";
+import { confirmChangeEmail, confirmSignupEmail, digestEmail, welcomeEmail } from "../lib/email-templates";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -48,6 +49,40 @@ describe("siteUrl", () => {
   it("falls back to the canonical domain, never a preview alias", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     expect(siteUrl()).toBe("https://www.cheaper.fyi");
+  });
+});
+
+describe("two domains", () => {
+  const from = (host: string) => requestBrand(new Request("https://internal.test/api/subscribe", { headers: { "x-forwarded-host": host } }));
+  it("recognises only our own domains", () => {
+    expect(from("www.pricedrop.fyi")).toBe("pricedrop");
+    expect(from("pricedrop.fyi")).toBe("pricedrop");
+    for (const host of ["www.cheaper.fyi", "pricedrop.fyi.evil.test", "evilpricedrop.fyi", "localhost:3000"]) expect(from(host)).toBe("cheaper");
+  });
+
+  it("keeps the name, logo, links and sender on the domain they signed up on", async () => {
+    const token = "c".repeat(64);
+    const drops = [34, 35].map(id => ({ id, name: `Item ${id}`, retailer: "FairPrice", price: 6, high: 9, pct: 33, photo: "https://store.test/a.webp" }));
+    const mails = [
+      digestEmail({ brand: "pricedrop", unsubscribeToken: token, drops }),
+      welcomeEmail({ brand: "pricedrop", unsubscribeToken: token, tags: [], items: [{ id: 34, name: "Item" }] }),
+      confirmSignupEmail({ brand: "pricedrop", confirmUrl: "https://www.pricedrop.fyi/c", follows: [] }),
+      confirmChangeEmail({ brand: "pricedrop", confirmUrl: "https://www.pricedrop.fyi/c" }),
+    ];
+    for (const mail of mails) {
+      expect(mail.subject + mail.html + mail.text).not.toContain("cheaper.fyi");
+      expect(mail.html).toContain("https://www.pricedrop.fyi/email-pricedrop.png");
+    }
+    expect(mails[0].html).toContain('src="https://store.test/a.webp"');
+
+    vi.stubEnv("SENDER_API_KEY", "k");
+    vi.stubEnv("SENDER_FROM_EMAIL", "alerts@example.com");
+    const send = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", send);
+    await sendEmail("a@b.co", mails[0], { unsubscribeToken: token, brand: "pricedrop" });
+    const body = JSON.parse(send.mock.calls[0][1].body as string);
+    expect(body.from.name).toBe("pricedrop.fyi");
+    expect(body.headers["List-Unsubscribe"]).toContain("https://www.pricedrop.fyi/api/unsubscribe");
   });
 });
 

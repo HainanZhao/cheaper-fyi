@@ -20,6 +20,8 @@ export async function ensureSubscriberSchema() {
     ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirm_token_hash TEXT UNIQUE;
     ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirm_expires_at TIMESTAMPTZ;
     ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS confirm_sent_at TIMESTAMPTZ;
+    -- Which of the site's two domains they signed up on; emails use its name and links.
+    ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS brand TEXT NOT NULL DEFAULT 'cheaper';
     CREATE TABLE IF NOT EXISTS subscriber_preference_changes (
       subscriber_id INTEGER PRIMARY KEY REFERENCES subscribers(id) ON DELETE CASCADE,
       token_hash TEXT NOT NULL UNIQUE,

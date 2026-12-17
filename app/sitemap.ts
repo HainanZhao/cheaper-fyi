@@ -2,7 +2,7 @@ import { pageItems } from "../lib/page-data";
 import type { MetadataRoute } from "next";
 import { byPopularity } from "../lib/popularity";
 import { isPublicProduct } from "../lib/catalog-photos";
-import { siteUrl } from "../lib/email";
+import { siteUrl } from "../lib/brand";
 
 export const revalidate = 86400;
 

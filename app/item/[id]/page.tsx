@@ -4,7 +4,7 @@ import { formatSaving } from "../../../lib/item-preview";
 import ItemPrice from "../../components/ItemPrice";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { siteUrl } from "../../../lib/email";
+import { siteUrl } from "../../../lib/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, type Obs } from "../../../lib/data";

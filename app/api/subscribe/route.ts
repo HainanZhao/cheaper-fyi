@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getItems } from "../../../lib/data";
 import { hasDb, query } from "../../../lib/db";
-import { isValidEmail, mailConfigured, normaliseEmail, sendEmail, siteUrl } from "../../../lib/email";
+import { isValidEmail, mailConfigured, normaliseEmail, sendEmail } from "../../../lib/email";
+import { requestBrand, siteUrl, type Brand } from "../../../lib/brand";
 import { ensureSubscriberSchema } from "../../../lib/subscribers";
 import { confirmChangeEmail, confirmSignupEmail } from "../../../lib/email-templates";
 import { ALERT_TAGS, parseAlertTags, type AlertTag } from "../../../lib/tags";
@@ -13,7 +14,7 @@ function sameChoices<T>(a: readonly T[], b: readonly T[]) {
   return a.length === b.length && a.every((value) => b.includes(value));
 }
 
-async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: number[]) {
+async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: number[], brand: Brand) {
   if (!mailConfigured()) {
     console.error("[subscribe] confirmChange unavailable: mail not configured", {
       hasSenderApiKey: Boolean(process.env.SENDER_API_KEY),
@@ -33,7 +34,7 @@ async function confirmChange(subscriber: Subscriber, tags: AlertTag[], itemIds: 
     [subscriber.id, hash, tags, itemIds],
   );
   if (!pending) return NextResponse.json({ ok: true, confirmationAlreadyPending: true });
-  const result = await sendEmail(subscriber.email, confirmChangeEmail({ confirmUrl: `${siteUrl()}/api/subscribe/preferences?token=${token}` }));
+  const result = await sendEmail(subscriber.email, confirmChangeEmail({ brand, confirmUrl: `${siteUrl(brand)}/api/subscribe/preferences?token=${token}` }), { brand });
   if (!result.sent) {
     console.error("[subscribe] confirmChange sendEmail failed:", { reason: result.reason, rejected: result.rejected });
     if (result.rejected) await query("DELETE FROM subscriber_preference_changes WHERE token_hash = $1", [hash]);
@@ -86,9 +87,9 @@ export async function POST(req: Request) {
     if (sameChoices(existing.tags, nextTags) && sameChoices(existing.item_ids, nextIds)) {
       return NextResponse.json({ ok: true, alreadySubscribed: true, emailSent: false });
     }
-    return confirmChange(existing, nextTags, nextIds);
+    return confirmChange(existing, nextTags, nextIds, requestBrand(req));
   }
-  return startSignup(email, tags, itemIds, names);
+  return startSignup(email, tags, itemIds, names, requestBrand(req));
 }
 
 /**
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
  * confirmation email, and alerts start only once the owner clicks it. At most one
  * confirmation per hour per address, so the form can't be used to flood someone's inbox.
  */
-async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds: number[] | undefined, names: Map<number, string>) {
+async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds: number[] | undefined, names: Map<number, string>, brand: Brand) {
   if (!mailConfigured()) {
     console.error("[subscribe] startSignup unavailable: mail not configured", {
       hasSenderApiKey: Boolean(process.env.SENDER_API_KEY),
@@ -107,22 +108,22 @@ async function startSignup(email: string, tags: AlertTag[] | undefined, itemIds:
   const token = randomBytes(32).toString("hex");
   const hash = createHash("sha256").update(token).digest("hex");
   const [pending] = await query<Subscriber>(
-    `INSERT INTO subscribers (email, source, tags, item_ids, confirm_token_hash, confirm_expires_at, confirm_sent_at)
-     VALUES ($1, $2, COALESCE($3::text[], '{}'), COALESCE($4::integer[], '{}'), $5, NOW() + INTERVAL '7 days', NOW())
+    `INSERT INTO subscribers (email, source, tags, item_ids, confirm_token_hash, confirm_expires_at, confirm_sent_at, brand)
+     VALUES ($1, $2, COALESCE($3::text[], '{}'), COALESCE($4::integer[], '{}'), $5, NOW() + INTERVAL '7 days', NOW(), $6)
      ON CONFLICT (email) DO UPDATE SET status = 'subscribed', confirmed_at = NULL,
        tags = COALESCE($3::text[], subscribers.tags), item_ids = COALESCE($4::integer[], subscribers.item_ids),
-       confirm_token_hash = $5, confirm_expires_at = NOW() + INTERVAL '7 days', confirm_sent_at = NOW()
+       confirm_token_hash = $5, confirm_expires_at = NOW() + INTERVAL '7 days', confirm_sent_at = NOW(), brand = EXCLUDED.brand
      WHERE (subscribers.status = 'unsubscribed' OR subscribers.confirmed_at IS NULL)
        AND (subscribers.confirm_sent_at IS NULL OR subscribers.confirm_sent_at < NOW() - INTERVAL '1 hour')
      RETURNING id, email, status, tags, item_ids, unsub_token`,
-    [email, itemIds?.length ? "item" : "homepage", tags ?? null, itemIds ?? null, hash],
+    [email, itemIds?.length ? "item" : "homepage", tags ?? null, itemIds ?? null, hash, brand],
   );
   if (!pending) return NextResponse.json({ ok: true, confirmationAlreadySent: true });
   const follows = [
     ...pending.item_ids.map((id) => names.get(id) ?? `Item ${id}`),
     ...pending.tags.map((tag) => ALERT_TAGS[tag]),
   ];
-  const result = await sendEmail(email, confirmSignupEmail({ confirmUrl: `${siteUrl()}/subscribe/confirm?token=${token}`, follows }));
+  const result = await sendEmail(email, confirmSignupEmail({ brand, confirmUrl: `${siteUrl(brand)}/subscribe/confirm?token=${token}`, follows }), { brand });
   if (!result.sent) {
     console.error("[subscribe] startSignup sendEmail failed:", { reason: result.reason, rejected: result.rejected });
     if (result.rejected) await query("UPDATE subscribers SET confirm_sent_at = NULL WHERE id = $1", [pending.id]);

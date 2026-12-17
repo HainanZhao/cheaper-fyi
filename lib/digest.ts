@@ -1,5 +1,6 @@
 import { comparableHistory, latestValid, loadChangedItems, majorDrops, type Drop, type Item } from "./data";
 import { catalogPhoto, isPublicProduct } from "./catalog-photos";
+import { asBrand, type Brand } from "./brand";
 import { hasDb, query } from "./db";
 import { isValidEmail, sendEmail } from "./email";
 import { digestEmail } from "./email-templates";
@@ -20,8 +21,9 @@ export function dailyDrops(items: Item[], date: string): Drop[] {
   });
 }
 
-export function digestMessage(drops: Drop[], unsubscribeToken: string) {
+export function digestMessage(drops: Drop[], unsubscribeToken: string, brand: Brand = "cheaper") {
   return digestEmail({
+    brand,
     unsubscribeToken,
     drops: drops.map(({ item, latest, high, pct }) => ({
       id: item.id, name: item.name, retailer: item.latest?.retailer ?? "the shop", price: latest, high, pct,
@@ -56,10 +58,10 @@ export async function sendDailyDigest() {
   if (drops.length === 0) return result;
 
   await ensureSubscriberSchema();
-  const subscribers = await query<{ id: number; email: string; tags: AlertTag[]; item_ids: number[]; unsub_token: string }>(
-    "SELECT id, email, tags, item_ids, unsub_token FROM subscribers WHERE status = 'subscribed' AND confirmed_at IS NOT NULL AND (last_digest_on IS NULL OR last_digest_on < $1::date)", [date],
+  const subscribers = await query<{ id: number; email: string; tags: AlertTag[]; item_ids: number[]; unsub_token: string; brand: string }>(
+    "SELECT id, email, tags, item_ids, unsub_token, brand FROM subscribers WHERE status = 'subscribed' AND confirmed_at IS NOT NULL AND (last_digest_on IS NULL OR last_digest_on < $1::date)", [date],
   );
-  for (const { id, email, tags, item_ids, unsub_token } of subscribers) {
+  for (const { id, email, tags, item_ids, unsub_token, brand: saved } of subscribers) {
     const matches = drops.filter(({ item }) => matchesAlertSubscription(item, tags, item_ids));
     if (!matches.length) continue;
     const [claim] = await query(
@@ -71,7 +73,8 @@ export async function sendDailyDigest() {
     );
     if (!claim) continue;
 
-    const delivery = await sendEmail(email, digestMessage(matches, unsub_token), { unsubscribeToken: unsub_token });
+    const brand = asBrand(saved);
+    const delivery = await sendEmail(email, digestMessage(matches, unsub_token, brand), { unsubscribeToken: unsub_token, brand });
     if (delivery.sent) {
       result.sent++;
     } else {

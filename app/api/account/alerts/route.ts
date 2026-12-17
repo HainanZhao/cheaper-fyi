@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAlertSettings, itemNames, saveAlertSettings } from "../../../../lib/account";
 import { signedInEmail } from "../../../../lib/auth";
+import { requestBrand } from "../../../../lib/brand";
 import { hasDb } from "../../../../lib/db";
 import { mailConfigured, sendWelcomeEmail } from "../../../../lib/email";
 import { parseAlertTags } from "../../../../lib/tags";
@@ -49,9 +50,9 @@ export async function PUT(req: Request) {
   }
   const names = await itemNames(next.itemIds);
   if (!names) return NextResponse.json({ ok: false, error: "invalid_items" }, { status: 400 });
-  const { turnedOnToken } = await saveAlertSettings(g.email, { subscribed: next.subscribed, tags: next.tags!, itemIds: next.itemIds });
+  const { turnedOnToken } = await saveAlertSettings(g.email, { subscribed: next.subscribed, tags: next.tags!, itemIds: next.itemIds }, requestBrand(req));
   if (turnedOnToken && mailConfigured()) {
-    await sendWelcomeEmail(g.email, turnedOnToken, next.tags!, next.itemIds.map((id) => ({ id, name: names.get(id)! })));
+    await sendWelcomeEmail(g.email, turnedOnToken, next.tags!, next.itemIds.map((id) => ({ id, name: names.get(id)! })), requestBrand(req));
   }
   return NextResponse.json({ ok: true, email: g.email, ...(await getAlertSettings(g.email)) });
 }
