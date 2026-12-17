@@ -2,7 +2,7 @@ import "./globals.css";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { BrandMark } from "./components/BrandMark";
-import { Instrument_Serif } from "next/font/google";
+import { Baloo_2, Figtree } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AccountLink } from "./components/AccountControls";
@@ -14,20 +14,16 @@ export const metadata = {
     "Compare Singapore retail prices and check price history for groceries, household essentials and more.",
 };
 
-const display = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-display",
-});
+const display = Baloo_2({ subsets: ["latin"], variable: "--font-display" });
+const text = Figtree({ subsets: ["latin"], variable: "--font-text" });
 
-export const viewport = { themeColor: "#f7f3e9" };
+export const viewport = { themeColor: "#ffc93c" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   // Pages are rebuilt at least daily, so the theme switches on and off within a day of the holiday dates.
   const holiday = activeHoliday();
   return (
-    <html lang="en-SG" className={display.variable}>
+    <html lang="en-SG" className={`${display.variable} ${text.variable}`}>
       <body data-holiday={holiday?.id}>
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="mast">

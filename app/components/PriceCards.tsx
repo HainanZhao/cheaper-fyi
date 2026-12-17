@@ -6,7 +6,7 @@ import { ProgressivePhoto } from "./ProgressivePhoto";
 export type ProductTileData = {
   id: number; src: string; title: string; variant?: string; retailer: string;
   price: string; high?: string; pct?: number; saving?: string;
-  preview?: ItemPreview; fixed: boolean; warning?: string; age?: number; usage?: string;
+  preview?: ItemPreview; promo?: boolean; fixed: boolean; warning?: string; age?: number; usage?: string;
 };
 
 export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: string }) {
@@ -15,6 +15,9 @@ export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: st
       <ItemLink itemName={card.title} preview={card.preview} href={`/item/${card.id}`} className="product-card" prefetch={false}>
         <span className="product-card-photo">
           <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} />
+          {card.pct !== undefined && card.pct >= 1 && (
+            <span className={`sticker${card.promo ? " sticker-promo" : ""}`}>{card.pct.toFixed(0)}%<small>off</small></span>
+          )}
         </span>
         <div className="product-card-body">
           <span className="item-name">{card.title}</span>
@@ -23,7 +26,6 @@ export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: st
           <div className="product-card-prices">
             <span className="price">{card.price}</span>
             {card.high && <del>{card.high}</del>}
-            {card.pct !== undefined && card.pct >= 1 && <span className="down">↓ {card.pct.toFixed(0)}%</span>}
           </div>
           {card.saving && <span className="monthly-saving">{card.saving}</span>}
           {card.fixed && <span className="badge" title="You can’t shop around for this one">Fixed</span>}

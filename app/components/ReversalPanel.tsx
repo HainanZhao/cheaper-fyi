@@ -22,7 +22,8 @@ export default function ReversalPanel({ groups }: { groups: ReversalGroup[] }) {
   const count = groups.reduce((sum, group) => sum + group.events.length, 0);
   return (
     <section id="reversals" className="watch">
-      <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 18h4l5-13 5 13h6M18 14l4 4-4 4" /></svg>Price reversals</h2>
+      <h2>Price reversals</h2>
+      <p className="panel-note">The price went up, then came straight back down. Compare with the price before the jump, not the peak.</p>
       {count ? (
         <>
           <p className="reversal-count">{count} {count === 1 ? "reversal" : "reversals"} across {groups.length} {groups.length === 1 ? "product" : "products"} in 30 days</p>

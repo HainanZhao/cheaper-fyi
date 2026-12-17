@@ -7,6 +7,7 @@ type Product = { id: number; name: string; price: number; drop: number; saving: 
 type Group = { id: string; label: string; description: string; monthlyTotal: string; products: Product[]; total: number };
 type SortOrder = "saving" | "drops" | "price-asc" | "price-desc" | "name";
 
+const SHOWN = 8;
 const nameOrder = new Intl.Collator("en-SG", { numeric: true, sensitivity: "base" });
 const compareName = (a: Product, b: Product) => nameOrder.compare(a.name, b.name) || a.id - b.id;
 const compare: Record<SortOrder, (a: Product, b: Product) => number> = {
@@ -40,11 +41,11 @@ export default function CatalogGroups({ groups }: { groups: Group[] }) {
           <p className="group-desc">{description}</p>
           {products.length ? (
             <>
-              <ul className="product-grid">{products.toSorted(compare[sort]).map(({ card }) => card)}</ul>
-              {total > products.length && (
+              <ul className="product-grid">{products.toSorted(compare[sort]).slice(0, SHOWN).map(({ card }) => card)}</ul>
+              {total > SHOWN && (
                 <p className="group-more">
                   <Link href={`/search?group=${encodeURIComponent(id)}`}>
-                    See all {total.toLocaleString("en-SG")} items in this basket →
+                    See all {total.toLocaleString("en-SG")} items
                   </Link>
                 </p>
               )}

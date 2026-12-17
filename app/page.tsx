@@ -26,6 +26,10 @@ const BASKETS: Record<Group, { label: string; desc: string }> = {
   durables: { label: "Occasional costs", desc: "Appliances, electronics, furniture, fitness and larger occasional expenses." },
   optional: { label: "Household-specific spending", desc: "Children, pets, transport, leisure and other household-specific costs." },
 };
+const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
+// The featured drop takes two of the four columns, so six more fill two rows.
+const DROPS_SHOWN = 6;
+const PROMOS_SHOWN = 4;
 const GROUPS = Object.keys(BASKETS) as Group[];
 
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
@@ -51,9 +55,9 @@ function productTile(item: Item, drop?: Drop, shopPromo = false): ProductTileDat
     retailer: (latest.retailer ?? "") + status, price: fmt(drop?.latest ?? latest.price),
     high: drop && fmt(drop.high), pct: drop?.pct,
     saving: drop && saving && saving >= 0.01
-      ? frequency < 1 ? `${fmt(drop.saving)} below the adjusted 30-day high` : `~${fmt(saving)}/month less vs the adjusted 30-day high`
+      ? frequency < 1 ? `${fmt(drop.saving)} below its recent high` : `Saves about ${fmt(saving)} a month`
       : undefined,
-    fixed: item.switchable === "fixed",
+    promo: shopPromo, fixed: item.switchable === "fixed",
     warning: last?.excludeFromDrops ? last.excludeReason ?? "Double-check" : undefined,
     age: age >= STALE_DAYS ? age : undefined,
     usage: monthly !== null && usage && frequency > 0 && frequency !== 1 ? `${usage} · costs ~${fmt(monthly)}/month` : undefined,
@@ -93,10 +97,10 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
   return (
     <ItemLink itemName={photo.title ?? drop.item.name} preview={itemPreview(drop.item, drop)} href={`/item/${drop.item.id}`} className="featured-product featured-with-photo" prefetch>
       <div className="featured-photo">
-        <ProgressivePhoto src={photo.src} width={160} height={160} sizes="(max-width: 520px) 92px, 160px" />
+        <ProgressivePhoto src={photo.src} width={240} height={240} sizes="(max-width: 760px) 40vw, 240px" />
+        <span className="sticker">{drop.pct.toFixed(0)}%<small>off</small></span>
       </div>
       <div className="featured-price">
-        <p className="section-label">↓ {drop.pct.toFixed(0)}% off</p>
         <h3>{photo.title ?? drop.item.name}</h3>
         <p className="item-meta">Checked {fmtDate(latestValid(drop.item)!.observedAt)}</p>
         <div className="featured-prices">
@@ -104,7 +108,6 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
           <del>{fmt(drop.high)}</del>
         </div>
         <span className="save-chip">Save {fmt(drop.saving)}</span>
-        <span className="preview-arrow" aria-hidden>→</span>
       </div>
     </ItemLink>
   );
@@ -120,7 +123,7 @@ export default async function Home() {
   const latestDate = items.map((i) => latestValid(i)?.observedAt).filter(Boolean).sort().pop();
   const moreProducts = items.filter((item) => item.history[0]?.method)
     .sort((a, b) => (b.history[0]?.observedAt ?? "").localeCompare(a.history[0]?.observedAt ?? ""))
-    .slice(0, 6);
+    .slice(0, 4);
 
   const drops = confirmed.flatMap((item) => {
     const drop = priceDrop(item);
@@ -150,54 +153,57 @@ export default async function Home() {
     <>
       <section className="intro intro-with-gallery" aria-labelledby="home-title">
         <div className="hero-copy">
-          <p className="section-label hero-label"><span aria-hidden>🇸🇬</span> Singapore price tracker</p>
-          <h1 id="home-title">Check the price <span>before you buy.</span></h1>
-          <p className="intro-description">Search Singapore prices, check 30-day price history and spot discounts that only look like deals.</p>
+          <h1 id="home-title">Check the price before you buy</h1>
+          <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
           <PriceSearch />
-          <div className="quick-links">Try {["Rice", "Milk", "Eggs", "Coffee"].map(q => <Link key={q} prefetch={false} href={`/search?q=${q}`}>{q}</Link>)}</div>
+          <div className="quick-links" role="group" aria-label="Popular searches">
+            {QUICK_SEARCHES.map(([icon, q]) => <Link key={q} prefetch={false} href={`/search?q=${q}`}><span aria-hidden>{icon}</span> {q}</Link>)}
+          </div>
         </div>
         <img className="basket-art" alt="" src="/basket.webp" width="1080" height="720" fetchPriority="high"
-          srcSet="/basket-small.webp 600w, /basket.webp 1080w" sizes="(max-width: 760px) min(80vw, 340px), min(47vw, 552px)" />
+          srcSet="/basket-small.webp 600w, /basket.webp 1080w" sizes="(max-width: 760px) min(64vw, 280px), min(44vw, 520px)" />
       </section>
 
-      <div className="highlights">
-        <section id="deals" className="watch">
-          <h2><svg aria-hidden viewBox="0 0 24 24"><path d="M2 5l8 8 4-4 8 9m-9 0h9V9" /></svg>Real Price Drops</h2>
-          {featured && <FeaturedDrop drop={featured} />}
-          {!featured && <p className="empty">No verified drops in the past 14 days. <Link href="#alerts">Get alerts →</Link></p>}
-          {otherDrops.length > 0 && <p className="empty"><a href="#other-drops">Browse more real drops ↓</a></p>}
-          <details>
-            <summary>What counts as a real drop?</summary>
-            We compare prices recorded at the same shop over 30 days. We exclude short spikes and compare feed prices separately from product page prices. Shop promos appear separately.
-          </details>
+      <section id="deals" className="deal-panel">
+        <div className="panel-heading">
+          <h2>Real price drops</h2>
           {latestDate && (
             <p className={`last-checked${latestAge !== null && latestAge >= STALE_DAYS ? " stale" : ""}`}>
               <span aria-hidden /> Last updated <time dateTime={latestDate}>{fmtDate(latestDate)}</time>
               {latestAge !== null && latestAge > 0 ? ` · ${latestAge}d ago` : ""}
             </p>
           )}
-        </section>
-        <ReversalPanel groups={reversals} />
-      </div>
-      <MoreReversals groups={reversals} />
-      {[
-        { id: "other-drops", title: "More real price drops", listedDrops: otherDrops },
-        { id: "shop-promos", title: "Shop promos", listedDrops: promoDrops },
-      ].map(({ id, title, listedDrops }) => listedDrops.length > 0 && (
-        <section key={id} id={id} className="deal-panel">
-          <h2>{title}</h2>
-          {id === "shop-promos" && <p className="panel-note">These discounts are advertised by the retailer.</p>}
+        </div>
+        {featured ? (
           <ul className="product-grid">
-            {listedDrops.slice(0, 12).map(drop => (
-              <ProductCard item={drop.item} drop={drop} shopPromo={isShopPromo(drop)} key={drop.item.id} sizes={listedDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />
-            ))}
+            <li className="featured-item"><FeaturedDrop drop={featured} /></li>
+            {otherDrops.slice(0, DROPS_SHOWN).map(drop => <ProductCard item={drop.item} drop={drop} key={drop.item.id} />)}
           </ul>
-          {listedDrops.length > 12 && (
-            <ExpandCards cards={listedDrops.slice(12).map(drop => productTile(drop.item, drop, isShopPromo(drop)))} />
+        ) : <p className="empty">No verified drops in the past 14 days. <Link href="#alerts">Get alerts →</Link></p>}
+        {otherDrops.length > DROPS_SHOWN && (
+          <ExpandCards cards={otherDrops.slice(DROPS_SHOWN).map(drop => productTile(drop.item, drop))} />
+        )}
+        <details className="explain">
+          <summary>What counts as a real drop?</summary>
+          We compare prices recorded at the same shop over 30 days. We exclude short spikes and compare feed prices separately from product page prices. Shop promos appear separately.
+        </details>
+      </section>
+
+      {promoDrops.length > 0 && (
+        <section id="shop-promos" className="deal-panel">
+          <h2>Shop promos</h2>
+          <p className="panel-note">These are the shop’s own claims. We haven’t confirmed the higher price ourselves.</p>
+          <ul className="product-grid">
+            {promoDrops.slice(0, PROMOS_SHOWN).map(drop => <ProductCard item={drop.item} drop={drop} shopPromo key={drop.item.id} sizes={promoDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
+          </ul>
+          {promoDrops.length > PROMOS_SHOWN && (
+            <ExpandCards cards={promoDrops.slice(PROMOS_SHOWN).map(drop => productTile(drop.item, drop, true))} />
           )}
         </section>
-      ))}
+      )}
 
+      <ReversalPanel groups={reversals} />
+      <MoreReversals groups={reversals} />
       {caught.length > 0 && (
         <section className="deal-panel catch-panel" aria-labelledby="catches-title">
           <div className="panel-heading">
@@ -205,13 +211,13 @@ export default async function Home() {
             <h2 id="catches-title">Deals to double-check</h2>
           </div>
           <ul className="product-grid">
-            {caught.slice(0, 3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
+            {caught.slice(0, 4).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
           </ul>
-          {caught.length > 3 && (
+          {caught.length > 4 && (
             <details className="pending">
-              <summary>{caught.length - 3} more</summary>
+              <summary>See {caught.length - 4} more</summary>
               <ul className="product-grid">
-                {caught.slice(3).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 4 ? SPARSE_CARD_SIZES : undefined} />)}
+                {caught.slice(4).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 5 ? SPARSE_CARD_SIZES : undefined} />)}
               </ul>
             </details>
           )}
@@ -230,9 +236,8 @@ export default async function Home() {
       <section className="baskets-section" id="baskets">
         <h2>What things cost</h2>
         <p className="lede">
-          Illustrative monthly estimates for {HOUSEHOLD}, using assumed purchase frequencies.
-          Durable items are spread over their expected lifespans, so these are budgeting estimates,
-          not actual cash spending. Totals cover only the tracked products listed here.
+          Rough monthly costs for {HOUSEHOLD}, based on how often we’d expect you to buy each item.
+          Big purchases are spread over how long they last. Only products we track are counted.
         </p>
         <div className="baskets">
           {GROUPS.map((g) => (
