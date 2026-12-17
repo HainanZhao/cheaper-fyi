@@ -32,6 +32,8 @@ describe("catalogue index", () => {
     expect(shelf.search(["rice"], 0, 24).hits.map(hit => hit.id).slice(0, 2).sort()).toEqual([4, 5]);
     expect(shelf.search(["rice"], 0, 24).total).toBe(6);
     expect(shelf.search(["milk"], 0, 24).hits.map(hit => hit.id).slice(0, 3)).toEqual([7, 9, 10]);
+    const drinks = new SearchIndex([listing("Creamy Bubble Hair Color - Tea Brown", 1), { ...listing("KOI Peach Juice", 2), category: "Bubble tea" }]);
+    expect(drinks.search(["bubble", "tea"], 0, 24).hits.map(hit => hit.id)).toEqual([2, 1]);
     expect(shelf.search(["rice", "wine"], 0, 24).hits[0].id).toBe(2);
   });
   it("bounds the cache and promotes recently read pages", () => {

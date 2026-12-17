@@ -1,5 +1,6 @@
 export const ALERT_TAGS = {
   groceries: "Groceries",
+  bubbletea: "Bubble tea",
   beer: "Beer",
   household: "Household supplies",
   personal: "Personal care",
@@ -21,6 +22,7 @@ export type AlertTag = keyof typeof ALERT_TAGS;
 
 const CATEGORY_TAGS: Record<string, AlertTag> = {
   Food: "groceries",
+  "Bubble tea": "bubbletea",
   Beer: "beer",
   "Household Durables & Services": "household",
   "Miscellaneous Goods & Services": "personal",

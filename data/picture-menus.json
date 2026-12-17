@@ -1,0 +1,14 @@
+{
+  "_readme": "Official menus published as a picture. Prices in sources.json (pictureMenu.price) were read from it by hand. The scan confirms the shop still publishes this exact picture; when it changes, re-read the prices, then update `image` and `sha256`.",
+  "koi": {
+    "page": "https://koithe.com/en/menu.php",
+    "after": "SINGAPORE",
+    "image": "https://koithe.com/upload_file/menu/menu_803.png",
+    "sha256": "156a68dd1d2b24a4c08594f6a63675d253d6ba304a25db32e466f9d1eeb8673f"
+  },
+  "playmade": {
+    "page": "https://www.playmade.com/store-menu",
+    "image": "https://static.wixstatic.com/media/b8185a_4201939e66364d20ab3636ec2e842c96~mv2.png",
+    "sha256": "454d7aa8290b9e5db45279a49be8949c890230ceaed5e3afba372b1d7f73eefe"
+  }
+}

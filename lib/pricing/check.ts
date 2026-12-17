@@ -1,4 +1,5 @@
 import { describeSource } from "../sources";
+import { confirmMenuLink, confirmMenuPicture, extractEachACup, pictureMenu, type MenuId } from "./bubbletea";
 import { extractAmazon, type AmazonOffer } from "./amazon";
 import { extractGainCity } from "./gaincity";
 import { ExtractError, type FailureKind, type Extracted, extractBestDenki, extractFairPrice, fpSearchResults, extractJsonLd, extractShopify, shopifyJsonUrl, extractNikeProduct, nikeShipsInStock, type NikeOffer, extractDecathlonProduct, decathlonDeliveryRequest, decathlonShipsInStock, type DecathlonOffer } from "./extract";
@@ -29,6 +30,10 @@ export type SourceConfig = {
   gainCitySku?: string;
   bestDenkiSku?: string;
   nikeOffer?: NikeOffer;
+  /** Cup size to read from an Each-a-Cup product page, e.g. "medium". */
+  eachACupSize?: string;
+  /** Drink and price read by hand from a menu in data/picture-menus.json. */
+  pictureMenu?: { menu: MenuId; drink: string; price: number };
   decathlonOffer?: DecathlonOffer;
   note?: string;
 };
@@ -84,6 +89,24 @@ async function readSource(url: string, accept: string, retailer: string, jsonBod
   return res.text();
 }
 
+// A whole menu shares one picture, so confirm it once per scan rather than per drink.
+const menuChecks = new Map<MenuId, { at: number; done: Promise<void> }>();
+const MENU_CHECK_MS = 10 * 60_000;
+
+function confirmMenu(id: MenuId, retailer: string): Promise<void> {
+  const recent = menuChecks.get(id);
+  if (recent && Date.now() - recent.at < MENU_CHECK_MS) return recent.done;
+  const done = (async () => {
+    const menu = pictureMenu(id);
+    confirmMenuLink(await readSource(menu.page, "text/html", retailer), menu);
+    const res = await fetch(menu.image, { headers: { "User-Agent": UA, Accept: "image/*" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+    if (!res.ok) throw new ExtractError(`Menu picture returned HTTP ${res.status}`, res.status === 404 ? "layout_changed" : "http_error");
+    confirmMenuPicture(new Uint8Array(await res.arrayBuffer()), menu);
+  })();
+  menuChecks.set(id, { at: Date.now(), done });
+  return done;
+}
+
 async function extract(src: SourceConfig & { url: string }): Promise<Extracted> {
   const host = new URL(src.url).hostname;
   if (src.reader) {
@@ -105,6 +128,12 @@ async function extract(src: SourceConfig & { url: string }): Promise<Extracted> 
     };
     const page = await runRecipeRequest(found.recipe, src.url, UA, fetchStep);
     return extractWithRecipe(found.recipe, page.text, page.url);
+  }
+  if (src.eachACupSize) return extractEachACup(await readSource(src.url, "text/html", src.retailer), src.eachACupSize);
+  if (src.pictureMenu) {
+    const { menu, drink, price } = src.pictureMenu;
+    await confirmMenu(menu, src.retailer);
+    return { name: drink, price, currency: "SGD", available: true, method: "menu" };
   }
   if (src.amazonOffer) return extractAmazon(await readSource(src.url, "text/html", src.retailer), src.amazonOffer);
   if (src.gainCitySku) return extractGainCity(await readSource(src.url, "text/html", src.retailer), src.gainCitySku);

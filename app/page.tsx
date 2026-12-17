@@ -26,7 +26,7 @@ const BASKETS: Record<Group, { label: string; desc: string }> = {
   durables: { label: "Occasional costs", desc: "Appliances, electronics, furniture, fitness and larger occasional expenses." },
   optional: { label: "Household-specific spending", desc: "Children, pets, transport, leisure and other household-specific costs." },
 };
-const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
+const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["🧋", "Bubble tea"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
 // The featured drop takes two of the four columns, so six more fill two rows.
 const DROPS_SHOWN = 6;
 const PROMOS_SHOWN = 4;
@@ -157,7 +157,7 @@ export default async function Home() {
           <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
           <PriceSearch />
           <div className="quick-links" role="group" aria-label="Popular searches">
-            {QUICK_SEARCHES.map(([icon, q]) => <Link key={q} prefetch={false} href={`/search?q=${q}`}><span aria-hidden>{icon}</span> {q}</Link>)}
+            {QUICK_SEARCHES.map(([icon, q]) => <Link key={q} prefetch={false} href={`/search?q=${encodeURIComponent(q)}`}><span aria-hidden>{icon}</span> {q}</Link>)}
           </div>
         </div>
         <img className="basket-art" alt="" src="/basket.webp" width="1080" height="720" fetchPriority="high"

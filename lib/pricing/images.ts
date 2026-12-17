@@ -11,6 +11,7 @@ const MEDIA_HOSTS: Record<string, string[]> = {
   "www.amazon.sg": ["m.media-amazon.com"],
   "www.temu.com": ["img.kwcdn.com"],
   "www.gaincity.com": ["www.gaincity.com", "static.gaincity.com"],
+  "www.each-a-cup.com": ["www.each-a-cup.com"],
   "www.bestdenki.com.sg": ["cdn.bestdenki.com.sg"],
 };
 

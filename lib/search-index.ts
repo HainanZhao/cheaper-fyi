@@ -78,7 +78,7 @@ export class SearchIndex {
     // doesn't prove a match. Rank products that are
     // the searched thing first, then phrase, whole-name-word and other hits.
     const exact: SearchHit[] = [];
-    const buckets: SearchHit[][] = [[], [], []];
+    const buckets: SearchHit[][] = [[], [], [], []];
     const candidates = this.candidates(terms);
     if (candidates.length) {
       const escaped = terms.map(escapeRegex);
@@ -92,7 +92,8 @@ export class SearchIndex {
           exact.push(hit);
           continue;
         }
-        const rank = phrase.test(name) ? 0 : words.every(word => word.test(name)) ? 1 : 2;
+        // Searching a category name ("bubble tea") lists its products before loose name matches.
+        const rank = isNoun.test(hit.category.toLowerCase()) ? 0 : phrase.test(name) ? 1 : words.every(word => word.test(name)) ? 2 : 3;
         buckets[rank].push(hit);
       }
     }

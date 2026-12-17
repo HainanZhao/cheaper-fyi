@@ -56,6 +56,18 @@ Suggestion responses can also stay in the CDN cache for five minutes. When
 checking capacity, measure the first request separately from warm traffic,
 and include unique queries, short prefixes and full search pages.
 
+## Bubble tea
+
+Medium-cup prices from the shops' own websites:
+
+- **Each-a-Cup**: read daily from each product page (`eachACupSize` in `data/sources.json`).
+- **KOI Thé and PlayMade**: published only as a picture. The prices were read by hand, and
+  the scan confirms that the shop still links the same picture (`data/picture-menus.json`).
+  When it changes, those drinks fail with `layout_changed`. Read the new menu, update the
+  prices in `data/sources.json`, then update the picture's URL and `sha256`.
+
+Chagee and iTEA don't publish prices on their websites.
+
 ## The false-drop rule (built into the data)
 
 A drop only counts for the **same model at the same retailer, at a current price**.

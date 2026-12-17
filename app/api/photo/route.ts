@@ -24,6 +24,7 @@ const HOSTS = new Set([
   "static.gaincity.com",
   "cdn.bestdenki.com.sg",
   "www.bestdenki.com.sg",
+  "www.each-a-cup.com",
 ]);
 const WIDTHS = new Set([48, 96, 160, 256, 384, 640, 960, 1280]);
 const LOCAL_PATHS = ["/api/product-image/", "/catalog/"];

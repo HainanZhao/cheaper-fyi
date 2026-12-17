@@ -2298,6 +2298,2539 @@
       "name": "Tiger Lager Beer Carton, 24 × 320ml",
       "switchable": "switchable",
       "unit": "24 × 320ml · before refundable deposit"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 101,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Green Tea / Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 102,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 103,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Honey Green Tea / Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 104,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lychee Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 105,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Peach Green Tea / Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 106,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Yuzu Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 107,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lime Green Tea / Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 108,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lemon Green Tea / Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 109,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Plum Green Tea / Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 110,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lychee Passion Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 111,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Yuzu Wildflower Honey Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 112,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Summer Passion",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 113,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Wildflower Honey Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.3,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 114,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.3,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Yakult Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 115,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 116,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Oolong Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.5,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 117,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.5,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Coconut Jelly Green Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 118,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Hazelnut Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 119,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Caramel Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 120,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Lychee Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 121,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Honey Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 122,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Honey Oolong Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 123,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Chocolate Milk",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 124,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI 62% Nama Chocolate",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 125,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Golden Bubble Ovaltine",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 126,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Green Tea / Black Tea Latte",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 127,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Oolong Tea Latte",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.3,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 128,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.3,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Hazelnut Black Tea Latte",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.3,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 129,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.3,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Vanilla Oolong Tea Latte",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 130,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Peach Juice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 131,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lemon Juice / Lime Juice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 132,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lemon Lime Juice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 133,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Wildflower Ice Honey",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.8,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 134,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.8,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Wildflower Honey Lemon Lime Juice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.4,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 135,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.4,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Green Tea / Black Tea Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.4,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 136,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.4,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Lychee Black Tea Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.4,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 137,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.4,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Peach Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.4,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 138,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.4,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Caramel Black Tea Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.4,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 139,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.4,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI Passion Fruit Green Tea Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 6.1,
+          "retailer": "KOI Thé",
+          "sourceUrl": "https://koithe.com/en/menu.php",
+          "method": "menu"
+        }
+      ],
+      "id": 140,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 6.1,
+        "retailer": "KOI Thé",
+        "sourceUrl": "https://koithe.com/en/menu.php"
+      },
+      "name": "KOI 62% Nama Chocolate Macchiato",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 151,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Chrysanthemum Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.2,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 152,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.2,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Taiwan Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 153,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade White Peach Oolong Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 154,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Osmanthus Oolong Fresh Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 155,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Chrysanthemum Fresh Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 156,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Amber Black Fresh Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.7,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 157,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.7,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Matcha Latte",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.9,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 158,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.9,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Orange Pulp Queen Jasmine Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.9,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 159,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.9,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Mango Queen Jasmine Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 160,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Honey Lemon Amber Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 161,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Osmanthus Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 162,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Queen Jasmine Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 163,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade White Peach Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.2,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 164,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.2,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Yakult Queen Jasmine Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.2,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 165,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.2,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Yakult Chrysanthemum Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.8,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 166,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.8,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Grape Yakult Taiwan Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.5,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 167,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.5,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Chrysanthemum Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 5.1,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 168,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 5.1,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Brown Sugar Fresh Milk",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 6,
+          "retailer": "PlayMade",
+          "sourceUrl": "https://www.playmade.com/store-menu",
+          "method": "menu"
+        }
+      ],
+      "id": 169,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 6,
+        "retailer": "PlayMade",
+        "sourceUrl": "https://www.playmade.com/store-menu"
+      },
+      "name": "PlayMade Mango Smoothie",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/pearl-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.-Milk-Tea.jpg"
+        }
+      ],
+      "id": 201,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/pearl-milk-tea/"
+      },
+      "name": "Each-a-Cup Pearl Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/jasmine-pearl-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/2.-Jasmine-Milk-Tea.jpg"
+        }
+      ],
+      "id": 202,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/jasmine-pearl-milk-tea/"
+      },
+      "name": "Each-a-Cup Jasmine Pearl Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/earl-grey-pearl-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Earl-Grey-Milk-Tea.jpg"
+        }
+      ],
+      "id": 203,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/earl-grey-pearl-milk-tea/"
+      },
+      "name": "Each-a-Cup Earl Grey Pearl Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/roasted-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Roasted-Milk-Tea.jpg"
+        }
+      ],
+      "id": 204,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/roasted-milk-tea/"
+      },
+      "name": "Each-a-Cup Roasted Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/oolong-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.-Oolong-Milk-Tea.jpg"
+        }
+      ],
+      "id": 205,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/oolong-milk-tea/"
+      },
+      "name": "Each-a-Cup Oolong Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/three-gems/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.-Three-Gems.jpg"
+        }
+      ],
+      "id": 206,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/three-gems/"
+      },
+      "name": "Each-a-Cup Three Gems",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/azuki-brown-rice-pearl-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/7.-Azuki-Brown-Rice-Pearl.jpg"
+        }
+      ],
+      "id": 207,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/azuki-brown-rice-pearl-milk-tea/"
+      },
+      "name": "Each-a-Cup Azuki Brown Rice Pearl Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/brown-sugar-pearl-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.-Brown-Sugar.jpg"
+        }
+      ],
+      "id": 208,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/brown-sugar-pearl-milk-tea/"
+      },
+      "name": "Each-a-Cup Brown Sugar Pearl Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.9,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/caramel-hazelnut-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/2.-Hazelnut.jpg"
+        }
+      ],
+      "id": 209,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.9,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/caramel-hazelnut-milk-tea/"
+      },
+      "name": "Each-a-Cup Caramel / Hazelnut Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.9,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/chocolate-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Chocolate.jpg"
+        }
+      ],
+      "id": 210,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.9,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/chocolate-milk-tea/"
+      },
+      "name": "Each-a-Cup Chocolate Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.9,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/taro-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Taro.jpg"
+        }
+      ],
+      "id": 211,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.9,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/taro-milk-tea/"
+      },
+      "name": "Each-a-Cup Taro Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/honeydew-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.-Honeydew.jpg"
+        }
+      ],
+      "id": 212,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/honeydew-milk-tea/"
+      },
+      "name": "Each-a-Cup Honeydew Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/mango-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.-Mango.jpg"
+        }
+      ],
+      "id": 213,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/mango-milk-tea/"
+      },
+      "name": "Each-a-Cup Mango Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/honey-milk-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/7.-Honey.jpg"
+        }
+      ],
+      "id": 214,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/honey-milk-tea/"
+      },
+      "name": "Each-a-Cup Honey Milk Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/caramel-hazelnut-coffee/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.-Caramel.jpg"
+        }
+      ],
+      "id": 215,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/caramel-hazelnut-coffee/"
+      },
+      "name": "Each-a-Cup Caramel / Hazelnut Coffee",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/mocha-coffee/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Mocha.jpg"
+        }
+      ],
+      "id": 216,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/mocha-coffee/"
+      },
+      "name": "Each-a-Cup Mocha Coffee",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/peppermint-coffee/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Peppermint.jpg"
+        }
+      ],
+      "id": 217,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/peppermint-coffee/"
+      },
+      "name": "Each-a-Cup Peppermint Coffee",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/mango-passion-pop-smoothie/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/8.-Mango-Passion-Pop.jpg"
+        }
+      ],
+      "id": 218,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/mango-passion-pop-smoothie/"
+      },
+      "name": "Each-a-Cup Mango Passion Pop Smoothie",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/azuki-bean-extreme/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/7.-Azuki-Bean-Extreme.jpg"
+        }
+      ],
+      "id": 219,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/azuki-bean-extreme/"
+      },
+      "name": "Each-a-Cup Azuki Bean Extreme",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/milk-tea-ice/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.-Milk-Tea-Ice.jpg"
+        }
+      ],
+      "id": 220,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/milk-tea-ice/"
+      },
+      "name": "Each-a-Cup Milk Tea Ice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.9,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/chocolate-oreo/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.-Chocolate-Oreo.jpg"
+        }
+      ],
+      "id": 221,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.9,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/chocolate-oreo/"
+      },
+      "name": "Each-a-Cup Chocolate Oreo",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/chocolate-ice/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Chocolate-Ice.jpg"
+        }
+      ],
+      "id": 222,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/chocolate-ice/"
+      },
+      "name": "Each-a-Cup Chocolate Ice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/taro-ice/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Taro-Ice.jpg"
+        }
+      ],
+      "id": 223,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/taro-ice/"
+      },
+      "name": "Each-a-Cup Taro Ice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/oreo-crush/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/2.-Oreo-Crush.jpg"
+        }
+      ],
+      "id": 224,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/oreo-crush/"
+      },
+      "name": "Each-a-Cup Oreo Crush",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.9,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-plum-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.-Fresh-Plum-Green-Tea.jpg"
+        }
+      ],
+      "id": 225,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.9,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-plum-green-tea/"
+      },
+      "name": "Each-a-Cup Fresh Plum Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-grapefruit-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.-Fresh-Grapefruit-Green-Tea.jpg"
+        }
+      ],
+      "id": 226,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-grapefruit-green-tea/"
+      },
+      "name": "Each-a-Cup Fresh Grapefruit Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-fruit-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Fresh-Passion-Fruit-Green-Tea.jpg"
+        }
+      ],
+      "id": 227,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-fruit-green-tea/"
+      },
+      "name": "Each-a-Cup Fresh Passion Fruit Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.5,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-lime-lychee-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Passion-Lime-Lychee-Green-Tea.jpg"
+        }
+      ],
+      "id": 228,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.5,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-lime-lychee-green-tea/"
+      },
+      "name": "Each-a-Cup Fresh Passion Lime Lychee Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.5,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-lime-amber-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/2.-Fresh-Passion-Lime-Amber-Tea.jpg"
+        }
+      ],
+      "id": 229,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.5,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-passion-lime-amber-tea/"
+      },
+      "name": "Each-a-Cup Fresh Passion Lime Amber Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/korean-citron-juice/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.-Korean-Citron.jpg"
+        }
+      ],
+      "id": 230,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/korean-citron-juice/"
+      },
+      "name": "Each-a-Cup Korean Citron Juice",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/honey-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.-Honey-Green-Tea.jpg"
+        }
+      ],
+      "id": 231,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/honey-green-tea/"
+      },
+      "name": "Each-a-Cup Honey Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/green-apple-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.-Green-Apple-Green-Tea.jpg"
+        }
+      ],
+      "id": 232,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/green-apple-green-tea/"
+      },
+      "name": "Each-a-Cup Green Apple Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/grape-red-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.-Grape-Red-Tea.jpg"
+        }
+      ],
+      "id": 233,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/grape-red-tea/"
+      },
+      "name": "Each-a-Cup Grape Red Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/strawberry-red-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.-Strawberry-Red-Tea.jpg"
+        }
+      ],
+      "id": 234,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/strawberry-red-tea/"
+      },
+      "name": "Each-a-Cup Strawberry Red Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/peach-red-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/2.-Peach-Red-Tea.jpg"
+        }
+      ],
+      "id": 235,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/peach-red-tea/"
+      },
+      "name": "Each-a-Cup Peach Red Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/yakult-apple-jelly-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.-Yakult-Apple-Jelly-Green-Tea.jpg"
+        }
+      ],
+      "id": 236,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/yakult-apple-jelly-green-tea/"
+      },
+      "name": "Each-a-Cup Yakult Apple Jelly Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/osmanthus-honey-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/8.OsmanHoneyGreen.jpg"
+        }
+      ],
+      "id": 237,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/osmanthus-honey-green-tea/"
+      },
+      "name": "Each-a-Cup Osmanthus Honey Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 2.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/black-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/1.HPBMenu_750pxwx750pxh.jpg"
+        }
+      ],
+      "id": 238,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 2.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/black-tea/"
+      },
+      "name": "Each-a-Cup Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/oolong-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/3.OolongGreenTea.jpg"
+        }
+      ],
+      "id": 239,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/oolong-green-tea/"
+      },
+      "name": "Each-a-Cup Oolong Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/peach-oolong-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/4.PeachOolong.jpg"
+        }
+      ],
+      "id": 240,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/peach-oolong-tea/"
+      },
+      "name": "Each-a-Cup Peach Oolong Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/peach-melon-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/5.PeachMelonTea.jpg"
+        }
+      ],
+      "id": 241,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/peach-melon-tea/"
+      },
+      "name": "Each-a-Cup Peach Melon Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/rose-lychee-black-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/6.RoseLychee.jpg"
+        }
+      ],
+      "id": 242,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/rose-lychee-black-tea/"
+      },
+      "name": "Each-a-Cup Rose Lychee Black Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/pu-er-chrysanthemum-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/7.PuerChrys.jpg"
+        }
+      ],
+      "id": 243,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/pu-er-chrysanthemum-tea/"
+      },
+      "name": "Each-a-Cup Pu-Er Chrysanthemum Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/honey-lemon-with-ai-yu/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/9.HoneyLemonwithAiyu.jpg"
+        }
+      ],
+      "id": 244,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/honey-lemon-with-ai-yu/"
+      },
+      "name": "Each-a-Cup Honey Lemon with Ai-Yu",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/fresh-lemon-earl-grey/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/10.FreshLemonEarlGrey.jpg"
+        }
+      ],
+      "id": 245,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/fresh-lemon-earl-grey/"
+      },
+      "name": "Each-a-Cup Fresh Lemon Earl Grey",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 3.6,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/purple-plum-tea-with-ai-yu/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/11.PurplePlumwithAiyu.jpg"
+        }
+      ],
+      "id": 246,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 3.6,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/purple-plum-tea-with-ai-yu/"
+      },
+      "name": "Each-a-Cup Purple Plum Tea with Ai-Yu",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/golden-buckwheat-tea-with-aloe-vera/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/12.GoldeBuckwheat.jpg"
+        }
+      ],
+      "id": 247,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/golden-buckwheat-tea-with-aloe-vera/"
+      },
+      "name": "Each-a-Cup Golden Buckwheat Tea with Aloe Vera",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/yakult-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/13.YakultGreenTea.jpg"
+        }
+      ],
+      "id": 248,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/yakult-green-tea/"
+      },
+      "name": "Each-a-Cup Yakult Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
+    },
+    {
+      "category": "Bubble tea",
+      "group": "optional",
+      "history": [
+        {
+          "observedAt": "2026-12-17T15:30:09.830Z",
+          "price": 4.3,
+          "retailer": "Each-a-Cup",
+          "sourceUrl": "https://www.each-a-cup.com/product/yakult-lemon-green-tea/",
+          "method": "each-a-cup",
+          "imageSourceUrl": "https://www.each-a-cup.com/wp-content/uploads/2024/02/14.YakultLemonGreenTea.jpg"
+        }
+      ],
+      "id": 249,
+      "latest": {
+        "observedAt": "2026-12-17T15:30:09.830Z",
+        "price": 4.3,
+        "retailer": "Each-a-Cup",
+        "sourceUrl": "https://www.each-a-cup.com/product/yakult-lemon-green-tea/"
+      },
+      "name": "Each-a-Cup Yakult Lemon Green Tea",
+      "switchable": "switchable",
+      "unit": "Medium cup"
     }
   ],
   "note": "History entries carry price + observedAt. Retailer/sourceUrl are recorded on the latest observation only; older observations in the source tracker did not carry retailer/source in the dashboard export. Observations flagged excludeFromDrops are NOT used for the 30-day high or major-drop math.",

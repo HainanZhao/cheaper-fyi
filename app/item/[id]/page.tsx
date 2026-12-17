@@ -151,7 +151,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               <li className="item" key={`${h.observedAt}-${i}`}>
                 <span className="item-text">
                   <span className="item-name">{fmtDate(h.observedAt)} · {checkTime.format(new Date(h.observedAt))} SGT</span>
-                  {h.method && <span className="item-meta">{h.method === "feed" ? "Retailer feed" : "Product page"}</span>}
+                  {h.method && <span className="item-meta">{h.method === "feed" ? "Retailer feed" : h.method === "menu" ? "Official menu" : "Product page"}</span>}
                   {h.excludeFromDrops && <span className="item-meta">{h.excludeReason}</span>}
                 </span>
                 <span className={`item-price price${h.excludeFromDrops ? " bad" : ""}`}>{fmt(h.price)}</span>

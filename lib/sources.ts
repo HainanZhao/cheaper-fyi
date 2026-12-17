@@ -22,6 +22,9 @@ const OFFICIAL: [RegExp, string[]][] = [
   [/temu/i, ["temu.com"]],
   [/amazon singapore/i, ["amazon.sg"]],
   [/^nike(?: singapore)?$/i, ["nike.com"]],
+  [/^each-a-cup$/i, ["each-a-cup.com"]],
+  [/^koi thé$/i, ["koithe.com"]],
+  [/^playmade$/i, ["playmade.com"]],
   [/^decathlon(?: singapore)?$/i, ["decathlon.sg"]],
 ];
 
