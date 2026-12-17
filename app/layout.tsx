@@ -1,7 +1,8 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BrandMark } from "./components/BrandMark";
+import { Brand, BRAND_SCRIPT } from "./components/BrandMark";
+import { BrandTitle } from "./components/BrandDomain";
 import { Baloo_2, Figtree } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -23,14 +24,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   // Pages are rebuilt at least daily, so the theme switches on and off within a day of the holiday dates.
   const holiday = activeHoliday();
   return (
-    <html lang="en-SG" className={`${display.variable} ${text.variable}`}>
+    <html lang="en-SG" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: BRAND_SCRIPT }} /></head>
       <body data-holiday={holiday?.id}>
+        <BrandTitle />
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <header className="mast">
           <div className="wrap">
             <Link href="/" className="brand">
-              <BrandMark />
-              <span>cheaper<span className="brand-domain">.fyi</span></span>
+              <Brand />
             </Link>
             <nav className="site-nav" aria-label="Main navigation">
               <Link href="/#deals">Price drops</Link>
@@ -45,8 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <footer>
           <div className="wrap footer-inner">
             <Link href="/" className="brand">
-              <BrandMark />
-              <span>cheaper<span className="brand-domain">.fyi</span></span>
+              <Brand />
             </Link>
             <p>
               Prices come from retailer websites and can differ in store, so check the current price

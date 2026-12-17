@@ -2,11 +2,16 @@ import type { Group } from "./data";
 import type { SearchHit } from "./search";
 
 export type Listing = SearchHit & { group: Group };
-type Entry = { hit: SearchHit; name: string; text: string };
+type Entry = { hit: SearchHit; name: string; noun: string; text: string };
 type Result = { hits: SearchHit[]; total: number };
 
 const MAX_CACHED_PAGES = 256;
 const compareName = (a: SearchHit, b: SearchHit) => a.name.localeCompare(b.name, "en-SG") || a.id - b.id;
+// "Basmati Rice 5kg - Value Pack" is about rice; "Rice Wine" is about wine. Drop the
+// variant and pack size so the last words left say what the product is.
+const VARIANT = /\s+[-–]\s.*|\s*[(,].*/;
+const PACK_SIZE = /(?:\s+(?:\d\S*|x|kg|g|ml|l|s|pcs?|packs?|per|tray|of|jumbo))+$/;
+const productNoun = (name: string) => name.replace(VARIANT, "").replace(PACK_SIZE, "");
 const escapeRegex = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Inverted lists hold positions in the shortest-name-first catalogue.
@@ -22,7 +27,7 @@ export class SearchIndex {
     for (const { group, ...hit } of listings) {
       this.groups[group].push(hit);
       this.entries.push({
-        hit, name: hit.name.toLowerCase(),
+        hit, name: hit.name.toLowerCase(), noun: productNoun(hit.name.toLowerCase()),
         text: `${hit.name} ${hit.category} ${hit.unit}`.toLowerCase(),
       });
     }
@@ -70,21 +75,32 @@ export class SearchIndex {
     }
 
     // Verify full substrings after candidate selection. A shared trigram alone
-    // doesn't prove a match. Preserve phrase, whole-name-word, then other hits.
+    // doesn't prove a match. Rank products that are
+    // the searched thing first, then phrase, whole-name-word and other hits.
+    const exact: SearchHit[] = [];
     const buckets: SearchHit[][] = [[], [], []];
     const candidates = this.candidates(terms);
     if (candidates.length) {
       const escaped = terms.map(escapeRegex);
       const phrase = new RegExp(`\\b${escaped.join("\\s*")}`);
+      const isNoun = new RegExp(`\\b${escaped.join("\\s*")}(?:es|s)?$`);
       const words = escaped.map(word => new RegExp(`\\b${word}\\b`));
       for (const position of candidates) {
-        const { text, name, hit } = this.entries[position];
+        const { text, name, noun, hit } = this.entries[position];
         if (!terms.every(term => text.includes(term))) continue;
+        if (isNoun.test(noun)) {
+          exact.push(hit);
+          continue;
+        }
         const rank = phrase.test(name) ? 0 : words.every(word => word.test(name)) ? 1 : 2;
         buckets[rank].push(hit);
       }
     }
-    const hits = buckets[0].concat(buckets[1], buckets[2]);
+    // The usual category leads, so milk to drink comes before milk for pets.
+    const categories = new Map<string, number>();
+    for (const { category } of exact) categories.set(category, (categories.get(category) ?? 0) + 1);
+    exact.sort((a, b) => categories.get(b.category)! - categories.get(a.category)!);
+    const hits = exact.concat(...buckets);
     const result = { hits: hits.slice(offset, offset + limit), total: hits.length };
     if (key.length <= 256) {
       if (this.pages.size >= MAX_CACHED_PAGES) this.pages.delete(this.pages.keys().next().value!);

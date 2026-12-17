@@ -25,6 +25,15 @@ describe("catalogue index", () => {
     expect(index.search(["1.6l"], 0, 24).total).toBe(0);
     expect(index.search(["abcd"], 0, 24).total).toBe(0);
   });
+  it("puts the product itself before products that only mention it", () => {
+    const food = ["Rice cooker 1.8L", "Boxer Rice Wine", "Rice Vermicelli", "Royal Umbrella Thai Hom Mali Rice 5kg", "Songhe Fragrant Rice 10 KG", "Baby Lotion - Milk + Rice", "UHT milk 6x1L", "Milk Candy", "Farm Fresh Milk - Kurma"]
+      .map((name, i) => listing(name, i + 1));
+    const shelf = new SearchIndex([...food, { ...listing("Pet's Milk", 10), category: "Pet supplies" }]);
+    expect(shelf.search(["rice"], 0, 24).hits.map(hit => hit.id).slice(0, 2).sort()).toEqual([4, 5]);
+    expect(shelf.search(["rice"], 0, 24).total).toBe(6);
+    expect(shelf.search(["milk"], 0, 24).hits.map(hit => hit.id).slice(0, 3)).toEqual([7, 9, 10]);
+    expect(shelf.search(["rice", "wine"], 0, 24).hits[0].id).toBe(2);
+  });
   it("bounds the cache and promotes recently read pages", () => {
     const first = index.search(["milk"], 0, 24);
     const second = index.search(["rice"], 0, 24);

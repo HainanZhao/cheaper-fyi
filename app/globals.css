@@ -46,10 +46,15 @@ h2 { font-size: clamp(26px, 3vw, 36px); }
 }
 .mast .wrap, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .mast .wrap { min-height: 78px; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
+.brand, .brand-logo { display: inline-flex; align-items: center; gap: 9px; }
+.brand { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pine); color: white; font-size: 21px; font-weight: 750; letter-spacing: 0; }
 .brand-mark svg { width: 16px; height: 16px; display: block; }
 .brand-domain { color: var(--pine); }
+.brand-pricedrop .brand-mark { background: var(--accent); }
+.brand-pricedrop .brand-mark svg { width: 19px; height: 19px; }
+.brand-pricedrop .brand-domain { color: #b01f12; }
+html:not([data-brand="pricedrop"]) .brand-pricedrop, [data-brand="pricedrop"] .brand-cheaper { display: none; }
 .site-nav { display: flex; align-items: center; gap: clamp(17px, 3.6vw, 37px); }
 .site-nav a { font-size: 15px; font-weight: 650; white-space: nowrap; }
 .site-nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -318,6 +323,8 @@ footer p { margin: 0; max-width: 73ch; }
 
 @media (max-width: 520px) {
   main.wrap, .item-pending > .wrap { padding-block: 18px 36px; }
+  /* Clear the awning on pages without the hero. */
+  body:not(:has(.intro)) main.wrap, .item-pending > .wrap { padding-top: 34px; }
   .product-card-photo img { padding: 8px; }
   .product-card-body { padding: 2px 12px 14px; }
   .product-card-prices .price { font-size: 24px; }
@@ -330,6 +337,8 @@ footer p { margin: 0; max-width: 73ch; }
 }
 
 @media (max-width: 355px) {
+  .brand { font-size: 20px; gap: 6px; }
+  .brand-logo { gap: 6px; }
   .wrap { width: calc(100% - 20px); }
   .product-grid { gap: 8px; }
   .product-card-body { padding-inline: 10px; }
