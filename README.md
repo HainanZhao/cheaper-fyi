@@ -18,6 +18,20 @@ Live site: `cheaper.fyi` (custom domain pending — see below) · Vercel project
   with a fresh major drop matching an item or category they follow.
 
 
+## Production builds
+
+Run `npm run build` to prepare one public catalogue for the homepage, sitemap
+and prebuilt product pages. The build stores a compressed copy in
+`.next/cache/cheaper`, keyed by deployment environment and database connection.
+If PostgreSQL reports an exhausted quota or a temporary connection failure,
+the build can reuse a matching snapshot up to 24 hours old. With no usable
+snapshot, the build fails so the previous production deployment stays live.
+The first successful database-backed build must populate the cache.
+
+The build snapshot does not power the live search, daily scanner, subscriber
+workflows or on-demand page regeneration. These still require database access.
+After restoring database access, redeploy with the build cache enabled.
+
 ## Search performance
 
 Search, suggestions and basket pages share a read-only catalogue in each warm

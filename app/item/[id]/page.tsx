@@ -1,3 +1,4 @@
+import { pageItem, pageItems } from "../../../lib/page-data";
 import { formatSaving } from "../../../lib/item-preview";
 import ItemPrice from "../../components/ItemPrice";
 import { cache } from "react";
@@ -5,7 +6,7 @@ import type { Metadata } from "next";
 import { siteUrl } from "../../../lib/email";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, high30, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import ItemFacts from "../../components/ItemFacts";
@@ -23,7 +24,7 @@ export const revalidate = 86400;
 const PREBUILD_PAGES = 400;
 
 export async function generateStaticParams() {
-  const items = await loadItems().catch(() => getItems());
+  const items = await pageItems();
   return items.filter(isPublicProduct).slice(0, PREBUILD_PAGES).map((item) => ({ id: String(item.id) }));
 }
 
@@ -71,7 +72,7 @@ function Chart({ hist: all }: { hist: Obs[] }) {
   );
 }
 
-const readProduct = cache(loadItem);
+const readProduct = cache(pageItem);
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const item = await readProduct(Number((await params).id));

@@ -1,8 +1,9 @@
+import { pageItems } from "../lib/page-data";
 import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/email";
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, loadItems, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, byMonthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { groupReversals } from "../lib/reversals";
 import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
@@ -110,7 +111,7 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
 }
 
 export default async function Home() {
-  const items = (await loadItems()).filter(isPublicProduct);
+  const items = (await pageItems()).filter(isPublicProduct);
   const totals = groupTotals(items);
   const reversals = groupReversals(items);
   const caught = caughtThisWeek(items);
