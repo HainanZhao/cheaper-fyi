@@ -45,7 +45,7 @@ export type ReversalTileData = {
   id: number; title: string; src?: string; retailer?: string | null; count: number; latest: Reversal; preview?: ItemPreview;
 };
 
-export function ReversalTrace({ event }: { event: Reversal }) {
+function ReversalTrace({ event }: { event: Reversal }) {
   const { before: { price: before }, peak: { price: peak }, after: { price: after }, days } = event;
   return (
     <>

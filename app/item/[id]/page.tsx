@@ -3,10 +3,9 @@ import ItemPrice from "../../components/ItemPrice";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { siteUrl } from "../../../lib/email";
-import { ReversalTrace } from "../../components/PriceCards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, priceReview, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
+import { comparableHistory, daysSinceLatest, fmt, fmtDate, getItems, high30, latestValid, loadItem, loadItems, type Obs } from "../../../lib/data";
 import { describeSource } from "../../../lib/sources";
 import { ALERT_TAGS, tagsFor } from "../../../lib/tags";
 import ItemFacts from "../../components/ItemFacts";
@@ -93,7 +92,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const latest = latestValid(item);
   const photo = catalogPhoto(item, latest);
   if (!item.latest || !latest || !photo || !isPublicProduct(item)) notFound();
-  const { high, reversals } = priceReview(item);
+  const high = high30(item);
   const hist = [...comparableHistory(item)].sort((a, b) => a.observedAt.localeCompare(b.observedAt));
   const usage = detailUsage(item.id, item.unit, latest.price);
   const source = describeSource(latest?.retailer, latest?.sourceUrl);
@@ -145,18 +144,6 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       {hist.length > 0 && (
         <section className="history">
           <h2>Price history</h2>
-          {reversals.length > 0 && (
-            <div className="trace-card">
-              <strong>{reversals.length === 1 ? "Price reversal" : `${reversals.length} price reversals`} in 30 days</strong>
-              <small>We exclude brief spikes from savings. Feed and product page prices can differ.</small>
-              {reversals.slice().reverse().map(event => (
-                <div key={event.after.observedAt}>
-                  <small>{event.before.retailer} · {fmtDate(event.peak.observedAt)}</small>
-                  <ReversalTrace event={event} />
-                </div>
-              ))}
-            </div>
-          )}
           <Chart hist={hist} />
           <ul className="list hist">
             {[...hist].reverse().map((h, i) => (
