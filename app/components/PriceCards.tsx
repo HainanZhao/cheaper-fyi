@@ -14,7 +14,7 @@ export function ProductTile({ card, sizes }: { card: ProductTileData; sizes?: st
     <li>
       <ItemLink itemName={card.title} preview={card.preview} href={`/item/${card.id}`} className="product-card" prefetch={false}>
         <span className="product-card-photo">
-          <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} />
+          <ProgressivePhoto src={card.src} width={256} height={152} sizes={sizes} alt={card.title} />
           {card.pct !== undefined && card.pct >= 1 && (
             <span className={`sticker${card.promo ? " sticker-promo" : ""}`}>{card.pct.toFixed(0)}%<small>off</small></span>
           )}
@@ -72,7 +72,7 @@ export function ReversalTile({ card, archived = false, featured = false }: {
     <ItemLink itemName={title} preview={preview} className={featured ? "trace-card" : "reversal-tile"}
       href={archived ? "https://www.cheaper.fyi/item/14781" : `/item/${id}`} prefetch={false}>
       <div className="reversal-product">
-        {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" />}
+        {src && <ProgressivePhoto src={src} width={60} height={60} sizes="60px" alt={title} />}
         <div>
           <strong title={title}>{title}</strong>
           <small>{retailer} · {fmtDate(latest.after.observedAt)}</small>

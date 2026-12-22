@@ -5,6 +5,7 @@ import ItemPrice from "../../components/ItemPrice";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { siteUrl } from "../../../lib/brand";
+import { absoluteUrl, jsonLd } from "../../../lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { comparableHistory, daysSinceLatest, fmt, fmtDate, high30, latestValid, type Obs } from "../../../lib/data";
@@ -81,9 +82,26 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const latest = latestValid(item)!;
   const name = catalogPhoto(item, latest)?.title ?? item.name;
   const title = `${name} price history in Singapore | cheaper.fyi`;
-  const description = `Last checked at ${fmt(latest.price)} on ${fmtDate(latest.observedAt)}. Compare past prices for ${name} and get price-drop alerts.`;
+  const retailer = latest.retailer ? ` at ${latest.retailer}` : "";
+  const description = `${name} costs ${fmt(latest.price)}${retailer} as of ${fmtDate(latest.observedAt)}. See its 30-day price history and get an alert when the price drops.`;
   const url = `${siteUrl()}/item/${item.id}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
+  const photo = catalogPhoto(item, latest);
+  const image = photo?.src ? absoluteUrl(photo.src) : absoluteUrl("/og.png");
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url,
+      siteName: "cheaper.fyi",
+      locale: "en_SG",
+      images: [{ url: image, alt: name }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 export default async function ItemPage({ params }: { params: Promise<{ id: string }> }) {
@@ -101,14 +119,42 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const pct = latest && high && latest.price < high ? ((high - latest.price) / high) * 100 : null;
   const lowest = hist.filter((h) => !h.excludeFromDrops).reduce<number | null>((m, h) => (m === null || h.price < m ? h.price : m), null);
   const age = daysSinceLatest(item) ?? 0;
+  const pageUrl = `${siteUrl()}/item/${item.id}`;
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: photo.title ?? item.name,
+    description: `Price history and current price for ${photo.title ?? item.name} in Singapore, tracked by cheaper.fyi.`,
+    category: tags.length ? tags.map((tag) => ALERT_TAGS[tag]).join(" / ") : item.category,
+    image: [absoluteUrl(photo.src)],
+    sku: `item-${item.id}`,
+    offers: {
+      "@type": "Offer",
+      url: pageUrl,
+      price: latest.price.toFixed(2),
+      priceCurrency: "SGD",
+      availability: "https://schema.org/InStock",
+      ...(latest.retailer ? { seller: { "@type": "Organization", name: latest.retailer } } : {}),
+    },
+  };
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: siteUrl() },
+      { "@type": "ListItem", position: 2, name: photo.title ?? item.name, item: pageUrl },
+    ],
+  };
 
   return (
+    <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd([productLd, breadcrumbLd]) }} />
     <article className="item-page">
       <Link href="/" className="back">← Back to all prices</Link>
 
       <div className="hero-item hero-item-photo">
         <div className={`product-photo-frame${photo.tone ? ` tone-${photo.tone}` : ""}`}>
-          <ProgressivePhoto className="product-photo" kind="detail" src={photo.src} width={360} height={330} priority />
+          <ProgressivePhoto className="product-photo" kind="detail" src={photo.src} width={360} height={330} priority alt={photo.title ?? item.name} />
         </div>
         <div>
           <div className="hero-head">
@@ -163,5 +209,6 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       )}
       <SubscribeForm key={item.id} item={{ id: item.id, name: photo?.title ?? item.name }} />
     </article>
+    </>
   );
 }

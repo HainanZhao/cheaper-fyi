@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl, jsonLd } from "../lib/seo";
 import { pageItems } from "../lib/page-data";
 import { byPopularity, dealScore, itemPopularity } from "../lib/popularity";
 import { itemPreview } from "../lib/item-preview";
@@ -18,7 +20,44 @@ import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 import { ProgressivePhoto } from "./components/ProgressivePhoto";
 
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
-export const metadata = { alternates: { canonical: siteUrl() } };
+export const metadata: Metadata = {
+  alternates: { canonical: siteUrl() },
+  title: "cheaper.fyi — Singapore price tracker",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_SG",
+    url: siteUrl(),
+    title: "cheaper.fyi — Singapore price tracker",
+    description: SITE_DESCRIPTION,
+    images: [{ url: absoluteUrl("/og.png"), width: 1200, height: 630, alt: "cheaper.fyi" }],
+  },
+  twitter: { card: "summary_large_image", title: "cheaper.fyi — Singapore price tracker", description: SITE_DESCRIPTION, images: [absoluteUrl("/og.png")] },
+};
+
+const homeJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: siteUrl(),
+    description: SITE_DESCRIPTION,
+    inLanguage: "en-SG",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${siteUrl()}/search?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: siteUrl(),
+    logo: absoluteUrl("/icon.svg"),
+  },
+];
 export const revalidate = 86400;
 
 // Shopper-facing names; GROUP_META keeps the internal/data labels.
@@ -153,6 +192,7 @@ export default async function Home() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeJsonLd) }} />
       <section className="intro intro-with-gallery" aria-labelledby="home-title">
         <div className="hero-copy">
           <h1 id="home-title">Check the price before you buy</h1>

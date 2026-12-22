@@ -1,5 +1,8 @@
 import "./globals.css";
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from "../lib/seo";
+import { siteUrl } from "../lib/brand";
 import Link from "next/link";
 import { Brand, BRAND_SCRIPT } from "./components/BrandMark";
 import { BrandTitle } from "./components/BrandDomain";
@@ -9,10 +12,31 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AccountLink } from "./components/AccountControls";
 import { activeHoliday } from "../lib/holidays";
 
-export const metadata = {
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "cheaper.fyi — Singapore price tracker",
-  description:
-    "Compare Singapore retail prices and check price history for groceries, household essentials and more.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "Singapore prices", "price tracker Singapore", "grocery prices Singapore", "price history",
+    "price drops", "FairPrice price list", "supermarket comparison Singapore", "cheaper.fyi",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_SG",
+    url: siteUrl(),
+    title: "cheaper.fyi — Singapore price tracker",
+    description: SITE_DESCRIPTION,
+    images: [{ url: absoluteUrl("/og.png"), width: 1200, height: 630, alt: "cheaper.fyi — Singapore price tracker" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "cheaper.fyi — Singapore price tracker",
+    description: SITE_DESCRIPTION,
+    images: [absoluteUrl("/og.png")],
+  },
+  robots: { index: true, follow: true },
 };
 
 const display = Baloo_2({ subsets: ["latin"], variable: "--font-display" });

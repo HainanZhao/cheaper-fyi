@@ -59,7 +59,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 <ItemLink itemName={hit.name} preview={preview} href={`/item/${hit.id}`} className="search-hit" prefetch={false}>
                   <span className="search-hit-photo">
                     {hit.image
-                      ? <ProgressivePhoto src={hit.image} width={168} height={120} sizes="84px" />
+                      ? <ProgressivePhoto src={hit.image} width={168} height={120} sizes="84px" alt={hit.name} />
                       : <span className="search-hit-placeholder" aria-hidden />}
                   </span>
                   <span className="search-hit-body">

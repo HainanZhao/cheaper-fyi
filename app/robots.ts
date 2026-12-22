@@ -3,7 +3,7 @@ import { siteUrl } from "../lib/brand";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/account", "/unsubscribe", "/emails/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/account", "/unsubscribe", "/emails/"] },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

@@ -6,6 +6,8 @@ type Props = {
   kind?: "list" | "detail";
   sizes?: string;
   priority?: boolean;
+  /** Product name for screen readers and image search; empty for purely decorative use. */
+  alt?: string;
 };
 
 const CARD_WIDTHS = [48, 96, 160, 256, 384, 640, 960, 1280];
@@ -30,7 +32,7 @@ function proxyUrl(source: string, width: number): string {
  * underneath-image or opacity fade: that crossfade made the picture flash and
  * look like it shifted colour while the sharp copy arrived.
  */
-export function ProgressivePhoto({ src, width, height, className = "", kind = "list", sizes, priority = false }: Props) {
+export function ProgressivePhoto({ src, width, height, className = "", kind = "list", sizes, priority = false, alt = "" }: Props) {
   const source = sourceOf(src);
   const loading = priority ? "eager" : "lazy";
 
@@ -38,7 +40,7 @@ export function ProgressivePhoto({ src, width, height, className = "", kind = "l
     return (
       <span className="photo-stack">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={`${className} photo-hd`} src={src} alt="" width={width} height={height} loading={loading} decoding="async" />
+        <img className={`${className} photo-hd`} src={src} alt={alt} width={width} height={height} loading={loading} decoding="async" />
       </span>
     );
   }
@@ -53,7 +55,7 @@ export function ProgressivePhoto({ src, width, height, className = "", kind = "l
         src={proxyUrl(source, 640)}
         srcSet={CARD_WIDTHS.map((w) => `${proxyUrl(source, w)} ${w}w`).join(", ")}
         sizes={photoSizes}
-        alt="" width={width} height={height}
+        alt={alt} width={width} height={height}
         loading={loading} decoding="async"
         fetchPriority={priority ? "high" : "auto"}
       />
