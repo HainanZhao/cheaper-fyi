@@ -207,7 +207,7 @@ export default async function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeJsonLd) }} />
       <MobileDealReveal />
-      <section className="intro intro-with-gallery" aria-labelledby="home-title">
+      <section className="intro" aria-labelledby="home-title">
         <div className="hero-copy">
           <h1 id="home-title">Check the price before you buy</h1>
           <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
@@ -216,8 +216,6 @@ export default async function Home() {
             {QUICK_SEARCHES.map(([icon, q]) => <Link key={q} prefetch={false} href={`/search?q=${encodeURIComponent(q)}`}><span aria-hidden>{icon}</span> {q}</Link>)}
           </div>
         </div>
-        <img className="basket-art" alt="" src="/basket.webp" width="1080" height="720" fetchPriority="high"
-          srcSet="/basket-small.webp 600w, /basket.webp 1080w" sizes="(max-width: 760px) min(64vw, 280px), min(44vw, 520px)" />
       </section>
 
       <section id="deals" className="deal-panel">
@@ -239,10 +237,6 @@ export default async function Home() {
         {otherDrops.length > DROPS_SHOWN && (
           <ExpandCards cards={otherDrops.slice(DROPS_SHOWN).map(drop => productTile(drop.item, drop))} />
         )}
-        <details className="explain">
-          <summary>What counts as a real drop?</summary>
-          We compare prices recorded at the same shop over 30 days. We exclude short spikes and compare feed prices separately from product page prices. Shop promos appear separately.
-        </details>
       </section>
 
       {shopDeals.length > 0 && (
@@ -272,8 +266,8 @@ export default async function Home() {
       )}
 
       <section id="more-supermarkets" className="deal-panel">
-        <h2>Giant &amp; Prime</h2>
-        <p className="panel-note">These supermarkets don’t publish product-by-product prices online, so we link their own current offers.</p>
+        <h2>Giant, Prime &amp; 7-Eleven</h2>
+        <p className="panel-note">These shops don’t publish product-by-product prices online, so we link their own current offers.</p>
         <ul className="supermarket-links">
           <li>
             <a href="https://giant.sg/yearend-catalogue" target="_blank" rel="noopener noreferrer">
@@ -285,6 +279,12 @@ export default async function Home() {
             <a href="https://www.primesupermarket.com/advertised-offers/" target="_blank" rel="noopener noreferrer">
               <strong>Prime Supermarket</strong>
               <span>Advertised offers &amp; weekly flyer ↗</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.7-eleven.com.sg/exciting-offers" target="_blank" rel="noopener noreferrer">
+              <strong>7-Eleven</strong>
+              <span>Exciting offers &amp; promotions ↗</span>
             </a>
           </li>
         </ul>

@@ -50,11 +50,9 @@ h2 { font-size: clamp(26px, 3vw, 36px); }
 .brand { font-family: var(--display); font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
 /* The header brand is deliberately larger than the 84px homepage headline. */
 .mast .brand { font-size: clamp(60px, 8vw, 100px); }
-.brand-mark { display: grid; place-items: center; width: .78em; height: .78em; border-radius: 50%; background: var(--pine); color: white; font-weight: 750; letter-spacing: 0; }
-.brand-mark svg { width: .5em; height: .5em; display: block; }
+.brand-mark { display: block; width: 1.16em; height: .78em; flex: none; }
+.brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .brand-domain { color: var(--pine); }
-.brand-pricedrop .brand-mark { background: var(--accent); }
-.brand-pricedrop .brand-mark svg { width: .6em; height: .6em; }
 .brand-pricedrop .brand-domain { color: #b01f12; }
 html:not([data-brand="pricedrop"]) .brand-pricedrop, [data-brand="pricedrop"] .brand-cheaper { display: none; }
 .site-nav { display: flex; align-items: center; gap: clamp(17px, 3.6vw, 37px); }
@@ -155,7 +153,7 @@ main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 
 .deal-panel { min-width: 0; }
 .deal-panel > h2 { margin-bottom: 14px; }
-.supermarket-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.supermarket-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .supermarket-links a { display: flex; flex-direction: column; gap: 5px; padding: 20px 22px; border-radius: 22px; background: var(--card); color: var(--ink); font-weight: 650; }
 .supermarket-links a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .supermarket-links strong { font-family: var(--display); font-size: 24px; line-height: 1.1; }
