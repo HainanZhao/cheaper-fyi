@@ -19,8 +19,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Import Sheng Siong products and Lazada discounts
-        run: npm run harvest:shops
+      - name: Import Lazada discounts
+        # Sheng Siong blocks GitHub's egress IPs; run that import locally with
+        # --ingest=/api/harvest/ingest so the site stores the readings.
+        run: npm run harvest:shops -- --shengsiong=0
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: https://www.cheaper.fyi
