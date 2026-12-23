@@ -6,7 +6,7 @@ import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/brand";
 import Link from "next/link";
-import { type Catch, caughtThisWeek, claimedDiscount, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { claimedDiscount, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { groupReversals } from "../lib/reversals";
 import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
@@ -112,29 +112,6 @@ function ProductCard({ item, drop, shopPromo, sizes }: { item: Item; drop?: Drop
   return <ProductTile card={productTile(item, drop, shopPromo)} sizes={sizes} />;
 }
 
-function CatchCard({ c, sizes }: { c: Catch; sizes?: string }) {
-  const photo = catalogPhoto(c.item);
-  if (!photo) return null;
-  return (
-    <li>
-      <ItemLink itemName={photo.title ?? c.item.name} preview={itemPreview(c.item, c.realIsSaving ? priceDrop(c.item) : null)} href={`/item/${c.item.id}`} className="product-card catch-card">
-        <span className="product-card-photo">
-          <ProgressivePhoto src={photo.src} width={256} height={152} sizes={sizes} />
-        </span>
-        <div className="product-card-body">
-          <span className="item-name">{c.item.name}</span>
-          <span className="item-meta catch-kind">{c.title}</span>
-          <span className="catch-reason">{c.why}</span>
-          <span className="product-card-prices">
-            <del className="price" aria-label={`Looked like ${fmtPct(c.looked.from, c.looked.to)}`}>{fmtPct(c.looked.from, c.looked.to)}</del>
-            <span className="item-meta">{c.real}</span>
-          </span>
-        </div>
-      </ItemLink>
-    </li>
-  );
-}
-
 function FeaturedDrop({ drop }: { drop: Drop }) {
   const photo = catalogPhoto(drop.item);
   if (!photo) return null;
@@ -161,9 +138,7 @@ export default async function Home() {
   const items = (await pageItems()).filter(isPublicProduct);
   const totals = groupTotals(items);
   const reversals = groupReversals(items);
-  const caught = caughtThisWeek(items);
-  const caughtIds = new Set(caught.map(({ item }) => item.id));
-  const confirmed = items.filter(({ id, history }) => !caughtIds.has(id) && !history.at(-1)?.excludeFromDrops);
+  const confirmed = items.filter(({ history }) => !history.at(-1)?.excludeFromDrops);
   const latestDate = items.map((i) => latestValid(i)?.observedAt).filter(Boolean).sort().pop();
   const moreProducts = items.filter((item) => item.history[0]?.method)
     .sort((a, b) => (b.history[0]?.observedAt ?? "").localeCompare(a.history[0]?.observedAt ?? ""))
@@ -292,26 +267,6 @@ export default async function Home() {
 
       <ReversalPanel groups={reversals} />
       <MoreReversals groups={reversals} />
-      {caught.length > 0 && (
-        <section className="deal-panel catch-panel" aria-labelledby="catches-title">
-          <div className="panel-heading">
-            <span className="panel-mark" aria-hidden>!</span>
-            <h2 id="catches-title">Deals to double-check</h2>
-          </div>
-          <ul className="product-grid">
-            {caught.slice(0, 4).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
-          </ul>
-          {caught.length > 4 && (
-            <details className="pending">
-              <summary>See {caught.length - 4} more</summary>
-              <ul className="product-grid">
-                {caught.slice(4).map((c) => <CatchCard c={c} key={c.item.id} sizes={caught.length === 5 ? SPARSE_CARD_SIZES : undefined} />)}
-              </ul>
-            </details>
-          )}
-        </section>
-      )}
-
       {moreProducts.length > 0 && (
         <section className="catalog-shelf" aria-labelledby="new-products-title">
           <h2 id="new-products-title">Newly tracked products</h2>
