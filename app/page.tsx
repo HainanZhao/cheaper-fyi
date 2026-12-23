@@ -138,7 +138,7 @@ function cheaperAtShengSiong(items: Item[]): { item: Item; fair: number }[] {
       let common = 0;
       for (const token of tokens) if (candidate.tokens.has(token)) common++;
       const score = common / Math.max(1, Math.min(tokens.size, candidate.tokens.size));
-      if (common >= 2 && score >= 0.5 && latest.price < candidate.price && (!best || score > best.score || (score === best.score && candidate.price < best.price))) {
+      if (common >= 1 && score >= 0.5 && latest.price < candidate.price && (!best || score > best.score || (score === best.score && candidate.price < best.price))) {
         best = { price: candidate.price, score };
       }
     }

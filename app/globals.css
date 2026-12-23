@@ -70,7 +70,7 @@ main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 .hero-copy { min-width: 0; }
 .intro h1 { max-width: 11ch; font-size: clamp(46px, 5.4vw, 70px); font-weight: 800; line-height: .92; letter-spacing: -0.035em; }
 .intro h1 {
-  background: linear-gradient(100deg, #12352a 0%, #12352a 36%, #fffbe6 47%, #ffd84d 52%, #fffbe6 57%, #12352a 68%, #12352a 100%);
+  background: linear-gradient(100deg, #12352a 0%, #12352a 34%, #ff4fa3 43%, #ffd84d 49%, #48d7ff 55%, #7dff9b 61%, #b78bff 67%, #12352a 77%, #12352a 100%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;
