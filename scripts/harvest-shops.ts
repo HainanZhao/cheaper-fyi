@@ -17,7 +17,7 @@ import { hasDb, query } from "../lib/db";
 import { ensureScanSchema } from "../lib/migrate";
 import { extractJsonLd } from "../lib/pricing/extract";
 import { productImageUrl } from "../lib/pricing/images";
-import { discountPct, fetchLazadaDeals } from "../lib/pricing/lazada";
+import { dealScore, fetchLazadaDeals } from "../lib/pricing/lazada";
 import type { Group } from "../lib/data";
 
 const args = process.argv.slice(2);
@@ -142,7 +142,7 @@ async function collectLazada(cap: number): Promise<HarvestEntry[]> {
   const seen = new Set<string>();
   for (const feed of lazadaConfig as { query: string; category: string; group: Group; take?: number }[]) {
     try {
-      const deals = (await fetchLazadaDeals(feed.query)).sort((a, b) => discountPct(b) - discountPct(a));
+      const deals = (await fetchLazadaDeals(feed.query)).sort((a, b) => dealScore(b) - dealScore(a));
       let taken = 0;
       const edge = cap > 0 ? cap : feed.take ?? 4;
       for (const deal of deals) {

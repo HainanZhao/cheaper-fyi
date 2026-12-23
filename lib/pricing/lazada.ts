@@ -13,6 +13,7 @@ export type LazadaDeal = {
   originalPrice: number;
   imageUrl?: string;
   seller?: string;
+  reviews?: number;
 };
 
 type LazadaItem = {
@@ -24,6 +25,7 @@ type LazadaItem = {
   inStock?: boolean;
   image?: string;
   sellerName?: string;
+  review?: string | number;
 };
 
 export function parseLazadaSearch(data: unknown): LazadaDeal[] {
@@ -45,6 +47,7 @@ export function parseLazadaSearch(data: unknown): LazadaDeal[] {
       url: link.startsWith("//") ? `https:${link}` : link,
       imageUrl: item.image || undefined,
       seller: item.sellerName || undefined,
+      reviews: Number(item.review) || 0,
     });
   }
   return out;
@@ -52,6 +55,11 @@ export function parseLazadaSearch(data: unknown): LazadaDeal[] {
 
 export function discountPct(deal: LazadaDeal): number {
   return ((deal.originalPrice - deal.price) / deal.originalPrice) * 100;
+}
+
+/** A deal with many reviews is a better pick than an unknown listing with an inflated "was" price. */
+export function dealScore(deal: LazadaDeal): number {
+  return discountPct(deal) * Math.log10(2 + (deal.reviews ?? 0));
 }
 
 export async function fetchLazadaDeals(query: string): Promise<LazadaDeal[]> {

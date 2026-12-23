@@ -190,7 +190,8 @@ export default async function Home() {
   const shopClaims = items.flatMap((item) => {
     if (dropById.has(item.id)) return [];
     const deal = claimedDiscount(item);
-    return deal && deal.pct >= 1 ? [deal] : [];
+    // Absurd strike-through prices (e.g. "S$50 was" for a chocolate bar) are not useful.
+    return deal && deal.pct >= 1 && deal.pct <= 80 ? [deal] : [];
   }).filter((deal) => deal.item.latest?.retailer !== "FairPrice");
   const shopDeals = [...promoDrops, ...shopClaims].sort(byDeal);
   const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
