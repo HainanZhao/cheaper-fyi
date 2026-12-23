@@ -64,13 +64,13 @@ html:not([data-brand="pricedrop"]) .brand-pricedrop, [data-brand="pricedrop"] .b
 .subscribe :focus-visible { outline-color: var(--sun); }
 
 main.wrap, .item-pending > .wrap { padding-block: 40px 76px; }
-main > section:not(:first-child) { margin-top: clamp(40px, 5.5vw, 68px); }
+main > section:not(:first-child):not(.intro) { margin-top: clamp(40px, 5.5vw, 68px); }
 main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 /* Paints full-bleed without widening the page. */
 .intro { position: relative; margin-top: -40px; padding-block: 28px 36px; border-image: conic-gradient(var(--sun) 0 0) fill 0 / 0 / 0 100vw; }
 .intro-with-gallery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr); align-items: center; gap: 3%; }
 .hero-copy { min-width: 0; }
-.intro h1 { max-width: 11ch; font-size: clamp(54px, 6.4vw, 84px); font-weight: 800; line-height: .92; letter-spacing: -0.035em; }
+.intro h1 { max-width: 11ch; font-size: clamp(46px, 5.4vw, 70px); font-weight: 800; line-height: .92; letter-spacing: -0.035em; }
 .intro-description { max-width: 42ch; margin: 18px 0 22px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
 .last-checked { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 14px; }
 .last-checked > span { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--save); }
@@ -457,7 +457,7 @@ footer p { margin: 0; max-width: 73ch; }
   .wrap { width: calc(100% - 32px); }
   .intro-with-gallery { grid-template-columns: 1fr; margin-top: -27px; padding-block: 14px 8px; gap: 10px; }
   .basket-art { width: min(72%, 290px); justify-self: center; margin-bottom: -22px; position: relative; z-index: 2; }
-  .intro h1 { font-size: clamp(50px, 15vw, 76px); }
+  .intro h1 { font-size: clamp(42px, 12.5vw, 64px); }
   .intro-description { margin: 12px 0 16px; }
   .search-submit { padding-inline: 14px; }
   /* One swipeable row that runs off the screen edge. */
