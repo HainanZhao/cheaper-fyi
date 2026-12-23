@@ -532,7 +532,7 @@ body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; }
   to { transform: translateX(100%); }
 }
 @media (max-width: 760px) {
-  /* Still larger than the mobile headline (clamp(50px, 15vw, 76px)). */
-  .mast .brand { font-size: clamp(52px, 16.5vw, 84px); }
+  /* Still larger than the mobile headline (clamp(42px, 12.5vw, 64px)). */
+  .mast .brand { font-size: clamp(44px, 14vw, 72px); }
   .mast .nav-alerts { position: static; padding: 6px 13px; }
 }

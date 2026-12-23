@@ -18,6 +18,7 @@ import SubscribeForm from "./components/SubscribeForm";
 import CatalogGroups from "./components/CatalogGroups";
 import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 import { ProgressivePhoto } from "./components/ProgressivePhoto";
+import MobileDealReveal from "./components/MobileDealReveal";
 
 // Cached until the scan writes new prices (/api/revalidate); the daily rebuild is a safety net.
 export const metadata: Metadata = {
@@ -205,6 +206,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(homeJsonLd) }} />
+      <MobileDealReveal />
       <section className="intro intro-with-gallery" aria-labelledby="home-title">
         <div className="hero-copy">
           <h1 id="home-title">Check the price before you buy</h1>
