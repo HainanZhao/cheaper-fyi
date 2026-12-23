@@ -13,6 +13,8 @@ const MEDIA_HOSTS: Record<string, string[]> = {
   "www.gaincity.com": ["www.gaincity.com", "static.gaincity.com"],
   "www.each-a-cup.com": ["www.each-a-cup.com"],
   "www.bestdenki.com.sg": ["cdn.bestdenki.com.sg"],
+  "shengsiong.com.sg": ["ssecomm.s3.ap-southeast-1.amazonaws.com"],
+  "www.lazada.sg": ["sg-live-01.slatic.net", "sg-live-02.slatic.net", "sg-test-11.slatic.net", "filebroker-cdn.lazada.sg", "laz-img-sg.alicdn.com"],
 };
 
 export function productImageUrl(pageUrl: string, image: string): string | null {

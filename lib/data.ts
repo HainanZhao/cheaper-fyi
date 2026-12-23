@@ -202,6 +202,21 @@ export function priceReview(item: Item, asOf = asOfNow()) {
   const cutoff = asOf.getTime() - 30 * dayMs;
   // Include the lead-in even when the spike straddles the window boundary.
   const series = comparableHistory(item).filter(h => Date.parse(h.observedAt) >= cutoff - 5 * dayMs && Date.parse(h.observedAt) <= asOf.getTime());
+  // A price that keeps jumping back up after every fall is feed noise or a
+  // rotating promo, not a real cut. Two separate rises over 15% in the window
+  // mean there is no trustworthy "was" price to measure a drop against.
+  const volatile = (() => {
+    let level = 0;
+    let rises = 0;
+    for (const h of series) {
+      if (!(h.price > 0)) continue;
+      if (!level) { level = h.price; continue; }
+      if (h.price >= level * 1.15) { rises++; level = h.price; }
+      else if (h.price <= level * 0.85) level = h.price;
+      if (rises >= 2) return true;
+    }
+    return false;
+  })();
   const spikes = new Set<Obs>();
   const reversals: Reversal[] = [];
   const latest = series.at(-1);
@@ -244,6 +259,7 @@ export function priceReview(item: Item, asOf = asOfNow()) {
       high = Math.min(high, baseline);
     }
   }
+  if (volatile) high = null;
   return { high, reversal, reversals };
 }
 
@@ -310,6 +326,22 @@ export function shelfPriceDrop(item: Item, asOf = asOfNow()): Drop | null {
   if (review.reversal && review.high !== null && (latest.regularPrice ?? 0) > review.high) return null;
   const high = latest.regularPrice;
   if (high === undefined || !Number.isFinite(high) || high <= latest.price || latest.price <= 0) return null;
+  const saving = high - latest.price;
+  return { item, high, latest: latest.price, pct: (saving / high) * 100, saving, startedAt: latest.observedAt };
+}
+
+/**
+ * A deal the shop itself advertises (for example a Lazada strike-through price).
+ * This is the seller's claim, not a tracked price drop, and stays out of the
+ * "Real price drops" board; it is only for the shop-claims section while fresh.
+ */
+export function claimedDiscount(item: Item, asOf = asOfNow()): Drop | null {
+  if (item.switchable !== "switchable") return null;
+  const latest = latestValid(item);
+  if (!latest || latest.excludeFromDrops) return null;
+  const high = latest.regularPrice;
+  if (high === undefined || !Number.isFinite(high) || high <= latest.price || latest.price <= 0) return null;
+  if (Date.parse(latest.observedAt) < asOf.getTime() - 36 * 3600_000) return null;
   const saving = high - latest.price;
   return { item, high, latest: latest.price, pct: (saving / high) * 100, saving, startedAt: latest.observedAt };
 }

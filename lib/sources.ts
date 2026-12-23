@@ -26,6 +26,7 @@ const OFFICIAL: [RegExp, string[]][] = [
   [/^koi thé$/i, ["koithe.com"]],
   [/^playmade$/i, ["playmade.com"]],
   [/^decathlon(?: singapore)?$/i, ["decathlon.sg"]],
+  [/^lazada$/i, ["lazada.sg"]],
 ];
 
 export type Source = { url: string; host: string; official: boolean };

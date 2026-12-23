@@ -25,6 +25,12 @@ const HOSTS = new Set([
   "cdn.bestdenki.com.sg",
   "www.bestdenki.com.sg",
   "www.each-a-cup.com",
+  "ssecomm.s3.ap-southeast-1.amazonaws.com",
+  "sg-live-01.slatic.net",
+  "sg-live-02.slatic.net",
+  "sg-test-11.slatic.net",
+  "filebroker-cdn.lazada.sg",
+  "laz-img-sg.alicdn.com",
 ]);
 const WIDTHS = new Set([48, 96, 160, 256, 384, 640, 960, 1280]);
 const LOCAL_PATHS = ["/api/product-image/", "/catalog/"];

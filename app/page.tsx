@@ -6,7 +6,7 @@ import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/brand";
 import Link from "next/link";
-import { type Catch, caughtThisWeek, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { type Catch, caughtThisWeek, claimedDiscount, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, fmtPct, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
 import { groupReversals } from "../lib/reversals";
 import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
@@ -185,8 +185,17 @@ export default async function Home() {
   };
   const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
   const promoDrops = freshDrops.filter(isShopPromo);
+  // Discounts the seller itself advertises (Lazada strike-through prices, shop
+  // shelf offers) are claims, not tracked drops. Keep them in their own section.
+  const shopClaims = items.flatMap((item) => {
+    if (dropById.has(item.id)) return [];
+    const deal = claimedDiscount(item);
+    return deal && deal.pct >= 1 ? [deal] : [];
+  }).filter((deal) => deal.item.latest?.retailer !== "FairPrice");
+  const shopDeals = [...promoDrops, ...shopClaims].sort(byDeal);
   const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
   const otherDrops = genuineDrops.filter(drop => drop !== featured);
+  const otherSupermarket = items.filter((item) => latestValid(item)?.retailer === "Sheng Siong");
 
   const latestAge = latestDate ? Math.max(0, daysSince(latestDate, new Date())) : null;
 
@@ -231,15 +240,28 @@ export default async function Home() {
         </details>
       </section>
 
-      {promoDrops.length > 0 && (
+      {shopDeals.length > 0 && (
         <section id="shop-promos" className="deal-panel">
-          <h2>Shop promos</h2>
-          <p className="panel-note">These are the shop’s own claims. We haven’t confirmed the higher price ourselves.</p>
+          <h2>Shop discounts</h2>
+          <p className="panel-note">These are the shop’s own claims, including Lazada strike-through prices. We haven’t confirmed the higher price ourselves.</p>
           <ul className="product-grid">
-            {promoDrops.slice(0, PROMOS_SHOWN).map(drop => <ProductCard item={drop.item} drop={drop} shopPromo key={drop.item.id} sizes={promoDrops.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
+            {shopDeals.slice(0, PROMOS_SHOWN).map(drop => <ProductCard item={drop.item} drop={drop} shopPromo key={drop.item.id} sizes={shopDeals.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
           </ul>
-          {promoDrops.length > PROMOS_SHOWN && (
-            <ExpandCards cards={promoDrops.slice(PROMOS_SHOWN).map(drop => productTile(drop.item, drop, true))} />
+          {shopDeals.length > PROMOS_SHOWN && (
+            <ExpandCards cards={shopDeals.slice(PROMOS_SHOWN).map(drop => productTile(drop.item, drop, true))} />
+          )}
+        </section>
+      )}
+
+      {otherSupermarket.length > 0 && (
+        <section id="other-supermarkets" className="deal-panel">
+          <h2>Sheng Siong</h2>
+          <p className="panel-note">We now track {otherSupermarket.length.toLocaleString("en-SG")} products at Sheng Siong, alongside FairPrice.</p>
+          <ul className="product-grid">
+            {otherSupermarket.slice(0, PROMOS_SHOWN).map(item => <ProductCard item={item} key={item.id} />)}
+          </ul>
+          {otherSupermarket.length > PROMOS_SHOWN && (
+            <ExpandCards cards={otherSupermarket.slice(PROMOS_SHOWN, PROMOS_SHOWN + 24).map(item => productTile(item))} />
           )}
         </section>
       )}

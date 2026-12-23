@@ -171,7 +171,7 @@ it("excludes both same-day spikes on item 14781 from badges and alerts", () => {
   vi.spyOn(db, "hasDb").mockReturnValue(true);
   try {
     expect(priceReview(item).reversals.map(r => r.peak.price)).toEqual([3, 2.6]);
-    expect(priceReview(item).high).toBe(1);
+    expect(priceReview(item).high).toBeNull();
     expect(priceDrop(item)).toBeNull();
     expect(dailyDrops([item], "2026-12-16")).toEqual([]);
     history[5].method = "feed";
@@ -179,5 +179,25 @@ it("excludes both same-day spikes on item 14781 from badges and alerts", () => {
   } finally {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  }
+});
+
+it("does not call a price that keeps bouncing between promo and regular a drop", () => {
+  const sourceUrl = "https://www.fairprice.com.sg/product/bcrs-fuze-tea-flavoured-green-tea-bottle-drink-jasmine-500ml-13281327";
+  // FairPrice's feed alternates between the Buy-1 promo and the shelf price.
+  const prices = [3.3, 1.4, 3.2, 3.2, 1.4, 1.4, 3.2, 3.2, 1.4];
+  const history = prices.map((price, i) => ({
+    observedAt: `2026-12-${String(15 + Math.floor(i / 2)).padStart(2, "0")}T0${i % 2 ? 5 : 1}:06:00Z`,
+    price, retailer: "FairPrice", sourceUrl, method: "feed",
+  }));
+  const item = { ...base, id: 14734, history, latest: history.at(-1)! };
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-23T06:00:00Z"));
+  try {
+    expect(priceReview(item).high).toBeNull();
+    expect(priceDrop(item)).toBeNull();
+    expect(majorDrops([item])).toEqual([]);
+  } finally {
+    vi.useRealTimers();
   }
 });

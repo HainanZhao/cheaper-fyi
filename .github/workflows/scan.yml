@@ -58,6 +58,14 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SITE_URL: https://www.cheaper.fyi
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+      # Sheng Siong coverage + current Lazada discounts, added once per run.
+      - name: Harvest other supermarkets and marketplaces
+        run: npm run harvest:shops -- ${{ inputs.dry && '--dry' || '' }}
+        if: ${{ steps.guard.outputs.should_run != 'false' && matrix.shard == 0 }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SITE_URL: https://www.cheaper.fyi
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
 
   digest:
     needs: scan

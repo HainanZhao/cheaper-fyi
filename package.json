@@ -38,7 +38,8 @@
     "harvest": "tsx scripts/harvest.ts",
     "harvest:categories": "tsx scripts/harvest-categories.ts",
     "harvest:feed": "python3 scripts/harvest-feed.py",
-    "harvest:decathlon": "tsx scripts/harvest-decathlon.ts"
+    "harvest:decathlon": "tsx scripts/harvest-decathlon.ts",
+    "harvest:shops": "tsx scripts/harvest-shops.ts"
   },
   "version": "0.1.0"
 }

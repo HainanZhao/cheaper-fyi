@@ -85,6 +85,10 @@ Chagee and iTEA don't publish prices on their websites.
 
 A drop only counts for the **same model at the same retailer, at a current price**.
 Expired promos and purchase-with-purchase (PWP) prices do not count.
+If a shop's price keeps jumping back up after every fall (two or more rises of
+15%+ in 30 days), there is no trustworthy "was" price, so none of its dips is
+shown as a drop. That removes feed noise like FairPrice's alternating
+promo/shelf prices while leaving genuine one-way price cuts in place.
 Observations that break this are flagged `excludeFromDrops` in `data/seed.json` and are
 excluded from both the 30-day high and the latest price used for drop math:
 
@@ -106,6 +110,11 @@ $8.90 → $7.29 (−18.1%, save $1.61).
   link verified photos from Postgres.
 - Public listings, item pages and price alerts require a verified product photo and a usable price.
 - The home deals grid also shows verified single-item FairPrice discounts checked in the last 24 hours. Those cards label the shop’s published regular price. Featured drops and alerts use tracked price history.
+- Other shops: `npm run harvest:shops` imports Sheng Siong products (official sitemap +
+  JSON-LD) as tracked sources and adds current Lazada catalogue discounts as seller
+  claims (shown under shop discounts, never as real drops). The daily scan workflow
+  runs it after the FairPrice scan. Shopee's public pages and API block server-side
+  requests, so it needs an official affiliate API key before it can be added.
 - `db/schema.sql` is the Postgres schema + seed (same data, `psql "$DATABASE_URL" -f db/schema.sql`).
 
 ## Stack
