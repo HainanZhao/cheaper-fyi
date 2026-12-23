@@ -222,7 +222,7 @@ export default async function Home() {
 
       <section id="deals" className="deal-panel">
         <div className="panel-heading">
-          <h2>Real price drops</h2>
+          <h2 className="sr-only">Price drops</h2>
           {latestDate && (
             <p className={`last-checked${latestAge !== null && latestAge >= STALE_DAYS ? " stale" : ""}`}>
               <span aria-hidden /> Last updated <time dateTime={latestDate}>{fmtDate(latestDate)}</time>
