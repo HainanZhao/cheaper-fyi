@@ -191,7 +191,7 @@ export default async function Home() {
     if (dropById.has(item.id)) return [];
     const deal = claimedDiscount(item);
     // Absurd strike-through prices (e.g. "S$50 was" for a chocolate bar) are not useful.
-    return deal && deal.pct >= 1 && deal.pct <= 80 ? [deal] : [];
+    return deal && deal.pct >= 1 && deal.pct <= 70 ? [deal] : [];
   }).filter((deal) => deal.item.latest?.retailer !== "FairPrice");
   const shopDeals = [...promoDrops, ...shopClaims].sort(byDeal);
   const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
