@@ -158,8 +158,11 @@ async function collectLazada(cap: number): Promise<HarvestEntry[]> {
           note: deal.seller ? `Seller: ${deal.seller}` : null,
         });
       }
+      // Space requests out; Lazada serves a captcha if the whole list is hit at once.
+      await new Promise((resolve) => setTimeout(resolve, 2500));
     } catch (error) {
       console.error(`Lazada ${feed.query}: ${error instanceof Error ? error.message : String(error)}`);
+      break; // Don't keep hitting a blocked endpoint.
     }
   }
   return rows;

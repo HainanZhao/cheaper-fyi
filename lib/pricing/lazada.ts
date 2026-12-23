@@ -74,5 +74,7 @@ export async function fetchLazadaDeals(query: string): Promise<LazadaDeal[]> {
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Lazada search returned HTTP ${res.status}`);
-  return parseLazadaSearch(await res.json());
+  const body = await res.text();
+  if (!body.trimStart().startsWith("{")) throw new Error("Lazada showed a captcha instead of results — retry later");
+  return parseLazadaSearch(JSON.parse(body));
 }
