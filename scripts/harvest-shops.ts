@@ -75,6 +75,7 @@ async function fetchText(url: string): Promise<string> {
 async function shengsiongCandidates(limit: number): Promise<string[]> {
   const xml = await fetchText(SS_SITEMAP);
   const urls = [...xml.matchAll(/<loc>(https:\/\/shengsiong\.com\.sg\/product\/[^<]+)<\/loc>/g)].map((m) => m[1]);
+  console.log(`Sheng Siong sitemap: ${urls.length} product URLs`);
   const picked: string[] = [];
   const chosen = new Set<string>();
   // Round-robin over keywords so the import spans the supermarket, not one aisle.
@@ -144,7 +145,8 @@ async function firstShengsiong(known: Set<string>, limit: number) {
           [item.id, new Date().toISOString(), product.price, url, "json-ld", product.imageUrl],
         );
         saved.push({ id: item.id, name: product.name, url, price: product.price });
-      } catch {
+      } catch (error) {
+        if (started <= 3) console.error(`Sheng Siong ${url}: ${error instanceof Error ? error.message : String(error)}`);
         // One bad page must not stop the rest; the daily review will see failures.
       }
     }
