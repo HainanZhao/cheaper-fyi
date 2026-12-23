@@ -166,7 +166,7 @@ main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 .supermarket-links span { color: var(--muted); font-size: 15px; }
 .flyer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .flyer-grid a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 22px; background: var(--card); }
-.flyer-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; background: white; }
+.flyer-grid img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; background: white; }
 .flyer-caption { display: flex; flex-direction: column; gap: 2px; padding: 13px 18px 17px; }
 .flyer-caption strong { font-family: var(--display); font-size: 22px; line-height: 1.1; }
 .flyer-caption span { color: var(--muted); font-size: 14px; }
