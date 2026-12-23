@@ -140,7 +140,7 @@ export default async function Home() {
   const reversals = groupReversals(items);
   const confirmed = items.filter(({ history }) => !history.at(-1)?.excludeFromDrops);
   const latestDate = items.map((i) => latestValid(i)?.observedAt).filter(Boolean).sort().pop();
-  const moreProducts = items.filter((item) => item.history[0]?.method)
+  const moreProducts = items.filter((item) => item.history[0]?.method && latestValid(item)?.retailer !== "Sheng Siong")
     .sort((a, b) => (b.history[0]?.observedAt ?? "").localeCompare(a.history[0]?.observedAt ?? ""))
     .slice(0, 4);
 
@@ -183,7 +183,7 @@ export default async function Home() {
       <MobileDealReveal />
       <section className="intro" aria-labelledby="home-title">
         <div className="hero-copy">
-          <h1 id="home-title">Flash</h1>
+          <h1 id="home-title">Check the price before you buy</h1>
           <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
           <PriceSearch />
           <div className="quick-links" role="group" aria-label="Popular searches">

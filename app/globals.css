@@ -69,6 +69,15 @@ main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 .intro-with-gallery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr); align-items: center; gap: 3%; }
 .hero-copy { min-width: 0; }
 .intro h1 { max-width: 11ch; font-size: clamp(46px, 5.4vw, 70px); font-weight: 800; line-height: .92; letter-spacing: -0.035em; }
+.intro h1 { animation: hero-flash 6s ease-in-out infinite; }
+@keyframes hero-flash {
+  0%, 60%, 100% { opacity: 1; text-shadow: none; }
+  64% { opacity: .55; }
+  69% { opacity: 1; text-shadow: 0 0 22px #fff, 0 0 44px #ffe58a; }
+  74% { opacity: .72; }
+  79% { opacity: 1; text-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .intro h1 { animation: none; } }
 .intro-description { max-width: 42ch; margin: 18px 0 22px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.55; }
 .last-checked { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 14px; }
 .last-checked > span { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--save); }
