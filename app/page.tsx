@@ -114,6 +114,7 @@ function ProductCard({ item, drop, shopPromo, sizes }: { item: Item; drop?: Drop
 
 // Fresh counters only, matched to the closest FairPrice product of the same pack size.
 const MEAT_SEAFOOD = /fish|salmon|prawn|shrimp|squid|crab|lobster|mussel|clam|oyster|seafood|chicken|pork|beef|mutton|lamb|duck|sausage|ham|bacon|mince|fillet|steak|groper|grouper|threadfin|pomfret|mackerel|tuna|sotong|prawn/i;
+const NOT_FRESH_COUNTER = /noodle|instant|snack|seasoning|flavour|flavor|soup|sauce|biscuit|cracker|chip|bread|bun|cake|paste|canned|sausage|nugget|ball|dumpling|wanton|pastry|rice|porridge/i;
 const NAME_STOP = new Set(["fresh", "frozen", "chilled", "premium", "singapore", "the", "and", "with", "pack", "family", "value", "original", "whole", "cut", "choice", "quality"]);
 function foodTokens(name: string): Set<string> {
   return new Set(name.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w) && !/^\d/.test(w)));
@@ -122,13 +123,13 @@ function foodTokens(name: string): Set<string> {
 function cheaperAtShengSiong(items: Item[]): { item: Item; fair: number }[] {
   const fair = items.flatMap((item) => {
     const latest = latestValid(item);
-    if (!latest || latest.retailer !== "FairPrice" || !MEAT_SEAFOOD.test(item.name)) return [];
+    if (!latest || latest.retailer !== "FairPrice" || !MEAT_SEAFOOD.test(item.name) || NOT_FRESH_COUNTER.test(item.name)) return [];
     return [{ item, price: latest.price, unit: item.unit.toLowerCase(), tokens: foodTokens(item.name) }];
   });
   const out: { item: Item; fair: number }[] = [];
   for (const item of items) {
     const latest = latestValid(item);
-    if (!latest || latest.retailer !== "Sheng Siong" || !MEAT_SEAFOOD.test(item.name)) continue;
+    if (!latest || latest.retailer !== "Sheng Siong" || !MEAT_SEAFOOD.test(item.name) || NOT_FRESH_COUNTER.test(item.name)) continue;
     const tokens = foodTokens(item.name);
     const unit = item.unit.toLowerCase();
     let best: { price: number; score: number } | null = null;
@@ -137,7 +138,7 @@ function cheaperAtShengSiong(items: Item[]): { item: Item; fair: number }[] {
       let common = 0;
       for (const token of tokens) if (candidate.tokens.has(token)) common++;
       const score = common / Math.max(1, Math.min(tokens.size, candidate.tokens.size));
-      if (common >= 1 && score >= 0.5 && latest.price < candidate.price && (!best || score > best.score || (score === best.score && candidate.price < best.price))) {
+      if (common >= 2 && score >= 0.5 && latest.price < candidate.price && (!best || score > best.score || (score === best.score && candidate.price < best.price))) {
         best = { price: candidate.price, score };
       }
     }
