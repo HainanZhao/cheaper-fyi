@@ -350,6 +350,8 @@ footer p { margin: 0; max-width: 73ch; }
 
 @media (max-width: 520px) {
   main.wrap, .item-pending > .wrap { padding-block: 18px 36px; }
+  /* Match the 18px main padding: -27px pulled the yellow hero over the header and clipped the alerts button. */
+  .intro-with-gallery { margin-top: -18px; }
   /* Clear the awning on pages without the hero. */
   body:not(:has(.intro)) main.wrap, .item-pending > .wrap { padding-top: 34px; }
   .product-card-photo img { padding: 8px; }
@@ -469,9 +471,8 @@ footer p { margin: 0; max-width: 73ch; }
 }
 @media (max-width: 760px) {
   .mast .wrap { flex-wrap: wrap; padding-block: 10px; gap: 4px; }
-  .site-nav { width: 100%; justify-content: space-between; gap: 5px; }
+  .site-nav { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
   .site-nav a { font-size: 13px; }
-  .nav-alerts { position: absolute; top: 10px; right: 16px; padding: 6px 13px; }
   .wrap { width: calc(100% - 32px); }
   .intro-with-gallery { grid-template-columns: 1fr; margin-top: -27px; padding-block: 14px 8px; gap: 10px; }
   .basket-art { width: min(72%, 290px); justify-self: center; margin-bottom: -22px; position: relative; z-index: 2; }
