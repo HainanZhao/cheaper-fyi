@@ -75,7 +75,7 @@ async function fetchText(url: string): Promise<string> {
 async function shengsiongCandidates(limit: number): Promise<string[]> {
   const xml = await fetchText(SS_SITEMAP);
   const urls = [...xml.matchAll(/<loc>(https:\/\/shengsiong\.com\.sg\/product\/[^<]+)<\/loc>/g)].map((m) => m[1]);
-  console.log(`Sheng Siong sitemap: ${urls.length} product URLs`);
+  console.log(`Sheng Siong sitemap: ${urls.length} product URLs (${xml.length} bytes: ${xml.slice(0, 120).replace(/\s+/g, " ")})`);
   const picked: string[] = [];
   const chosen = new Set<string>();
   // Round-robin over keywords so the import spans the supermarket, not one aisle.
@@ -181,10 +181,13 @@ async function collectLazada(cap: number): Promise<LazadaRow[]> {
   return rows;
 }
 
-async function saveLazada(rows: LazadaRow[], existing: Map<string, number>) {
+async function saveLazada(rows: LazadaRow[], existing: Map<string, number>, latest: Map<string, { price: number; regular: number | null; at: number }>) {
   let added = 0;
   for (const row of rows) {
     let itemId = existing.get(row.url);
+    const prev = latest.get(row.url);
+    if (prev && Math.abs(prev.price - row.price) < 0.01 && Math.abs((prev.regular ?? 0) - row.originalPrice) < 0.01 &&
+        Date.now() - prev.at < 12 * 3600_000) continue;
     if (dry) {
       if (itemId) continue;
       added++;
@@ -221,11 +224,20 @@ async function main() {
     for (const row of rows) if (row.url) known.add(row.url);
   }
   const existing = new Map<string, number>();
+  const latest = new Map<string, { price: number; regular: number | null; at: number }>();
   if (!dry) {
     const rows = await query<{ source_url: string; item_id: number }>(
       "SELECT DISTINCT ON (source_url) source_url, item_id FROM observations WHERE source_url IS NOT NULL ORDER BY source_url, observed_at DESC",
     );
     for (const row of rows) existing.set(row.source_url, row.item_id);
+    const deals = await query<{ source_url: string; price_sgd: string; regular_price_sgd: string | null; observed_at: Date }>(
+      "SELECT DISTINCT ON (source_url) source_url, price_sgd, regular_price_sgd, observed_at FROM observations WHERE method = 'lazada' ORDER BY source_url, observed_at DESC",
+    );
+    for (const deal of deals) latest.set(deal.source_url, {
+      price: Number(deal.price_sgd),
+      regular: deal.regular_price_sgd === null ? null : Number(deal.regular_price_sgd),
+      at: new Date(deal.observed_at).getTime(),
+    });
   }
 
   const ss = await firstShengsiong(known, SHENG_LIMIT);
@@ -233,7 +245,7 @@ async function main() {
   for (const p of ss.slice(0, 10)) console.log(`  ${dry ? "(candidate)" : `#${p.id}`} S$${p.price.toFixed(2)} ${p.name} — ${p.url}`);
 
   const lz = await collectLazada(LAZADA_PER_QUERY_CAP);
-  const lzSaved = await saveLazada(lz, existing);
+  const lzSaved = await saveLazada(lz, existing, latest);
   console.log(`Lazada: ${lzSaved} discount rows ${dry ? "found (dry)" : "added"}`);
   for (const d of lz.slice(0, 10)) console.log(`  ${discountPct(d).toFixed(0)}% off S$${d.price.toFixed(2)} (was S$${d.originalPrice.toFixed(2)}) ${d.name}`);
 
