@@ -267,6 +267,25 @@ export default async function Home() {
         </section>
       )}
 
+      <section id="more-supermarkets" className="deal-panel">
+        <h2>Giant &amp; Prime</h2>
+        <p className="panel-note">These supermarkets don’t publish product-by-product prices online, so we link their own current offers.</p>
+        <ul className="supermarket-links">
+          <li>
+            <a href="https://giant.sg/yearend-catalogue" target="_blank" rel="noopener noreferrer">
+              <strong>Giant</strong>
+              <span>Year-end savings catalogue 2026 ↗</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.primesupermarket.com/advertised-offers/" target="_blank" rel="noopener noreferrer">
+              <strong>Prime Supermarket</strong>
+              <span>Advertised offers &amp; weekly flyer ↗</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
       <ReversalPanel groups={reversals} />
       <MoreReversals groups={reversals} />
       {caught.length > 0 && (

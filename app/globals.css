@@ -45,18 +45,18 @@ h2 { font-size: clamp(26px, 3vw, 36px); }
   background: radial-gradient(circle at 50% 0, var(--sun) 15.5px, #0000 16px) 50% 0 / 32px 16px repeat-x; pointer-events: none;
 }
 .mast .wrap, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.mast .wrap { min-height: 78px; }
+.mast .wrap { min-height: 86px; }
 .brand, .brand-logo { display: inline-flex; align-items: center; gap: 9px; }
-.brand { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
-.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pine); color: white; font-size: 21px; font-weight: 750; letter-spacing: 0; }
-.brand-mark svg { width: 16px; height: 16px; display: block; }
+.brand { font-family: var(--display); font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); color: white; font-size: 24px; font-weight: 750; letter-spacing: 0; }
+.brand-mark svg { width: 18px; height: 18px; display: block; }
 .brand-domain { color: var(--pine); }
 .brand-pricedrop .brand-mark { background: var(--accent); }
 .brand-pricedrop .brand-mark svg { width: 19px; height: 19px; }
 .brand-pricedrop .brand-domain { color: #b01f12; }
 html:not([data-brand="pricedrop"]) .brand-pricedrop, [data-brand="pricedrop"] .brand-cheaper { display: none; }
 .site-nav { display: flex; align-items: center; gap: clamp(17px, 3.6vw, 37px); }
-.site-nav a { font-size: 15px; font-weight: 650; white-space: nowrap; }
+.site-nav a { font-size: 17px; font-weight: 650; white-space: nowrap; }
 .site-nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .nav-alerts { display: flex; align-items: center; gap: 10px; padding: 8px 19px; background: var(--pine); color: white; border-radius: 30px; }
 .subscribe :focus-visible { outline-color: var(--sun); }
@@ -153,6 +153,11 @@ main > .intro + section { margin-top: clamp(48px, 5vw, 60px); }
 
 .deal-panel { min-width: 0; }
 .deal-panel > h2 { margin-bottom: 14px; }
+.supermarket-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.supermarket-links a { display: flex; flex-direction: column; gap: 5px; padding: 20px 22px; border-radius: 22px; background: var(--card); color: var(--ink); font-weight: 650; }
+.supermarket-links a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.supermarket-links strong { font-family: var(--display); font-size: 24px; line-height: 1.1; }
+.supermarket-links span { color: var(--muted); font-size: 15px; }
 .catch-panel { border-radius: 28px; padding: 24px; background: var(--warn-bg); }
 .panel-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; }
 .panel-mark { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 50%; background: var(--save-bg); color: var(--save); font-size: 18px; font-weight: 800; }
@@ -295,6 +300,7 @@ footer p { margin: 0; max-width: 73ch; }
   main.wrap, .item-pending > .wrap { padding-block: 27px 44px; }
   .intro-with-gallery { grid-template-columns: 1fr; gap: 20px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .supermarket-links { grid-template-columns: 1fr; gap: 10px; }
   .catch-panel { padding: 18px 16px; }
   .baskets { grid-template-columns: 1fr; gap: 8px; }
   .basket { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 11px 14px; }
@@ -306,7 +312,7 @@ footer p { margin: 0; max-width: 73ch; }
 
 @media (max-width: 440px) {
   .mast .wrap { min-height: 0; padding-block: 10px; flex-wrap: wrap; gap: 9px 14px; }
-  .brand { font-size: 23px; }
+  .brand { font-size: 27px; }
   .site-nav { justify-content: space-between; width: 100%; gap: 12px; }
   .site-nav a { font-size: 13px; }
   .nav-alerts { padding: 4px 9px; gap: 5px; }
@@ -338,7 +344,7 @@ footer p { margin: 0; max-width: 73ch; }
 }
 
 @media (max-width: 355px) {
-  .brand { font-size: 20px; gap: 6px; }
+  .brand { font-size: 23px; gap: 6px; }
   .brand-logo { gap: 6px; }
   .wrap { width: calc(100% - 20px); }
   .product-grid { gap: 8px; }
