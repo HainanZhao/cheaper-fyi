@@ -113,8 +113,8 @@ function ProductCard({ item, drop, shopPromo, sizes }: { item: Item; drop?: Drop
 }
 
 // Fresh counters only, matched to the closest FairPrice product of the same pack size.
-const MEAT_SEAFOOD = /fish|salmon|prawn|shrimp|squid|crab|lobster|mussel|clam|oyster|seafood|chicken|pork|beef|mutton|lamb|duck|sausage|ham|bacon|mince|fillet|steak|groper|grouper|threadfin|pomfret|mackerel|tuna|sotong|prawn/i;
-const NOT_FRESH_COUNTER = /noodle|instant|snack|seasoning|flavour|flavor|soup|sauce|biscuit|cracker|chip|bread|bun|cake|paste|canned|sausage|nugget|ball|dumpling|wanton|pastry|rice|porridge/i;
+const MEAT_SEAFOOD = /\b(fish|salmon|prawn|prawns|shrimp|squid|crab|lobster|mussel|clam|oyster|seafood|chicken|pork|beef|mutton|lamb|duck|sausage|ham|bacon|mince|fillet|steak|groper|grouper|threadfin|pomfret|mackerel|tuna|sotong)\b/i;
+const NOT_FRESH_COUNTER = /\b(noodle|noodles|instant|snack|seasoning|flavour|flavor|soup|sauce|biscuit|cracker|chip|bread|bun|cake|paste|canned|sausage|nugget|ball|dumpling|wanton|pastry|rice|porridge)\b/i;
 const NAME_STOP = new Set(["fresh", "frozen", "chilled", "premium", "singapore", "the", "and", "with", "pack", "family", "value", "original", "whole", "cut", "choice", "quality"]);
 function foodTokens(name: string): Set<string> {
   return new Set(name.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w) && !/^\d/.test(w)));
