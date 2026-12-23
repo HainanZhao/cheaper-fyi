@@ -63,7 +63,12 @@ export async function GET(req: Request) {
   }).catch(() => null);
   if (!upstream?.ok || !upstream.body) return new Response(null, { status: 404 });
 
-  const type = upstream.headers.get("content-type") ?? "";
+  let type = upstream.headers.get("content-type") ?? "";
+  // Some shops serve product photos from S3 buckets with a generic content type.
+  if (!type.startsWith("image/") && /^(application\/octet-stream|binary\/octet-stream)$/i.test(type.split(";")[0].trim())) {
+    const ext = url.pathname.match(/\.(jpe?g|png|webp)$/i)?.[0]?.toLowerCase();
+    if (ext) type = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+  }
   if (!type.startsWith("image/")) {
     await upstream.body.cancel();
     return new Response(null, { status: 404 });
