@@ -174,7 +174,6 @@ export default async function Home() {
   const shopDeals = [...promoDrops, ...shopClaims].sort(byDeal);
   const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
   const otherDrops = genuineDrops.filter(drop => drop !== featured);
-  const otherSupermarket = items.filter((item) => latestValid(item)?.retailer === "Sheng Siong");
 
   const latestAge = latestDate ? Math.max(0, daysSince(latestDate, new Date())) : null;
 
@@ -184,7 +183,7 @@ export default async function Home() {
       <MobileDealReveal />
       <section className="intro" aria-labelledby="home-title">
         <div className="hero-copy">
-          <h1 id="home-title">Check the price before you buy</h1>
+          <h1 id="home-title">Flash</h1>
           <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
           <PriceSearch />
           <div className="quick-links" role="group" aria-label="Popular searches">
@@ -227,39 +226,26 @@ export default async function Home() {
         </section>
       )}
 
-      {otherSupermarket.length > 0 && (
-        <section id="other-supermarkets" className="deal-panel">
-          <h2>Sheng Siong</h2>
-          <p className="panel-note">We now track {otherSupermarket.length.toLocaleString("en-SG")} products at Sheng Siong, alongside FairPrice.</p>
-          <ul className="product-grid">
-            {otherSupermarket.slice(0, PROMOS_SHOWN).map(item => <ProductCard item={item} key={item.id} />)}
-          </ul>
-          {otherSupermarket.length > PROMOS_SHOWN && (
-            <ExpandCards cards={otherSupermarket.slice(PROMOS_SHOWN, PROMOS_SHOWN + 24).map(item => productTile(item))} />
-          )}
-        </section>
-      )}
-
       <section id="more-supermarkets" className="deal-panel">
-        <h2>Giant, Prime &amp; 7-Eleven</h2>
-        <p className="panel-note">These shops don’t publish product-by-product prices online, so we link their own current offers.</p>
-        <ul className="supermarket-links">
+        <h2>Flyers</h2>
+        <p className="panel-note">This week’s Giant, Prime and 7-Eleven flyer pages.</p>
+        <ul className="flyer-grid">
           <li>
             <a href="https://giant.sg/yearend-catalogue" target="_blank" rel="noopener noreferrer">
-              <strong>Giant</strong>
-              <span>Year-end savings catalogue 2026 ↗</span>
+              <img src="/flyers/giant.webp" alt="Giant year-end savings catalogue" loading="lazy" width="900" height="1273" />
+              <span className="flyer-caption"><strong>Giant</strong><span>Year-end savings catalogue ↗</span></span>
             </a>
           </li>
           <li>
             <a href="https://www.primesupermarket.com/advertised-offers/" target="_blank" rel="noopener noreferrer">
-              <strong>Prime Supermarket</strong>
-              <span>Advertised offers &amp; weekly flyer ↗</span>
+              <img src="/flyers/prime.webp" alt="Prime Supermarket advertised offers" loading="lazy" width="900" height="721" />
+              <span className="flyer-caption"><strong>Prime Supermarket</strong><span>Advertised offers &amp; weekly flyer ↗</span></span>
             </a>
           </li>
           <li>
             <a href="https://www.7-eleven.com.sg/exciting-offers" target="_blank" rel="noopener noreferrer">
-              <strong>7-Eleven</strong>
-              <span>Exciting offers &amp; promotions ↗</span>
+              <img src="/flyers/seven-eleven.webp" alt="7-Eleven exciting offers" loading="lazy" width="750" height="645" />
+              <span className="flyer-caption"><strong>7-Eleven</strong><span>Exciting offers &amp; promotions ↗</span></span>
             </a>
           </li>
         </ul>

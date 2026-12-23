@@ -13,6 +13,7 @@ export default function MobileDealReveal({ targetId = "deals", delayMs = 10_000 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let timer = window.setTimeout(() => {
       if (window.scrollY > 80) return;
+      document.querySelector(".intro")?.classList.add("mobile-intro-hidden");
       document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, delayMs);
     const cancel = () => {
