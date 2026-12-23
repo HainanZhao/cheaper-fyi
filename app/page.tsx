@@ -89,15 +89,17 @@ function productTile(item: Item, drop?: Drop, shopPromo = false): ProductTileDat
   const days = drop && daysSince(drop.startedAt);
   const status = shopPromo ? " · shop promo" : days && days >= 1 ? ` · dropped ${days}d ago` : drop ? " · dropped today" : "";
   const saving = drop && monthlySaving(drop);
+  const savingLabel = !drop || drop.saving < 0.01 ? undefined
+    : shopPromo ? `${fmt(drop.saving)} off`
+    : frequency >= 1 && saving ? `Saves about ${fmt(saving)} a month`
+    : `${fmt(drop.saving)} below its recent high`;
   return {
     preview: itemPreview(item, drop),
     id: item.id, src: photo.src, title: photo.title ?? item.name,
     variant: photo.variant ?? (item.unit !== "each" ? item.unit : undefined),
     retailer: (latest.retailer ?? "") + status, price: fmt(drop?.latest ?? latest.price),
     high: drop && fmt(drop.high), pct: drop?.pct,
-    saving: drop && saving && saving >= 0.01
-      ? frequency < 1 ? `${fmt(drop.saving)} below its recent high` : `Saves about ${fmt(saving)} a month`
-      : undefined,
+    saving: savingLabel,
     promo: shopPromo, fixed: item.switchable === "fixed",
     warning: last?.excludeFromDrops ? last.excludeReason ?? "Double-check" : undefined,
     age: age >= STALE_DAYS ? age : undefined,
