@@ -23,8 +23,8 @@ export default function ThemeSwitch() {
 
   return (
     <span className="theme-switch" role="group" aria-label="Page style">
-      <button type="button" aria-pressed={theme === "princess"} className={theme === "princess" ? "on" : ""} onClick={() => change("princess")}>👸 女生</button>
-      <button type="button" aria-pressed={theme === "hero"} className={theme === "hero" ? "on" : ""} onClick={() => change("hero")}>🦸 男生</button>
+      <button type="button" aria-pressed={theme === "princess"} className={theme === "princess" ? "on" : ""} onClick={() => change("princess")}>🎀 女生</button>
+      <button type="button" aria-pressed={theme === "hero"} className={theme === "hero" ? "on" : ""} onClick={() => change("hero")}>⚔️ 男生</button>
     </span>
   );
 }

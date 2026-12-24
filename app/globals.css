@@ -78,7 +78,25 @@ html[data-theme="princess"] .quick-links a { background: #ffe4f1; border: 1px so
 html[data-theme="princess"] .product-card, html[data-theme="princess"] .featured-product, html[data-theme="princess"] .basket,
 html[data-theme="princess"] .flyer-grid a, html[data-theme="princess"] .supermarket-links a { border-radius: 30px; }
 html[data-theme="princess"] .sticker { background: #e64980; }
-html[data-theme="hero"] .nav-alerts, html[data-theme="hero"] .search-submit { border-radius: 10px; text-transform: uppercase; letter-spacing: .03em; }
+/* Theme-specific quick-link icons. */
+.ico-girl { display: none; }
+html[data-theme="princess"] .ico-girl { display: inline; }
+html[data-theme="princess"] .ico-boy { display: none; }
+
+/* Hero skin: dark warrior green and gold, sharper edges and uppercase nav. */
+html[data-theme="hero"] .mast { background: linear-gradient(135deg, #062b1f, #0b5d3b); color: #fff; }
+html[data-theme="hero"] .mast .brand { text-shadow: 0 2px 0 #0004; }
+html[data-theme="hero"] .mast .brand-domain { color: #ffd23f; }
+html[data-theme="hero"] .site-nav a { text-transform: uppercase; letter-spacing: .05em; }
+html[data-theme="hero"] .nav-alerts { background: #ffd23f; color: #062b1f; border-radius: 10px; }
+html[data-theme="hero"] .theme-switch { background: #ffffff22; }
+html[data-theme="hero"] .theme-switch button { color: #fff; }
+html[data-theme="hero"] .theme-switch button.on { background: #ffd23f; color: #062b1f; }
+html[data-theme="hero"] .lang-switch select { border-color: #ffd23f; }
+html[data-theme="hero"] .search-controls { border-radius: 12px; border-width: 3px; }
+html[data-theme="hero"] .search-submit { border-radius: 8px; text-transform: uppercase; letter-spacing: .04em; }
+html[data-theme="hero"] .quick-links a { border-radius: 8px; background: #fff7d6; border: 2px solid #0b5d3b; font-weight: 750; }
+html[data-theme="hero"] .product-card, html[data-theme="hero"] .featured-product, html[data-theme="hero"] .basket { border-radius: 14px; }
 .subscribe :focus-visible { outline-color: var(--sun); }
 
 main.wrap, .item-pending > .wrap { padding-block: 40px 76px; }
