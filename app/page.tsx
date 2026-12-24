@@ -114,19 +114,19 @@ function ProductCard({ item, drop, shopPromo, sizes }: { item: Item; drop?: Drop
 
 // Fresh counters only, matched to the closest FairPrice product of the same pack size.
 const MEAT_SEAFOOD = /\b(fish|salmon|prawn|prawns|shrimp|squid|crab|lobster|mussel|clam|oyster|seafood|chicken|pork|beef|mutton|lamb|duck|sausage|ham|bacon|mince|fillet|steak|groper|grouper|threadfin|pomfret|mackerel|tuna|sotong)\b/i;
-const NOT_FRESH_COUNTER = /\b(noodle|noodles|instant|snack|seasoning|flavour|flavor|soup|sauce|biscuit|cracker|chip|bread|bun|cake|paste|canned|sausage|nugget|ball|dumpling|wanton|pastry|rice|porridge)\b/i;
+const NOT_FRESH_COUNTER = /\b(noodle|noodles|instant|snack|seasoning|flavour|flavor|soup|sauce|biscuit|cracker|chip|bread|bun|cake|paste|canned|sausage|nugget|ball|dumpling|wanton|pastry|rice|porridge|luncheon|burger|patty|stock|roll|skin|spread|cat|dog|pet)\b/i;
 const NAME_STOP = new Set(["fresh", "frozen", "chilled", "premium", "singapore", "the", "and", "with", "pack", "family", "value", "original", "whole", "cut", "choice", "quality"]);
 function foodTokens(name: string): Set<string> {
   return new Set(name.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !NAME_STOP.has(w) && !/^\d/.test(w)));
 }
 
-function cheaperAtShengSiong(items: Item[]): { item: Item; fair: number }[] {
+function cheaperAtShengSiong(items: Item[]): { item: Item; fair?: number }[] {
   const fair = items.flatMap((item) => {
     const latest = latestValid(item);
     if (!latest || latest.retailer !== "FairPrice" || !MEAT_SEAFOOD.test(item.name) || NOT_FRESH_COUNTER.test(item.name)) return [];
     return [{ item, price: latest.price, unit: item.unit.toLowerCase(), tokens: foodTokens(item.name) }];
   });
-  const out: { item: Item; fair: number }[] = [];
+  const out: { item: Item; fair?: number }[] = [];
   for (const item of items) {
     const latest = latestValid(item);
     if (!latest || latest.retailer !== "Sheng Siong" || !MEAT_SEAFOOD.test(item.name) || NOT_FRESH_COUNTER.test(item.name)) continue;
@@ -143,8 +143,13 @@ function cheaperAtShengSiong(items: Item[]): { item: Item; fair: number }[] {
       }
     }
     if (best) out.push({ item, fair: best.price });
+    else out.push({ item });
   }
-  return out.sort((a, b) => (b.fair - latestValid(b.item)!.price) / b.fair - (a.fair - latestValid(a.item)!.price) / a.fair);
+  return out.sort((a, b) => {
+    const pa = a.fair ? (a.fair - latestValid(a.item)!.price) / a.fair : -1;
+    const pb = b.fair ? (b.fair - latestValid(b.item)!.price) / b.fair : -1;
+    return pb - pa || latestValid(b.item)!.price - latestValid(a.item)!.price;
+  });
 }
 
 function FeaturedDrop({ drop }: { drop: Drop }) {
@@ -265,9 +270,9 @@ export default async function Home() {
       {shengSiongCheaper.length > 0 && (
         <section id="sheng-siong-cheaper" className="deal-panel">
           <h2>Cheaper at Sheng Siong</h2>
-          <p className="panel-note">Fish, seafood and meat that cost less than the closest FairPrice product.</p>
+          <p className="panel-note">Fish, seafood and meat that cost less than FairPrice — plus fresh picks FairPrice doesn’t carry.</p>
           <ul className="product-grid">
-            {shengSiongCheaper.slice(0, 8).map(({ item, fair }) => {
+            {shengSiongCheaper.slice(0, 12).map(({ item, fair }) => {
               const latest = latestValid(item)!;
               const photo = catalogPhoto(item, latest);
               if (!photo) return null;
@@ -277,9 +282,9 @@ export default async function Home() {
                     <span className="product-card-photo"><ProgressivePhoto src={photo.src} width={256} height={152} /></span>
                     <div className="product-card-body">
                       <span className="item-name">{photo.title ?? item.name}</span>
-                      <span className="item-meta">Sheng Siong · cheaper than FairPrice</span>
-                      <div className="product-card-prices"><span className="price">{fmt(latest.price)}</span><del>{fmt(fair)}</del></div>
-                      <span className="monthly-saving">{fmt(fair - latest.price)} cheaper than FairPrice</span>
+                      <span className="item-meta">{fair ? "Sheng Siong · cheaper than FairPrice" : "Sheng Siong · fresh pick"}</span>
+                      <div className="product-card-prices"><span className="price">{fmt(latest.price)}</span>{fair && <del>{fmt(fair)}</del>}</div>
+                      <span className="monthly-saving">{fair ? `${fmt(fair - latest.price)} cheaper than FairPrice` : "Not tracked at FairPrice"}</span>
                     </div>
                   </ItemLink>
                 </li>
