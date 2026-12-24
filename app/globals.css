@@ -59,6 +59,7 @@ html:not([data-brand="pricedrop"]) .brand-pricedrop, [data-brand="pricedrop"] .b
 .site-nav a { font-size: 17px; font-weight: 650; white-space: nowrap; }
 .site-nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .nav-alerts { display: flex; align-items: center; gap: 10px; padding: 8px 19px; background: var(--pine); color: white; border-radius: 30px; }
+.lang-switch select { font: inherit; font-size: 14px; font-weight: 650; padding: 5px 8px; border: 1.5px solid #8ba392; border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
 .subscribe :focus-visible { outline-color: var(--sun); }
 
 main.wrap, .item-pending > .wrap { padding-block: 40px 76px; }

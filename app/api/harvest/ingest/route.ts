@@ -15,7 +15,7 @@ export const maxDuration = 60;
  */
 
 type Entry = {
-  kind: "shengsiong" | "lazada";
+  kind: "shengsiong" | "lazada" | "yuehwa";
   url: string;
   name: string;
   price: number;
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     const imageUrl = typeof entry.imageUrl === "string" ? entry.imageUrl : "";
     const category = typeof entry.category === "string" ? entry.category : "";
     const unit = typeof entry.unit === "string" ? entry.unit : "each";
-    const kind = entry.kind === "shengsiong" || entry.kind === "lazada" ? entry.kind : null;
+    const kind = entry.kind === "shengsiong" || entry.kind === "lazada" || entry.kind === "yuehwa" ? entry.kind : null;
     if (!kind || !/^https:\/\//.test(url) || !name || !(price > 0) || !imageUrl || !category || !GROUPS.includes(entry.group as never)) continue;
     const regularPrice = entry.regularPrice === undefined ? undefined : Number(entry.regularPrice);
     entries.push({
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       `INSERT INTO observations (item_id, observed_at, price_sgd, retailer, source_url, method, note, regular_price_sgd, image_source_url)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (item_id, observed_at, price_sgd) DO NOTHING`,
-      [itemId, observedAt, entry.price, entry.kind === "lazada" ? "Lazada" : "Sheng Siong", entry.url, entry.kind,
+      [itemId, observedAt, entry.price, entry.kind === "lazada" ? "Lazada" : entry.kind === "yuehwa" ? "Yue Hwa" : "Sheng Siong", entry.url, entry.kind,
         entry.note, entry.regularPrice ?? null, entry.imageUrl],
     );
     recent.set(entry.url, { price: entry.price, regular: entry.regularPrice ?? null, at: Date.now() });
