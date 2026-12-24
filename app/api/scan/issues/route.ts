@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hasDb, query } from "../../../../lib/db";
 import { ensureScanSchema } from "../../../../lib/migrate";
 import { listIssues } from "../../../../lib/pricing/issues";
+import { ensureSubscriberSchema } from "../../../../lib/subscribers";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,20 @@ export async function GET(req: Request) {
   if (hasDb()) await ensureScanSchema();
 
   const issues = await listIssues();
+  let subscribers: Record<string, number> | null = null;
+  if (hasDb()) {
+    await ensureSubscriberSchema();
+    const [row] = await query<{ total: string; confirmed: string; active: string; unsubscribed: string }>(
+      `SELECT count(*) AS total,
+              count(*) FILTER (WHERE confirmed_at IS NOT NULL) AS confirmed,
+              count(*) FILTER (WHERE status = 'subscribed' AND confirmed_at IS NOT NULL) AS active,
+              count(*) FILTER (WHERE status = 'unsubscribed') AS unsubscribed
+         FROM subscribers`,
+    );
+    subscribers = {
+      total: Number(row.total), confirmed: Number(row.confirmed), active: Number(row.active), unsubscribed: Number(row.unsubscribed),
+    };
+  }
   const lastRun = hasDb()
     ? (await query("SELECT id, started_at, finished_at, runner, checked, recorded, replaced, failed FROM scan_runs ORDER BY id DESC LIMIT 1"))[0] ?? null
     : null;
@@ -35,6 +50,7 @@ export async function GET(req: Request) {
     scanOverdue: !lastRun || Date.now() - new Date((lastRun as { started_at: string }).started_at).getTime() > 36 * 3600_000,
     howToFix: "Edit data/sources.json (one entry per item: retailer, url and/or search, match words, optional scale/variant) and push to main. The next scan picks it up.",
     counts: issues.reduce<Record<string, number>>((m, i) => ((m[i.status] = (m[i.status] ?? 0) + 1), m), {}),
+    subscribers,
     issues,
   });
 }
