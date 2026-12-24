@@ -560,3 +560,13 @@ body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; }
 @media (max-width: 520px) {
   main > .intro.intro-with-gallery { margin-top: -18px; }
 }
+
+/* The hero is now a plain .intro: keep it flush with the header at every
+   breakpoint. The old .intro-with-gallery rules never matched, so the -40px
+   base margin overlapped the header and clipped the Get alerts pill. */
+@media (max-width: 700px) {
+  main > .intro { margin-top: -27px; }
+}
+@media (max-width: 520px) {
+  main > .intro { margin-top: -18px; }
+}

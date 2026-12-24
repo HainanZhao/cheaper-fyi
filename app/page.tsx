@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
 import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl, jsonLd } from "../lib/seo";
 import { pageItems } from "../lib/page-data";
-import { byPopularity, dealScore, itemPopularity } from "../lib/popularity";
+import { dealScore } from "../lib/popularity";
 import { itemPreview } from "../lib/item-preview";
 import ItemLink from "./components/ItemLink";
 import { siteUrl } from "../lib/brand";
 import Link from "next/link";
-import { claimedDiscount, daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, groupTotals, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Group, type Item } from "../lib/data";
+import { daysSince, daysSinceLatest, monthlyCost, fmt, fmtDate, latestValid, monthlySaving, priceDrop, topDropOn, type Drop, type Item } from "../lib/data";
 import { hasDb } from "../lib/db";
-import { groupReversals } from "../lib/reversals";
-import ReversalPanel, { MoreReversals } from "./components/ReversalPanel";
-import { HOUSEHOLD, perMonth, usageLabel } from "../lib/usage";
+import { perMonth, usageLabel } from "../lib/usage";
 import ExpandCards from "./components/ExpandCards";
 import { ProductTile, type ProductTileData } from "./components/PriceCards";
 import PriceSearch from "./components/PriceSearch";
 import SubscribeForm from "./components/SubscribeForm";
-import CatalogGroups from "./components/CatalogGroups";
 import { catalogPhoto, isPublicProduct } from "../lib/catalog-photos";
 import { ProgressivePhoto } from "./components/ProgressivePhoto";
 import MobileDealReveal from "./components/MobileDealReveal";
@@ -61,17 +58,10 @@ const homeJsonLd = [
 ];
 export const revalidate = 86400;
 
-// Shopper-facing names; GROUP_META keeps the internal/data labels.
-const BASKETS: Record<Group, { label: string; desc: string }> = {
-  core: { label: "Everyday & recurring costs", desc: "Groceries, household supplies, bills and transport." },
-  durables: { label: "Occasional costs", desc: "Appliances, electronics, furniture, fitness and larger occasional expenses." },
-  optional: { label: "Household-specific spending", desc: "Children, pets, transport, leisure and other household-specific costs." },
-};
 const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["🧋", "Bubble tea"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
 // The featured drop takes two of the four columns, so six more fill two rows.
 const DROPS_SHOWN = 6;
 const PROMOS_SHOWN = 4;
-const GROUPS = Object.keys(BASKETS) as Group[];
 
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
 const STALE_DAYS = 3;
@@ -177,13 +167,8 @@ function FeaturedDrop({ drop }: { drop: Drop }) {
 
 export default async function Home() {
   const items = (await pageItems()).filter(isPublicProduct);
-  const totals = groupTotals(items);
-  const reversals = groupReversals(items);
   const confirmed = items.filter(({ history }) => !history.at(-1)?.excludeFromDrops);
   const latestDate = items.map((i) => latestValid(i)?.observedAt).filter(Boolean).sort().pop();
-  const moreProducts = items.filter((item) => item.history[0]?.method && latestValid(item)?.retailer !== "Sheng Siong")
-    .sort((a, b) => (b.history[0]?.observedAt ?? "").localeCompare(a.history[0]?.observedAt ?? ""))
-    .slice(0, 4);
   const shengSiongCheaper = cheaperAtShengSiong(items);
 
   const drops = confirmed.flatMap((item) => {
@@ -204,16 +189,6 @@ export default async function Home() {
     return claim || /^Buy 1\s+.+\s@\s*\$/i.test(latest?.note ?? "");
   };
   const genuineDrops = freshDrops.filter((drop) => !isShopPromo(drop));
-  const promoDrops = freshDrops.filter(isShopPromo);
-  // Discounts the seller itself advertises (Lazada strike-through prices, shop
-  // shelf offers) are claims, not tracked drops. Keep them in their own section.
-  const shopClaims = items.flatMap((item) => {
-    if (dropById.has(item.id)) return [];
-    const deal = claimedDiscount(item);
-    // Absurd strike-through prices (e.g. "S$50 was" for a chocolate bar) are not useful.
-    return deal && deal.pct >= 1 && deal.pct <= 70 ? [deal] : [];
-  }).filter((deal) => deal.item.latest?.retailer !== "FairPrice");
-  const shopDeals = [...promoDrops, ...shopClaims].sort(byDeal);
   const featured = (latestDate && topDropOn(genuineDrops, latestDate, byDeal)) || genuineDrops[0];
   const otherDrops = genuineDrops.filter(drop => drop !== featured);
 
@@ -255,19 +230,6 @@ export default async function Home() {
         )}
       </section>
 
-      {shopDeals.length > 0 && (
-        <section id="shop-promos" className="deal-panel">
-          <h2>Shop discounts</h2>
-          <p className="panel-note">These are the shop’s own claims, including Lazada strike-through prices. We haven’t confirmed the higher price ourselves.</p>
-          <ul className="product-grid">
-            {shopDeals.slice(0, PROMOS_SHOWN).map(drop => <ProductCard item={drop.item} drop={drop} shopPromo key={drop.item.id} sizes={shopDeals.length === 1 ? SPARSE_CARD_SIZES : undefined} />)}
-          </ul>
-          {shopDeals.length > PROMOS_SHOWN && (
-            <ExpandCards cards={shopDeals.slice(PROMOS_SHOWN).map(drop => productTile(drop.item, drop, true))} />
-          )}
-        </section>
-      )}
-
       {shengSiongCheaper.length > 0 && (
         <section id="sheng-siong-cheaper" className="deal-panel">
           <h2>Cheaper at Sheng Siong</h2>
@@ -295,81 +257,6 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="more-supermarkets" className="deal-panel">
-        <h2>Flyers</h2>
-        <p className="panel-note">This week’s Giant, Prime and 7-Eleven flyer pages.</p>
-        <ul className="flyer-grid">
-          <li>
-            <a href="https://giant.sg/yearend-catalogue" target="_blank" rel="noopener noreferrer">
-              <img src="/flyers/giant.webp" alt="Giant year-end savings catalogue" loading="lazy" width="900" height="1273" />
-              <span className="flyer-caption"><strong>Giant</strong><span>Year-end savings catalogue ↗</span></span>
-            </a>
-          </li>
-          <li>
-            <a href="https://www.primesupermarket.com/advertised-offers/" target="_blank" rel="noopener noreferrer">
-              <img src="/flyers/prime.webp" alt="Prime Supermarket advertised offers" loading="lazy" width="900" height="721" />
-              <span className="flyer-caption"><strong>Prime Supermarket</strong><span>Advertised offers &amp; weekly flyer ↗</span></span>
-            </a>
-          </li>
-          <li>
-            <a href="https://www.7-eleven.com.sg/exciting-offers" target="_blank" rel="noopener noreferrer">
-              <img src="/flyers/seven-eleven.webp" alt="7-Eleven exciting offers" loading="lazy" width="750" height="645" />
-              <span className="flyer-caption"><strong>7-Eleven</strong><span>Exciting offers &amp; promotions ↗</span></span>
-            </a>
-          </li>
-        </ul>
-      </section>
-
-      <ReversalPanel groups={reversals} />
-      <MoreReversals groups={reversals} />
-      {moreProducts.length > 0 && (
-        <section className="catalog-shelf" aria-labelledby="new-products-title">
-          <h2 id="new-products-title">Newly tracked products</h2>
-          <ul className="product-grid">
-            {moreProducts.map((item) => <ProductCard item={item} key={item.id} />)}
-          </ul>
-        </section>
-      )}
-
-      <section className="baskets-section" id="baskets">
-        <h2>What things cost</h2>
-        <p className="lede">
-          Rough monthly costs for {HOUSEHOLD}, based on how often we’d expect you to buy each item.
-          Big purchases are spread over how long they last. Only products we track are counted.
-        </p>
-        <div className="baskets">
-          {GROUPS.map((g) => (
-            <a href={`#${g}`} className={`basket${g === "core" ? " main" : ""}`} key={g}>
-              <span className="label">{BASKETS[g].label}</span>
-              <span className="total price">{fmt(totals[g].total)}<small> /month</small></span>
-              <span className="count">{totals[g].priced} of {totals[g].count} items priced</span>
-              <span className="basket-arrow" aria-hidden>↘</span>
-            </a>
-          ))}
-        </div>
-        {!hasDb() && <p className="note">Showing prices from 10 Dec 2026 while daily updates are being switched on.</p>}
-      </section>
-
-      <CatalogGroups groups={GROUPS.map((group) => ({
-        id: group,
-        label: BASKETS[group].label,
-        description: BASKETS[group].desc,
-        monthlyTotal: fmt(totals[group].total),
-        ...(() => {
-          const inGroup = items.filter((item) => item.group === group);
-          return {
-            total: inGroup.length,
-            products: byPopularity(inGroup).slice(0, 30).map((item) => {
-              const latest = latestValid(item)!;
-              const drop = dropById.get(item.id);
-              return {
-                id: item.id, name: catalogPhoto(item, latest)?.title ?? item.name, price: latest.price, popularity: itemPopularity(item),
-                drop: drop?.pct ?? 0, saving: drop ? monthlySaving(drop) : 0, card: <ProductCard item={item} drop={drop} shopPromo={drop && isShopPromo(drop)} key={item.id} />,
-              };
-            }),
-          };
-        })(),
-      }))} />
       <SubscribeForm />
     </>
   );
