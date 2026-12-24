@@ -89,6 +89,7 @@ export default function LanguageSwitch() {
     localStorage.setItem(KEY, next);
     document.documentElement.lang = next === "zh" ? "zh-Hans" : "en-SG";
     translate(document.body, next);
+    window.dispatchEvent(new Event("cheaper-lang"));
   };
 
   return (
