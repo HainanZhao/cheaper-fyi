@@ -41,7 +41,7 @@ const ZH: Record<string, string> = {
 
 const ATTRS = ["placeholder", "aria-label", "title"] as const;
 
-function translate(root: Node, lang: Lang) {
+function translate(root: HTMLElement, lang: Lang) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
@@ -58,7 +58,7 @@ function translate(root: Node, lang: Lang) {
     const value = `${lead}${next}${tail}`;
     if (node.nodeValue !== value) node.nodeValue = value;
   }
-  for (const el of Array.from(root.querySelectorAll?.("*") ?? [])) {
+  for (const el of Array.from(root.querySelectorAll("*"))) {
     for (const attr of ATTRS) {
       const current = el.getAttribute(attr);
       if (!current) continue;
