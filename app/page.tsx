@@ -60,7 +60,7 @@ export const revalidate = 86400;
 
 const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["🧋", "Bubble tea"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
 // The featured drop takes two of the four columns, so six more fill two rows.
-const DROPS_SHOWN = 6;
+const DROPS_SHOWN = 11;
 const PROMOS_SHOWN = 4;
 
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
@@ -132,13 +132,12 @@ function cheaperAtShengSiong(items: Item[]): { item: Item; fair?: number }[] {
         best = { price: candidate.price, score };
       }
     }
+    // Only items we also track at FairPrice: "cheaper than" needs the comparison.
     if (best) out.push({ item, fair: best.price });
-    else out.push({ item });
   }
   return out.sort((a, b) => {
-    if (!a.fair !== !b.fair) return a.fair ? 1 : -1;
-    const pa = a.fair ? (a.fair - latestValid(a.item)!.price) / a.fair : -1;
-    const pb = b.fair ? (b.fair - latestValid(b.item)!.price) / b.fair : -1;
+    const pa = (a.fair! - latestValid(a.item)!.price) / a.fair!;
+    const pb = (b.fair! - latestValid(b.item)!.price) / b.fair!;
     return pb - pa || latestValid(b.item)!.price - latestValid(a.item)!.price;
   });
 }
@@ -233,9 +232,9 @@ export default async function Home() {
       {shengSiongCheaper.length > 0 && (
         <section id="sheng-siong-cheaper" className="deal-panel">
           <h2>Cheaper at Sheng Siong</h2>
-          <p className="panel-note">Fish, seafood and meat that cost less than FairPrice — plus fresh picks FairPrice doesn’t carry.</p>
+          <p className="panel-note">Items we track at both shops where Sheng Siong is cheaper than FairPrice.</p>
           <ul className="product-grid">
-            {shengSiongCheaper.slice(0, 12).map(({ item, fair }) => {
+            {shengSiongCheaper.slice(0, 24).map(({ item, fair }) => {
               const latest = latestValid(item)!;
               const photo = catalogPhoto(item, latest);
               if (!photo) return null;
@@ -245,9 +244,9 @@ export default async function Home() {
                     <span className="product-card-photo"><ProgressivePhoto src={photo.src} width={256} height={152} /></span>
                     <div className="product-card-body">
                       <span className="item-name">{photo.title ?? item.name}</span>
-                      <span className="item-meta">{fair ? "Sheng Siong · cheaper than FairPrice" : "Sheng Siong · fresh pick"}</span>
+                      <span className="item-meta">Sheng Siong · cheaper than FairPrice</span>
                       <div className="product-card-prices"><span className="price">{fmt(latest.price)}</span>{fair && <del>{fmt(fair)}</del>}</div>
-                      <span className="monthly-saving">{fair ? `${fmt(fair - latest.price)} cheaper than FairPrice` : "Not tracked at FairPrice"}</span>
+                      <span className="monthly-saving">{fair ? `${fmt(fair - latest.price)} cheaper than FairPrice` : ""}</span>
                     </div>
                   </ItemLink>
                 </li>
