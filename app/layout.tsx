@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Brand, BRAND_SCRIPT } from "./components/BrandMark";
 import { BrandTitle } from "./components/BrandDomain";
 import LanguageSwitch from "./components/LanguageSwitch";
+import ThemeSwitch from "./components/ThemeSwitch";
 import { Baloo_2, Figtree } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <nav className="site-nav" aria-label="Main navigation">
               <Link href="/#deals">Price drops</Link>
               <LanguageSwitch />
+              <ThemeSwitch />
               <AccountLink />
               <Link href="/#alerts" className="nav-alerts"><svg width="17" height="17" aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 3q7 0 7 9l2 5H3l2-5q0-9 7-9M9 20q3 4 6 0"/></svg> Get alerts</Link>
             </nav>
