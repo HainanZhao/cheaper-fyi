@@ -350,8 +350,6 @@ footer p { margin: 0; max-width: 73ch; }
 
 @media (max-width: 520px) {
   main.wrap, .item-pending > .wrap { padding-block: 18px 36px; }
-  /* Match the 18px main padding: -27px pulled the yellow hero over the header and clipped the alerts button. */
-  .intro-with-gallery { margin-top: -18px; }
   /* Clear the awning on pages without the hero. */
   body:not(:has(.intro)) main.wrap, .item-pending > .wrap { padding-top: 34px; }
   .product-card-photo img { padding: 8px; }
@@ -554,4 +552,11 @@ body:has(> .item-pending) .mast { position: sticky; top: 0; z-index: 91; }
   /* Still larger than the mobile headline (clamp(42px, 12.5vw, 64px)). */
   .mast .brand { font-size: clamp(44px, 14vw, 72px); }
   .mast .nav-alerts { position: static; padding: 6px 13px; }
+}
+
+/* Phones (<=520px): main's top padding is 18px, so a -27px hero pull-up overlapped
+   the header and clipped the bottom of the Get alerts pill. This rule sits after
+   the 760px block and is more specific, so it wins at phone widths. */
+@media (max-width: 520px) {
+  main > .intro.intro-with-gallery { margin-top: -18px; }
 }
