@@ -60,7 +60,8 @@ export const revalidate = 86400;
 
 const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["🧋", "Bubble tea"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
 // The featured drop takes two of the four columns, so six more fill two rows.
-const DROPS_SHOWN = 11;
+// 23 + the featured card = 24, matching the Sheng Siong section.
+const DROPS_SHOWN = 23;
 const PROMOS_SHOWN = 4;
 
 // Prices not re-confirmed for this long are marked so nobody shops on an old price.
