@@ -146,6 +146,7 @@ function cheaperAtShengSiong(items: Item[]): { item: Item; fair?: number }[] {
     else out.push({ item });
   }
   return out.sort((a, b) => {
+    if (!a.fair !== !b.fair) return a.fair ? 1 : -1;
     const pa = a.fair ? (a.fair - latestValid(a.item)!.price) / a.fair : -1;
     const pb = b.fair ? (b.fair - latestValid(b.item)!.price) / b.fair : -1;
     return pb - pa || latestValid(b.item)!.price - latestValid(a.item)!.price;
