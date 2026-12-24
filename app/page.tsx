@@ -58,11 +58,7 @@ const homeJsonLd = [
 ];
 export const revalidate = 86400;
 
-// [girl icon, hero icon, query] — the theme picks which icon shows.
-const QUICK_SEARCHES = [
-  ["🐱", "🐉", "Rice"], ["⭐", "🛡️", "Milk"], ["🎀", "🏹", "Eggs"], ["🐱", "🔮", "Bubble tea"],
-  ["⭐", "⚡", "Coffee"], ["🎀", "⚔️", "Chicken"], ["🐱", "🦸", "Diapers"], ["⭐", "🪄", "Tissue"], ["🎀", "🗡️", "Shampoo"],
-];
+const QUICK_SEARCHES = [["🍚", "Rice"], ["🥛", "Milk"], ["🥚", "Eggs"], ["🧋", "Bubble tea"], ["☕", "Coffee"], ["🍗", "Chicken"], ["👶", "Diapers"], ["🧻", "Tissue"], ["🧴", "Shampoo"]];
 // The featured drop takes two of the four columns, so six more fill two rows.
 // 23 + the featured card = 24, matching the Sheng Siong section.
 const DROPS_SHOWN = 23;
@@ -208,7 +204,7 @@ export default async function Home() {
           <p className="intro-description">We track {items.length.toLocaleString("en-SG")} products from Singapore shops, so you can tell a real discount from a pretend one.</p>
           <PriceSearch />
           <div className="quick-links" role="group" aria-label="Popular searches">
-            {QUICK_SEARCHES.map(([girl, boy, q]) => <Link key={q} prefetch={false} href={`/search?q=${encodeURIComponent(q)}`}><span className="ico-girl" aria-hidden>{girl}</span><span className="ico-boy" aria-hidden>{boy}</span> {q}</Link>)}
+            {QUICK_SEARCHES.map(([icon, q]) => <Link key={q} prefetch={false} href={`/search?q=${encodeURIComponent(q)}`}><span aria-hidden>{icon}</span> {q}</Link>)}
           </div>
         </div>
       </section>
